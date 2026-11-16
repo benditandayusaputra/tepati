@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "name": "kunci terurut dan objek bersarang",
+      "input": {
+        "b": 2,
+        "a": "satu",
+        "c": {
+          "z": [
+            3,
+            1,
+            "dua"
+          ],
+          "y": -40
+        }
+      },
+      "canonical": "{\"a\":\"satu\",\"b\":2,\"c\":{\"y\":-40,\"z\":[3,1,\"dua\"]}}",
+      "sha256": "35e93d26bfa377760bd1e7c4b56188d87423a04dfba13a842c53764e5a22871a"
+    },
+    {
+      "name": "urutan kunci berbeda menghasilkan hash sama",
+      "input": {
+        "c": {
+          "y": -40,
+          "z": [
+            3,
+            1,
+            "dua"
+          ]
+        },
+        "a": "satu",
+        "b": 2
+      },
+      "canonical": "{\"a\":\"satu\",\"b\":2,\"c\":{\"y\":-40,\"z\":[3,1,\"dua\"]}}",
+      "sha256": "35e93d26bfa377760bd1e7c4b56188d87423a04dfba13a842c53764e5a22871a"
+    },
+    {
+      "name": "normalisasi NFC",
+      "input": {
+        "nama": "Café Bu Sri",
+        "kota": "Malang"
+      },
+      "canonical": "{\"kota\":\"Malang\",\"nama\":\"Café Bu Sri\"}",
+      "sha256": "6f85a09e9ab2b745b1edd786342f8024e5a8951562af299b1063cfa5b64e89ba"
+    },
+    {
+      "name": "pelolosan karakter kontrol dan kutip",
+      "input": {
+        "catatan": "baris\nbaru \"kutip\" \\ tab\t akhir\u0001",
+        "kosong": {},
+        "daftar": []
+      },
+      "canonical": "{\"catatan\":\"baris\\nbaru \\\"kutip\\\" \\\\ tab\\t akhir\\u0001\",\"daftar\":[],\"kosong\":{}}",
+      "sha256": "c1c7f6cafc193933ad1d4b6624ed2dc1654f79c3f7371beac263196b419ba9ec"
+    },
+    {
+      "name": "kunci diurutkan per titik kode di luar BMP",
+      "input": {
+        "😀": "senyum",
+        "ﬁ": "ligatur",
+        "Z": "besar",
+        "a": "kecil",
+        "é": "aksen",
+        "<tag>": "&amp;"
+      },
+      "canonical": "{\"<tag>\":\"&amp;\",\"Z\":\"besar\",\"a\":\"kecil\",\"é\":\"aksen\",\"ﬁ\":\"ligatur\",\"😀\":\"senyum\"}",
+      "sha256": "18ed291a50b0c1922a146e4f96ba5ed0a32f4cbe2baa7fbfad2eba4eed479294"
+    }
+  ]
+}

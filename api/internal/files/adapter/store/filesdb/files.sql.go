@@ -79,3 +79,30 @@ func (q *Queries) InsertFile(ctx context.Context, arg InsertFileParams) error {
 	)
 	return err
 }
+
+const isFileSharedWithUser = `-- name: IsFileSharedWithUser :one
+SELECT EXISTS (
+    SELECT 1 FROM drop_evidence de
+    JOIN drops d ON d.id = de.drop_id
+    JOIN partnerships p ON p.id = d.partnership_id
+    JOIN memberships m ON m.organization_id IN (p.consignor_org_id, p.store_org_id) AND m.is_active
+    WHERE de.file_id = $1 AND m.user_id = $2
+    UNION ALL
+    SELECT 1 FROM payments pay
+    JOIN partnerships p ON p.id = pay.partnership_id
+    JOIN memberships m ON m.organization_id IN (p.consignor_org_id, p.store_org_id) AND m.is_active
+    WHERE pay.proof_file_id = $1 AND m.user_id = $2
+)
+`
+
+type IsFileSharedWithUserParams struct {
+	FileID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) IsFileSharedWithUser(ctx context.Context, arg IsFileSharedWithUserParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isFileSharedWithUser, arg.FileID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}

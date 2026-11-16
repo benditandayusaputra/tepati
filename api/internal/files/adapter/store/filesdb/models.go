@@ -12,14 +12,33 @@ import (
 )
 
 type Agreement struct {
-	ID                uuid.UUID
-	PartnershipID     uuid.UUID
-	Version           int32
-	Status            string
-	NoticeCutoffDays  int32
-	NoticeCutoffTime  int32
-	FailedDeliveryFee int64
-	CreatedAt         time.Time
+	ID                  uuid.UUID
+	PartnershipID       uuid.UUID
+	Version             int32
+	Status              string
+	NoticeCutoffDays    int32
+	NoticeCutoffTime    int32
+	FailedDeliveryFee   int64
+	CreatedAt           time.Time
+	SourceDocumentID    *uuid.UUID
+	SettlementSchedule  string
+	PaymentTermDays     int32
+	CountRhythm         string
+	StandingWeekdays    []int32
+	StandingWindowStart *int32
+	StandingWindowEnd   *int32
+	Note                string
+}
+
+type AgreementItem struct {
+	ID             uuid.UUID
+	AgreementID    uuid.UUID
+	ProductID      uuid.UUID
+	PricingModel   string
+	RetailPrice    int64
+	DepositPrice   *int64
+	CommissionBps  *int32
+	IsDiscontinued bool
 }
 
 type AuditLog struct {
@@ -64,6 +83,69 @@ type ConsignorProfile struct {
 	HalalCertificate   string
 	CanSendSamples     bool
 	UpdatedAt          time.Time
+}
+
+type Count struct {
+	ID             uuid.UUID
+	Number         string
+	PartnershipID  uuid.UUID
+	AgreementID    uuid.UUID
+	StoreOrgID     uuid.UUID
+	RecorderSide   string
+	RecorderOrgID  uuid.UUID
+	Status         string
+	NoteKind       string
+	OccurredAt     time.Time
+	ReceivedAt     time.Time
+	RecordedBy     uuid.UUID
+	ConfirmedBy    *uuid.UUID
+	ConfirmedAt    *time.Time
+	ConfirmMethod  *string
+	IdempotencyKey string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type CountLine struct {
+	ID           uuid.UUID
+	CountID      uuid.UUID
+	ProductID    uuid.UUID
+	RecordedQty  int32
+	RemainingQty int32
+	ReturnedQty  int32
+	SoldQty      int32
+	ReturnReason *string
+	ReturnNote   string
+}
+
+type Deadline struct {
+	ID          uuid.UUID
+	SubjectType string
+	SubjectID   uuid.UUID
+	Kind        string
+	DueAt       time.Time
+	Status      string
+	Attempts    int32
+	LastError   string
+	CreatedAt   time.Time
+	DoneAt      *time.Time
+}
+
+type Dispute struct {
+	ID             uuid.UUID
+	Number         string
+	SubjectType    string
+	SubjectID      uuid.UUID
+	PartnershipID  uuid.UUID
+	ClaimantSide   string
+	RespondentSide string
+	Reason         string
+	Note           string
+	Proposal       json.RawMessage
+	Status         string
+	OpenedBy       *uuid.UUID
+	CreatedAt      time.Time
+	ResolvedAt     *time.Time
 }
 
 type Document struct {
@@ -111,6 +193,72 @@ type DocumentSignature struct {
 	UserAgent   string
 	Method      string
 	SealID      uuid.UUID
+}
+
+type Drop struct {
+	ID                    uuid.UUID
+	Number                string
+	PartnershipID         uuid.UUID
+	AgreementID           uuid.UUID
+	StoreOrgID            uuid.UUID
+	RecorderSide          string
+	RecorderOrgID         uuid.UUID
+	Status                string
+	DeliveryMethod        *string
+	CourierName           string
+	CourierService        string
+	CourierRef            string
+	DispatchedAt          *time.Time
+	ArrivedAt             *time.Time
+	ArrivalMethod         *string
+	ArrivalDistanceBucket *string
+	OccurredAt            time.Time
+	ReceivedAt            time.Time
+	RecordedBy            uuid.UUID
+	ConfirmedBy           *uuid.UUID
+	ConfirmedAt           *time.Time
+	ConfirmMethod         *string
+	CancelledAt           *time.Time
+	CancelReason          string
+	IdempotencyKey        string
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+}
+
+type DropEvent struct {
+	ID      uuid.UUID
+	DropID  uuid.UUID
+	Kind    string
+	At      time.Time
+	ByUser  *uuid.UUID
+	Payload json.RawMessage
+	SealID  uuid.UUID
+}
+
+type DropEvidence struct {
+	ID             uuid.UUID
+	DropID         uuid.UUID
+	Stage          string
+	FileID         uuid.UUID
+	ReceivedAt     time.Time
+	DistanceBucket *string
+	ByUser         uuid.UUID
+}
+
+type DropItem struct {
+	ID              uuid.UUID
+	DropID          uuid.UUID
+	ProductID       uuid.UUID
+	AgreementItemID uuid.UUID
+	ExpiryDate      *time.Time
+	QtyDeclared     int32
+	QtyReceived     *int32
+	Condition       *string
+	PricingModel    string
+	RetailPrice     int64
+	DepositPrice    *int64
+	CommissionBps   *int32
+	StockedAt       *time.Time
 }
 
 type EmailOutbox struct {
@@ -182,6 +330,18 @@ type Membership struct {
 	CreatedAt      time.Time
 }
 
+type Notification struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Type      string
+	Urgency   string
+	Title     string
+	Body      string
+	Link      string
+	ReadAt    *time.Time
+	CreatedAt time.Time
+}
+
 type OrgPhoto struct {
 	OrganizationID uuid.UUID
 	FileID         uuid.UUID
@@ -213,13 +373,49 @@ type Organization struct {
 }
 
 type Partnership struct {
-	ID             uuid.UUID
-	ConsignorOrgID uuid.UUID
-	StoreOrgID     uuid.UUID
-	Status         string
-	StartedAt      time.Time
-	EndedAt        *time.Time
-	CreatedAt      time.Time
+	ID                  uuid.UUID
+	ConsignorOrgID      uuid.UUID
+	StoreOrgID          uuid.UUID
+	Status              string
+	StartedAt           time.Time
+	EndedAt             *time.Time
+	CreatedAt           time.Time
+	ShowOnPublic        bool
+	EndingRequestedBy   *uuid.UUID
+	EndingRequestedAt   *time.Time
+	EndingEffectiveOn   *time.Time
+	EndReason           string
+	AgreementDocumentID *uuid.UUID
+}
+
+type PartnershipCredit struct {
+	ID            uuid.UUID
+	PartnershipID uuid.UUID
+	Kind          string
+	Amount        int64
+	SourceID      uuid.UUID
+	CreatedAt     time.Time
+}
+
+type Payment struct {
+	ID              uuid.UUID
+	SettlementID    uuid.UUID
+	PartnershipID   uuid.UUID
+	Direction       string
+	Amount          int64
+	Method          string
+	PaidOn          time.Time
+	ProofFileID     *uuid.UUID
+	Status          string
+	ConfirmMethod   *string
+	RejectionReason *string
+	RejectionNote   string
+	RecordedBy      uuid.UUID
+	RecorderSide    string
+	ReviewedBy      *uuid.UUID
+	ReviewedAt      *time.Time
+	IdempotencyKey  string
+	CreatedAt       time.Time
 }
 
 type PaymentMethod struct {
@@ -237,10 +433,108 @@ type PaymentMethod struct {
 	CreatedAt        time.Time
 }
 
+type Product struct {
+	ID                    uuid.UUID
+	ConsignorOrgID        uuid.UUID
+	Sku                   string
+	Name                  string
+	CategoryCode          string
+	Unit                  string
+	Description           string
+	Composition           string
+	NetContent            string
+	PhotoFileID           *uuid.UUID
+	SuggestedRetailPrice  *int64
+	SuggestedDepositPrice *int64
+	ShelfLifeDays         *int32
+	IsPerishable          bool
+	IsSeekingStores       bool
+	IsArchived            bool
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+}
+
+type Proposal struct {
+	ID                uuid.UUID
+	Number            string
+	Kind              string
+	ConsignorOrgID    uuid.UUID
+	StoreOrgID        uuid.UUID
+	FromOrgID         uuid.UUID
+	AwaitingOrgID     uuid.UUID
+	PartnershipID     *uuid.UUID
+	LedgerID          uuid.UUID
+	Status            string
+	CurrentRevisionNo int32
+	ExpiresAt         time.Time
+	DecisionReason    string
+	DecidedAt         *time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
+type ProposalItem struct {
+	ID            uuid.UUID
+	RevisionID    uuid.UUID
+	ProductID     uuid.UUID
+	Action        string
+	PricingModel  string
+	RetailPrice   int64
+	DepositPrice  *int64
+	CommissionBps *int32
+}
+
+type ProposalRevision struct {
+	ID                  uuid.UUID
+	ProposalID          uuid.UUID
+	RevisionNo          int32
+	AuthorOrgID         uuid.UUID
+	AuthorUserID        uuid.UUID
+	SettlementSchedule  string
+	PaymentTermDays     int32
+	CountRhythm         string
+	StandingWeekdays    []int32
+	StandingWindowStart *int32
+	StandingWindowEnd   *int32
+	NoticeCutoffDays    int32
+	NoticeCutoffTime    int32
+	FailedDeliveryFee   int64
+	Note                string
+	Message             string
+	AuthorIdentity      json.RawMessage
+	TargetIdentity      json.RawMessage
+	OfferDocumentID     uuid.UUID
+	CreatedAt           time.Time
+}
+
 type Province struct {
 	Code     string
 	Name     string
 	Timezone string
+}
+
+type ReturnAllocation struct {
+	ID          uuid.UUID
+	CountLineID uuid.UUID
+	DropItemID  uuid.UUID
+	Qty         int32
+	Reason      string
+}
+
+type SaleAllocation struct {
+	ID                   uuid.UUID
+	PartnershipID        uuid.UUID
+	CountLineID          uuid.UUID
+	DropItemID           uuid.UUID
+	Kind                 string
+	Qty                  int32
+	GrossAmount          int64
+	StoreShareAmount     int64
+	ConsignorShareAmount int64
+	OccurredAt           time.Time
+	SettlementID         *uuid.UUID
+	HeldByDisputeID      *uuid.UUID
+	StoreFault           bool
 }
 
 type Seal struct {
@@ -277,6 +571,64 @@ type Session struct {
 	StepUpMethod    *string
 	DeviceLabel     string
 	CreatedAt       time.Time
+}
+
+type Settlement struct {
+	ID                   uuid.UUID
+	Number               string
+	PartnershipID        uuid.UUID
+	ConsignorOrgID       uuid.UUID
+	Kind                 string
+	ParentID             *uuid.UUID
+	Schedule             string
+	PeriodStart          time.Time
+	PeriodEnd            time.Time
+	Status               string
+	GrossAmount          int64
+	StoreShareAmount     int64
+	ConsignorShareAmount int64
+	CreditApplied        int64
+	ChargesTotal         int64
+	AmountDue            int64
+	PaidTotal            int64
+	DueDate              time.Time
+	IssuedAt             time.Time
+	PaidAt               *time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
+type SettlementAdjustment struct {
+	ID           uuid.UUID
+	SettlementID uuid.UUID
+	Kind         string
+	Amount       int64
+	ByUser       uuid.UUID
+	CreatedAt    time.Time
+}
+
+type SettlementCharge struct {
+	ID            uuid.UUID
+	SettlementID  *uuid.UUID
+	PartnershipID uuid.UUID
+	Kind          string
+	SourceID      uuid.UUID
+	Amount        int64
+	CreatedAt     time.Time
+}
+
+type StockMovement struct {
+	ID            uuid.UUID
+	PartnershipID uuid.UUID
+	ProductID     uuid.UUID
+	DropItemID    uuid.UUID
+	Type          string
+	Qty           int32
+	OccurredAt    time.Time
+	SourceType    string
+	SourceID      uuid.UUID
+	SourceNumber  string
+	CreatedAt     time.Time
 }
 
 type StoreAcceptedCategory struct {

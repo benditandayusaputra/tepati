@@ -19,6 +19,11 @@ overrides:
           pointer: true
       - db_type: date
         go_type: time.Time
+      - db_type: date
+        nullable: true
+        go_type:
+          type: time.Time
+          pointer: true
       - db_type: text
         nullable: true
         go_type:
@@ -123,3 +128,91 @@ sql:
         <<: *go
         package: testhooksdb
         out: internal/testhooks/testhooksdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/deadline.sql
+    gen:
+      go:
+        <<: *go
+        package: deadlinedb
+        out: internal/platform/deadline/deadlinedb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/notify.sql
+    gen:
+      go:
+        <<: *go
+        package: notifydb
+        out: internal/platform/notify/notifydb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/product.sql
+    gen:
+      go:
+        <<: *go
+        package: productdb
+        out: internal/product/adapter/store/productdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/directory.sql
+    gen:
+      go:
+        <<: *go
+        package: directorydb
+        out: internal/directory/adapter/store/directorydb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/proposal.sql
+    gen:
+      go:
+        <<: *go
+        package: proposaldb
+        out: internal/proposal/adapter/store/proposaldb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/partnership.sql
+    gen:
+      go:
+        <<: *go
+        package: partnershipdb
+        out: internal/partnership/adapter/store/partnershipdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/drop.sql
+    gen:
+      go:
+        <<: *go
+        package: dropdb
+        out: internal/drop/adapter/store/dropdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/count.sql
+    gen:
+      go:
+        <<: *go
+        package: countdb
+        out: internal/count/adapter/store/countdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/settlement.sql
+    gen:
+      go:
+        <<: *go
+        package: settlementdb
+        out: internal/settlement/adapter/store/settlementdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/task.sql
+    gen:
+      go:
+        <<: *go
+        package: taskdb
+        out: internal/task/adapter/store/taskdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/stock.sql
+    gen:
+      go:
+        <<: *go
+        package: stockdb
+        out: internal/stock/adapter/store/stockdb

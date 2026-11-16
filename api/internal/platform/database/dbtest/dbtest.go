@@ -43,6 +43,7 @@ func prepareSchema(t testing.TB, admin *pgxpool.Pool, schema string) {
 	statements := []string{
 		"CREATE EXTENSION IF NOT EXISTS postgis SCHEMA public",
 		"CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public",
+		"CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA public",
 		"CREATE SCHEMA " + schema,
 	}
 	for _, statement := range statements {

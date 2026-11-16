@@ -12,6 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const activeAgreementID = `-- name: ActiveAgreementID :one
+SELECT id FROM agreements WHERE partnership_id = $1 AND status = 'ACTIVE'
+`
+
+func (q *Queries) ActiveAgreementID(ctx context.Context, partnershipID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, activeAgreementID, partnershipID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const insertAgreement = `-- name: InsertAgreement :exec
 INSERT INTO agreements (id, partnership_id, version, status, notice_cutoff_days, notice_cutoff_time, created_at)
 VALUES ($1, $2, 1, 'ACTIVE', $3, $4, $5)
@@ -36,6 +47,34 @@ func (q *Queries) InsertAgreement(ctx context.Context, arg InsertAgreementParams
 	return err
 }
 
+const insertAgreementItem = `-- name: InsertAgreementItem :exec
+INSERT INTO agreement_items (id, agreement_id, product_id, pricing_model, retail_price, deposit_price, commission_bps)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type InsertAgreementItemParams struct {
+	ID            uuid.UUID
+	AgreementID   uuid.UUID
+	ProductID     uuid.UUID
+	PricingModel  string
+	RetailPrice   int64
+	DepositPrice  *int64
+	CommissionBps *int32
+}
+
+func (q *Queries) InsertAgreementItem(ctx context.Context, arg InsertAgreementItemParams) error {
+	_, err := q.db.Exec(ctx, insertAgreementItem,
+		arg.ID,
+		arg.AgreementID,
+		arg.ProductID,
+		arg.PricingModel,
+		arg.RetailPrice,
+		arg.DepositPrice,
+		arg.CommissionBps,
+	)
+	return err
+}
+
 const insertPartnership = `-- name: InsertPartnership :exec
 INSERT INTO partnerships (id, consignor_org_id, store_org_id, status, started_at, created_at)
 VALUES ($1, $2, $3, 'ACTIVE', $4, $4)
@@ -54,6 +93,111 @@ func (q *Queries) InsertPartnership(ctx context.Context, arg InsertPartnershipPa
 		arg.ConsignorOrgID,
 		arg.StoreOrgID,
 		arg.CreatedAt,
+	)
+	return err
+}
+
+const insertProduct = `-- name: InsertProduct :exec
+INSERT INTO products (id, consignor_org_id, sku, name, category_code, unit, shelf_life_days, is_perishable, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+`
+
+type InsertProductParams struct {
+	ID             uuid.UUID
+	ConsignorOrgID uuid.UUID
+	Sku            string
+	Name           string
+	CategoryCode   string
+	Unit           string
+	ShelfLifeDays  *int32
+	IsPerishable   bool
+	CreatedAt      time.Time
+}
+
+func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) error {
+	_, err := q.db.Exec(ctx, insertProduct,
+		arg.ID,
+		arg.ConsignorOrgID,
+		arg.Sku,
+		arg.Name,
+		arg.CategoryCode,
+		arg.Unit,
+		arg.ShelfLifeDays,
+		arg.IsPerishable,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const insertStoreCategory = `-- name: InsertStoreCategory :exec
+INSERT INTO store_accepted_categories (organization_id, category_code) VALUES ($1, $2)
+ON CONFLICT DO NOTHING
+`
+
+type InsertStoreCategoryParams struct {
+	OrganizationID uuid.UUID
+	CategoryCode   string
+}
+
+func (q *Queries) InsertStoreCategory(ctx context.Context, arg InsertStoreCategoryParams) error {
+	_, err := q.db.Exec(ctx, insertStoreCategory, arg.OrganizationID, arg.CategoryCode)
+	return err
+}
+
+const insertStoreProfile = `-- name: InsertStoreProfile :exec
+INSERT INTO store_profiles (organization_id, store_kind, accepted_models, updated_at)
+VALUES ($1, $2, '{FIXED_DEPOSIT,COMMISSION}', $3)
+ON CONFLICT (organization_id) DO NOTHING
+`
+
+type InsertStoreProfileParams struct {
+	OrganizationID uuid.UUID
+	StoreKind      *string
+	UpdatedAt      time.Time
+}
+
+func (q *Queries) InsertStoreProfile(ctx context.Context, arg InsertStoreProfileParams) error {
+	_, err := q.db.Exec(ctx, insertStoreProfile, arg.OrganizationID, arg.StoreKind, arg.UpdatedAt)
+	return err
+}
+
+const setAgreementSchedule = `-- name: SetAgreementSchedule :exec
+UPDATE agreements SET settlement_schedule = $1, payment_term_days = $2
+WHERE partnership_id = $3 AND status = 'ACTIVE'
+`
+
+type SetAgreementScheduleParams struct {
+	SettlementSchedule string
+	PaymentTermDays    int32
+	PartnershipID      uuid.UUID
+}
+
+func (q *Queries) SetAgreementSchedule(ctx context.Context, arg SetAgreementScheduleParams) error {
+	_, err := q.db.Exec(ctx, setAgreementSchedule, arg.SettlementSchedule, arg.PaymentTermDays, arg.PartnershipID)
+	return err
+}
+
+const setOrganizationLocation = `-- name: SetOrganizationLocation :exec
+UPDATE organizations
+SET location = ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)::geography,
+    location_public = ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)::geography,
+    is_listed = $3
+WHERE id = $4
+`
+
+type SetOrganizationLocationParams struct {
+	Longitude float64
+	Latitude  float64
+	IsListed  bool
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetOrganizationLocation(ctx context.Context, arg SetOrganizationLocationParams) error {
+	_, err := q.db.Exec(ctx, setOrganizationLocation,
+		arg.Longitude,
+		arg.Latitude,
+		arg.IsListed,
+		arg.ID,
 	)
 	return err
 }

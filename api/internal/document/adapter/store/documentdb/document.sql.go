@@ -388,6 +388,23 @@ func (q *Queries) MarkDocumentEffective(ctx context.Context, arg MarkDocumentEff
 	return err
 }
 
+const markDocumentVoid = `-- name: MarkDocumentVoid :execrows
+UPDATE documents SET status = 'VOID', updated_at = $1 WHERE id = $2 AND status = 'OFFERED'
+`
+
+type MarkDocumentVoidParams struct {
+	UpdatedAt time.Time
+	ID        uuid.UUID
+}
+
+func (q *Queries) MarkDocumentVoid(ctx context.Context, arg MarkDocumentVoidParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markDocumentVoid, arg.UpdatedAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setDocumentPDF = `-- name: SetDocumentPDF :exec
 UPDATE documents SET pdf_file_id = $1, pdf_sha256 = $2, updated_at = $3 WHERE id = $4
 `

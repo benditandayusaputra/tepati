@@ -57,3 +57,6 @@ SELECT name FROM organizations WHERE id = @id;
 
 -- name: GetFileStorageKey :one
 SELECT storage_key FROM files WHERE id = @id;
+
+-- name: MarkDocumentVoid :execrows
+UPDATE documents SET status = 'VOID', updated_at = @updated_at WHERE id = @id AND status = 'OFFERED';

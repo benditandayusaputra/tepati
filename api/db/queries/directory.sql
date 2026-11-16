@@ -1,0 +1,49 @@
+-- name: GetViewer :one
+SELECT o.id, o.type, (o.location IS NOT NULL)::boolean AS has_location,
+    COALESCE(ST_Y(o.location::geometry), 0)::float8 AS latitude, COALESCE(ST_X(o.location::geometry), 0)::float8 AS longitude,
+    COALESCE(cp.delivery_radius_km, 0)::integer AS delivery_radius_km,
+    COALESCE(cp.target_store_kinds, '{}')::text[] AS target_store_kinds,
+    ARRAY(
+        SELECT DISTINCT p.category_code FROM products p WHERE p.consignor_org_id = o.id AND NOT p.is_archived
+    )::text[] AS product_categories
+FROM organizations o
+JOIN memberships m ON m.organization_id = o.id
+LEFT JOIN consignor_profiles cp ON cp.organization_id = o.id
+WHERE m.user_id = @user_id AND m.role = 'OWNER' AND m.is_active;
+
+-- name: GetCityCenter :one
+SELECT ST_Y(center::geometry)::float8 AS latitude, ST_X(center::geometry)::float8 AS longitude FROM cities WHERE code = @code;
+
+-- name: SearchStores :many
+WITH found AS (
+    SELECT o.id, o.name, o.slug, o.whatsapp, o.city_code, ci.name AS city_name, o.logo_file_id, o.last_active_at, o.created_at,
+        COALESCE(sp.store_kind, '')::text AS store_kind, sp.commission_min_bps, sp.commission_max_bps,
+        sp.accepted_models,
+        ARRAY(
+            SELECT sac.category_code FROM store_accepted_categories sac WHERE sac.organization_id = o.id ORDER BY sac.category_code
+        )::text[] AS categories,
+        COALESCE(
+            CASE WHEN @has_origin::boolean THEN ST_Distance(
+                o.location_public, ST_SetSRID(ST_MakePoint(@origin_longitude::float8, @origin_latitude::float8), 4326)::geography
+            ) END,
+            -1
+        )::float8 AS distance_m,
+        (o.id = @viewer_org_id::uuid)::boolean AS is_own,
+        EXISTS (
+            SELECT 1 FROM partnerships pa
+            WHERE pa.store_org_id = o.id AND pa.consignor_org_id = @viewer_org_id::uuid AND pa.status IN ('ACTIVE', 'ENDING')
+        )::boolean AS is_partner
+    FROM organizations o
+    JOIN store_profiles sp ON sp.organization_id = o.id
+    JOIN cities ci ON ci.code = o.city_code
+    WHERE o.type = 'STORE' AND o.status = 'ACTIVE' AND o.is_listed
+        AND (@query::text = '' OR o.name ILIKE '%' || @query::text || '%' OR o.description ILIKE '%' || @query::text || '%'
+            OR word_similarity(@query::text, o.name) > 0.35)
+        AND (@category::text = '' OR EXISTS (
+            SELECT 1 FROM store_accepted_categories sac WHERE sac.organization_id = o.id AND sac.category_code = @category::text
+        ))
+)
+SELECT * FROM found
+WHERE @radius_m::float8 <= 0 OR (distance_m >= 0 AND distance_m <= @radius_m::float8)
+ORDER BY (distance_m < 0), distance_m, city_name, created_at DESC, id
+LIMIT @page_size::integer OFFSET @page_offset::integer;

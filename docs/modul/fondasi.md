@@ -1,0 +1,56 @@
+# Fondasi: platform API, antarmuka, dan pagar mutu
+
+Catatan ini menjelaskan kerangka yang dipakai semua modul: `api/internal/platform`, `api/internal/testhooks`, `app/src/lib/server`, `app/src/lib/ui`, `e2e`, dan `scripts`.
+
+## API
+
+| Paket | Isi |
+|---|---|
+| `platform/clock`, `idgen`, `random` | Satu-satunya tempat `time.Now()`, UUIDv7, dan `crypto/rand`. Semua usecase menerima jam, pembangkit ID, dan sumber token lewat antarmuka |
+| `platform/config` | Membaca variabel lingkungan dan menolak jalan bila rahasia kosong atau kurang dari 32 karakter (26.7) |
+| `platform/httpx` | Bentuk jawaban baku 26.10 (`code`, `message`, `data`, `errors`, `meta.request_id`, `meta.server_time`), katalog pesan 29.11, dan pembaca JSON yang menolak isian tak dikenal |
+| `platform/proxysign` | Tanda tangan HMAC-SHA256 atas metode, jalur, waktu, nonce, IP klien, dan hash isi (26.3). Selisih waktu lebih dari 60 detik dan nonce berulang ditolak |
+| `platform/database` | Kumpulan koneksi pgx, migrasi goose dari berkas tertanam, dan pembantu galat PostgreSQL |
+| `platform/mail` | Templat email, antrean `email_outbox`, pekerja yang dibangunkan setelah transaksi, pengirim SMTP |
+| `platform/passkey` | Pembungkus `go-webauthn` dengan uji pembelajaran |
+| `platform/ratelimit` | Jendela geser per kunci untuk pembatasan laju per IP |
+| `testhooks` | Hanya terkompilasi dengan tag `testhooks`, hanya mendengar dari loopback, dan menolak jalan bila `APP_ENV` bukan `test` |
+
+**Jam bisnis dan jam transport.** Jam bisnis (`hooks.Clock()`) bisa dimajukan lewat `POST /__test/clock` untuk menguji tenggat. Verifikasi tanda tangan proxy dan log akses memakai jam sistem, karena selisih 60 detik adalah urusan transport. Bila keduanya disamakan, semua permintaan ditolak setelah jam uji dimajukan.
+
+**Rute uji** (biner bertag `testhooks`):
+
+| Rute | Isi |
+|---|---|
+| `GET`, `POST /__test/clock` | Baca, atur (`{"set": "..."}`), atau majukan (`{"advance": "72h"}`) jam bisnis |
+| `POST /__test/factory/user` | Buat akun uji, terverifikasi atau belum |
+| `GET /__test/mailbox?to=` | Baca email di antrean untuk alamat itu |
+
+`make prod-binary-check` membangun kedua biner dan memastikan penanda rute uji ada di biner `testhooks` dan tidak ada di biner produksi.
+
+## Antarmuka
+
+- SvelteKit 3: konfigurasi Kit ada di `vite.config.ts` lewat `sveltekit({...})`. Impor internal memakai subpath import `#lib/...` (diatur di `app/package.json`). Variabel lingkungan dideklarasikan dan divalidasi di `app/src/env.ts`, lalu dibaca dari `$app/env/private` dan `$app/env/public`.
+- `#lib/server/api.ts` adalah satu-satunya jalan ke API: menandatangani permintaan, meneruskan cookie `tp_*`, dan memasang `Set-Cookie` dari API ke cookie SvelteKit. Rute `/api/[...path]` memakainya untuk `fetch` dari peramban dan memeriksa header `Origin` untuk permintaan tulis.
+- Token desain disalin utuh dari `docs/desain/tokens.css` ke `app/src/app.css`. Huruf Plus Jakarta Sans dan IBM Plex Mono subset Latin disajikan dari `app/static/fonts`.
+- Komponen sistem desain ada di `app/src/lib/ui` dan dipamerkan di `/__komponen` (hanya `APP_ENV` development dan test).
+
+## Pagar mutu
+
+| Pagar | Tempat | Isi |
+|---|---|---|
+| `scripts/commitmsg` | Hook `commit-msg`, CI | Format RK-GIT-02 dan daftar terlarang RK-GIT-04, juga untuk rentang push dan judul serta deskripsi PR |
+| `scripts/nocomments` | Hook `pre-commit`, CI | Go lewat `go/parser`, SQL dengan pemindai baris, TypeScript lewat kompilator TypeScript, Svelte lewat parser Svelte, CSS lewat PostCSS |
+| golangci-lint | `api/.golangci.yml` | depguard untuk aturan dependensi, funlen 40, gocognit 12, nestif, exhaustive, gosec, gofumpt, goimports |
+| ESLint | `app/eslint.config.js` | Fungsi 40 baris, berkas 300 baris dan komponen 200 baris, kompleksitas kognitif 12, tanpa `any`, komentar `eslint-disable` tidak berlaku |
+| gitleaks | `.gitleaks.toml` | Pola nilai uji yang sengaja bukan rahasia didaftarkan satu per satu |
+
+## Menjalankan
+
+| Perintah | Isi |
+|---|---|
+| `make setup` | Pasang alat ke `.bin`, dependensi, hook, dan peramban Playwright |
+| `make dev` | PostgreSQL di kontainer `tepati-db` (port 54329), migrasi, API, dan `vite dev`. Butuh `api/.env` dan `app/.env` dari berkas `.env.example` |
+| `make check` | Lint, pemeriksa komentar, gitleaks, uji unit, dan pemeriksaan biner produksi |
+| `make integration` | Uji integrasi dengan PostgreSQL sungguhan |
+| `make e2e` | Playwright dengan API bertag `testhooks` dan `vite preview` |

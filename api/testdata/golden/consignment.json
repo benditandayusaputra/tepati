@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "keripik pedas komisi 20 persen", "model": "COMMISSION", "qty": 27, "retail_price": 15000, "deposit_price": 0, "commission_bps": 2000, "gross": 405000, "store": 81000, "consignor": 324000 },
+    { "name": "kue bawang komisi dibulatkan setengah ke atas", "model": "COMMISSION", "qty": 3, "retail_price": 22500, "deposit_price": 0, "commission_bps": 1750, "gross": 67500, "store": 11813, "consignor": 55687 },
+    { "name": "sambal roa harga setor", "model": "FIXED_DEPOSIT", "qty": 10, "retail_price": 35000, "deposit_price": 28000, "commission_bps": 0, "gross": 350000, "store": 70000, "consignor": 280000 },
+    { "name": "roti manis harga setor", "model": "FIXED_DEPOSIT", "qty": 18, "retail_price": 2000, "deposit_price": 1750, "commission_bps": 0, "gross": 36000, "store": 4500, "consignor": 31500 },
+    { "name": "jumlah nol", "model": "COMMISSION", "qty": 0, "retail_price": 15000, "deposit_price": 0, "commission_bps": 2000, "gross": 0, "store": 0, "consignor": 0 },
+    { "name": "setor sama dengan harga jual", "model": "FIXED_DEPOSIT", "qty": 4, "retail_price": 2000, "deposit_price": 2000, "commission_bps": 0, "gross": 8000, "store": 0, "consignor": 8000 },
+    { "name": "komisi lima puluh persen", "model": "COMMISSION", "qty": 1, "retail_price": 15001, "deposit_price": 0, "commission_bps": 5000, "gross": 15001, "store": 7501, "consignor": 7500 }
+  ],
+  "total": { "gross": 858500, "store": 167313, "consignor": 691187 }
+}

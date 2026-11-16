@@ -10,7 +10,10 @@ Catatan ini menjelaskan kerangka yang dipakai semua modul: `api/internal/platfor
 | `platform/config` | Membaca variabel lingkungan dan menolak jalan bila rahasia kosong atau kurang dari 32 karakter (26.7) |
 | `platform/httpx` | Bentuk jawaban baku 26.10 (`code`, `message`, `data`, `errors`, `meta.request_id`, `meta.server_time`), katalog pesan 29.11, dan pembaca JSON yang menolak isian tak dikenal |
 | `platform/proxysign` | Tanda tangan HMAC-SHA256 atas metode, jalur, waktu, nonce, IP klien, dan hash isi (26.3). Selisih waktu lebih dari 60 detik dan nonce berulang ditolak |
-| `platform/database` | Kumpulan koneksi pgx, migrasi goose dari berkas tertanam, dan pembantu galat PostgreSQL |
+| `platform/database` | Kumpulan koneksi pgx, migrasi goose dari berkas tertanam, dan pembantu galat PostgreSQL. `InTx` ikut transaksi yang sudah ada di konteks, `Nested` membuka savepoint, sehingga usecase lintas modul tetap satu transaksi |
+| `kernel` | Galat bersama (`ErrNotFound`, `ValidationError`, `RuleError` dengan kode dan parameter), uang (`RoundHalfUp`, `CommissionOf`), alokasi FEFO, dan format rupiah serta tanggal. Dipetakan ke kode API di satu tempat, `httpx/kernel.go` |
+| `platform/deadline`, `platform/notify` | Mesin tenggat dan pemberitahuan dalam aplikasi dengan SSE (lihat `tugas.md`) |
+| `platform/qrcode` | Pembungkus pembuat QR dengan uji pembelajaran |
 | `platform/mail` | Templat email, antrean `email_outbox`, pekerja yang dibangunkan setelah transaksi, pengirim SMTP |
 | `platform/passkey` | Pembungkus `go-webauthn` dengan uji pembelajaran |
 | `platform/ratelimit` | Jendela geser per kunci untuk pembatasan laju per IP |
@@ -25,6 +28,11 @@ Catatan ini menjelaskan kerangka yang dipakai semua modul: `api/internal/platfor
 | `GET`, `POST /__test/clock` | Baca, atur (`{"set": "..."}`), atau majukan (`{"advance": "72h"}`) jam bisnis |
 | `POST /__test/factory/user` | Buat akun uji, terverifikasi atau belum |
 | `GET /__test/mailbox?to=` | Baca email di antrean untuk alamat itu |
+| `POST /__test/factory/listing`, `product`, `terms`, `store-hours` | Lokasi dan profil usaha di direktori, produk, Kesepakatan dengan butir produk, dan jam buka toko |
+
+Memajukan jam bisnis lewat `POST /__test/clock` juga menjalankan tenggat yang jatuh tempo.
+
+`newApp` mematikan pra-urai multipart (`DisablePreParseMultipartForm`). Bila aktif, fasthttp menormalkan nama header di dalam isi multipart sehingga hash isi berubah dan tanda tangan proxy ditolak. Uji `TestSignedMultipartUploadKeepsBodyBytes` menjaganya.
 
 `make prod-binary-check` membangun kedua biner dan memastikan penanda rute uji ada di biner `testhooks` dan tidak ada di biner produksi.
 

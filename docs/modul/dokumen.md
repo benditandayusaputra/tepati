@@ -28,7 +28,7 @@ Catatan ini menjelaskan kode di `api/internal/document`, `api/internal/platform/
 
 ## Belum dikerjakan di kartu ini
 
-- Pembuatan penawaran dari layar menunggu Ajuan (K-15). Sampai saat itu penawaran dibuat lewat `POST /__test/factory/document` di biner uji, yang memanggil usecase `Offer` yang sama.
+- Penawaran dari layar dibuat oleh modul ajuan (`kemitraan.md`) lewat `proposal/adapter/documents`. `POST /__test/factory/document` tetap ada untuk uji. Revisi ajuan yang tergantikan dibatalkan lewat `Service.Void`. `InTx` di penyimpanan dokumen ikut transaksi pemanggil bila sudah ada.
 - Penyamaran nama pemesan perorangan di Cek Dokumen (BR-DOC-07) berlaku saat dokumen jastip ada.
 - Riwayat dokumen per kemitraan (FR-DOC-09) memakai daftar dokumen per akun dulu.
 

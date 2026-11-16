@@ -41,8 +41,10 @@ Mengubah pengumuman membuat nomor baru yang menggantikan yang lama. Bila perubah
 
 - Pemberitahuan ke penitip (aplikasi, dorong, email) menunggu K-20 dan K-26.
 - Pembatalan rencana antar yang terdampak (BR-JDW-06) menunggu K-25.
-- Penyaringan batch mudah basi (BR-JDW-07) menunggu modul produk.
-- Tabel kemitraan dan Kesepakatan di migrasi `00007` masih minimal untuk ketepatan. K-15 melengkapinya.
+- Penyaringan batch mudah basi (BR-JDW-07) belum dihubungkan ke modul produk.
+- Tabel kemitraan dan Kesepakatan dilengkapi di migrasi `00012` (lihat `kemitraan.md`).
+
+`usecase.Service.StoreDays` dipakai modul titipan untuk menghitung batas 48 jam yang melewati hari tutup toko (BR-DRP-15).
 
 ## Uji
 

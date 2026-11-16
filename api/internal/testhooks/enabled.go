@@ -63,6 +63,9 @@ func (h Hooks) Mount(app *fiber.App, deps Deps) error {
 	group.Get("/clock", routes.readClock)
 	group.Post("/clock", routes.moveClock)
 	group.Post("/factory/user", routes.createUser)
+	group.Post("/factory/organization", routes.createOrganization)
+	group.Post("/factory/partnership", routes.createPartnership)
+	group.Post("/factory/document", routes.createDocument)
 	group.Get("/mailbox", routes.mailbox)
 	return nil
 }

@@ -22,11 +22,12 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/platform/logging"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/mail"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/proxysign"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/seal"
 	"github.com/benditandayusaputra/tepati/api/internal/testhooks"
 )
 
 const (
-	maxBodyBytes    = 1 << 20
+	maxBodyBytes    = 1<<20 + 64<<10
 	shutdownTimeout = 10 * time.Second
 )
 
@@ -55,6 +56,7 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	go server.mailWorker.Run(ctx)
+	go runDailySealCheck(ctx, server.sealChecker, logger)
 	logger.Info("api listening", slog.String("address", cfg.HTTPAddress), slog.String("environment", string(cfg.Environment)))
 	return server.app.Listen(cfg.HTTPAddress, fiber.ListenConfig{
 		GracefulContext: ctx, DisableStartupMessage: true, ShutdownTimeout: shutdownTimeout,
@@ -62,8 +64,9 @@ func run(logger *slog.Logger) error {
 }
 
 type server struct {
-	app        *fiber.App
-	mailWorker *mail.Worker
+	app         *fiber.App
+	mailWorker  *mail.Worker
+	sealChecker seal.Checker
 }
 
 func assemble(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (server, error) {
@@ -81,16 +84,19 @@ func assemble(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (serve
 	app.Use(recover.New(), httpx.RequestIDMiddleware(ids), logging.AccessLog(logger, transportClock))
 	app.Use(proxysign.Middleware(proxysign.NewVerifier(cfg.ProxySecret, transportClock), responder))
 	app.Get("/health", healthHandler(pool, responder))
-	auth, err := newAuthHandler(authModule{cfg: cfg, pool: pool, clock: clock, ids: ids, mail: worker, responder: responder, logger: logger})
+	kit, err := newKit(cfg, pool, kitParts{clock: clock, ids: ids, mail: worker, responder: responder, logger: logger})
 	if err != nil {
 		return server{}, err
 	}
-	auth.Register(app)
-	hasher := newHasher(cfg)
-	if err := hooks.Mount(app, testhooks.Deps{Pool: pool, Environment: cfg.Environment, Hasher: hasher, IDs: ids}); err != nil {
+	modules, err := registerModules(app, kit)
+	if err != nil {
 		return server{}, err
 	}
-	return server{app: app, mailWorker: worker}, nil
+	deps := testhooks.Deps{Pool: pool, Environment: cfg.Environment, Hasher: newHasher(cfg), IDs: ids, Documents: modules.documents}
+	if err := hooks.Mount(app, deps); err != nil {
+		return server{}, err
+	}
+	return server{app: app, mailWorker: worker, sealChecker: kit.sealChecker}, nil
 }
 
 func newApp(responder httpx.Responder, logger *slog.Logger) *fiber.App {

@@ -1,0 +1,7 @@
+Subject: Passkey baru ditambahkan
+
+Halo {{.full_name}},
+
+Passkey "{{.passkey_name}}" baru saja ditambahkan ke akun Tepati Anda.
+
+Bila bukan Anda yang menambahkannya, cabut passkey itu di {{.security_url}}

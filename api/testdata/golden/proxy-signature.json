@@ -1,0 +1,25 @@
+{
+  "secret": "rahasia-proxy-uji-paling-sedikit-32-karakter",
+  "cases": [
+    {
+      "name": "masuk dengan isi",
+      "method": "POST",
+      "pathWithQuery": "/auth/login",
+      "timestamp": "1796100000",
+      "nonce": "6f1c2a7e-0001",
+      "clientIp": "203.0.113.7",
+      "body": "{\"email\":\"anton@contoh.id\",\"password\":\"roti-manis-2026\"}",
+      "signature": "7ff740c483b7e5113700420f3e6e2ac6d92cae1675a2efc2d9bafd0ff475796f"
+    },
+    {
+      "name": "baca dengan kueri tanpa isi",
+      "method": "get",
+      "pathWithQuery": "/auth/passkeys?urut=baru",
+      "timestamp": "1796100030",
+      "nonce": "6f1c2a7e-0002",
+      "clientIp": "2001:db8::1",
+      "body": "",
+      "signature": "9758456e042b92f6b2b476aef33760e0cab03be05265c1691650a906d116e968"
+    }
+  ]
+}

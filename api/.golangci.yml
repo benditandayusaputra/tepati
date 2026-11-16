@@ -1,0 +1,74 @@
+version: "2"
+
+run:
+  build-tags:
+    - integration
+    - testhooks
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - funlen
+    - gocognit
+    - nestif
+    - exhaustive
+    - gosec
+    - nolintlint
+    - bodyclose
+    - errorlint
+    - misspell
+  settings:
+    funlen:
+      lines: 40
+      statements: -1
+      ignore-comments: true
+    gocognit:
+      min-complexity: 13
+    nestif:
+      min-complexity: 4
+    gosec:
+      excludes:
+        - G101
+    exhaustive:
+      default-signifies-exhaustive: false
+    nolintlint:
+      allow-unused: false
+      require-explanation: true
+      require-specific: true
+    depguard:
+      rules:
+        domain:
+          list-mode: strict
+          files:
+            - "**/internal/*/domain/*.go"
+          allow:
+            - $gostd
+        usecase:
+          files:
+            - "**/internal/*/usecase/*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/google/uuid
+            - github.com/benditandayusaputra/tepati/api/internal/auth/domain
+          list-mode: strict
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go
+        linters:
+          - funlen
+          - gosec
+      - path: internal/platform/passkey/passkeytest/
+        linters:
+          - gosec
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/benditandayusaputra/tepati

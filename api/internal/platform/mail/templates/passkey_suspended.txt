@@ -1,0 +1,7 @@
+Subject: Passkey dinonaktifkan
+
+Halo {{.full_name}},
+
+Passkey "{{.passkey_name}}" dinonaktifkan karena pemakaiannya janggal: penghitung tanda tangannya tidak naik, tanda passkey itu mungkin digandakan.
+
+Masuk dengan kata sandi, lalu buat passkey baru di {{.security_url}}

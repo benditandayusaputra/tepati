@@ -1,0 +1,124 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/recover"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	systemclock "github.com/benditandayusaputra/tepati/api/internal/platform/clock"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/config"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/database"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/httpx"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/idgen"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/logging"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/mail"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/proxysign"
+	"github.com/benditandayusaputra/tepati/api/internal/testhooks"
+)
+
+const (
+	maxBodyBytes    = 1 << 20
+	shutdownTimeout = 10 * time.Second
+)
+
+func main() {
+	logger := logging.New(os.Stdout)
+	if err := run(logger); err != nil {
+		logger.Error("api stopped", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+}
+
+func run(logger *slog.Logger) error {
+	cfg, err := config.FromEnvironment()
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	pool, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	server, err := assemble(cfg, pool, logger)
+	if err != nil {
+		return err
+	}
+	go server.mailWorker.Run(ctx)
+	logger.Info("api listening", slog.String("address", cfg.HTTPAddress), slog.String("environment", string(cfg.Environment)))
+	return server.app.Listen(cfg.HTTPAddress, fiber.ListenConfig{
+		GracefulContext: ctx, DisableStartupMessage: true, ShutdownTimeout: shutdownTimeout,
+	})
+}
+
+type server struct {
+	app        *fiber.App
+	mailWorker *mail.Worker
+}
+
+func assemble(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (server, error) {
+	hooks := testhooks.New()
+	clock := hooks.Clock()
+	transportClock := systemclock.System{}
+	ids := idgen.UUIDv7{}
+	responder := httpx.Responder{Clock: clock}
+	renderer, err := mail.NewRenderer()
+	if err != nil {
+		return server{}, err
+	}
+	worker := mail.NewWorker(pool, mailSender(cfg), renderer, clock, logger)
+	app := newApp(responder, logger)
+	app.Use(recover.New(), httpx.RequestIDMiddleware(ids), logging.AccessLog(logger, transportClock))
+	app.Use(proxysign.Middleware(proxysign.NewVerifier(cfg.ProxySecret, transportClock), responder))
+	app.Get("/health", healthHandler(pool, responder))
+	auth, err := newAuthHandler(authModule{cfg: cfg, pool: pool, clock: clock, ids: ids, mail: worker, responder: responder, logger: logger})
+	if err != nil {
+		return server{}, err
+	}
+	auth.Register(app)
+	hasher := newHasher(cfg)
+	if err := hooks.Mount(app, testhooks.Deps{Pool: pool, Environment: cfg.Environment, Hasher: hasher, IDs: ids}); err != nil {
+		return server{}, err
+	}
+	return server{app: app, mailWorker: worker}, nil
+}
+
+func newApp(responder httpx.Responder, logger *slog.Logger) *fiber.App {
+	return fiber.New(fiber.Config{
+		BodyLimit: maxBodyBytes,
+		ErrorHandler: func(c fiber.Ctx, err error) error {
+			var fiberErr *fiber.Error
+			if errors.As(err, &fiberErr) && fiberErr.Code < http.StatusInternalServerError {
+				return responder.Fail(c, httpx.Failure{Status: http.StatusNotFound, Code: httpx.CodeNotFound})
+			}
+			logger.Error("unhandled request error", slog.String("request_id", httpx.RequestID(c)), slog.String("error", err.Error()))
+			return responder.Fail(c, httpx.Failure{Status: http.StatusInternalServerError, Code: httpx.CodeInternal})
+		},
+	})
+}
+
+func healthHandler(pool *pgxpool.Pool, responder httpx.Responder) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		if err := pool.Ping(c.Context()); err != nil {
+			return responder.Fail(c, httpx.Failure{Status: http.StatusServiceUnavailable, Code: httpx.CodeServiceUnavailable})
+		}
+		return responder.OK(c, fiber.Map{"status": "ok"})
+	}
+}
+
+func mailSender(cfg config.Config) mail.Sender {
+	if !cfg.SMTP.IsConfigured() {
+		return mail.OutboxOnlySender{}
+	}
+	return mail.NewSMTPSender(mail.SMTPConfig(cfg.SMTP))
+}

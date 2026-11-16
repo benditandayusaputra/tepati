@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "raw": "/app/ajuan/baru?toko=warung-sri", "safe": "/app/ajuan/baru?toko=warung-sri" },
+    { "raw": "/jastip/JS-01#pesan", "safe": "/jastip/JS-01#pesan" },
+    { "raw": "https://jahat.id/app", "safe": "/app" },
+    { "raw": "//jahat.id/app", "safe": "/app" },
+    { "raw": "/\\jahat.id", "safe": "/app" },
+    { "raw": "javascript:alert(1)", "safe": "/app" },
+    { "raw": "", "safe": "/app" },
+    { "raw": "/app\r\nSet-Cookie: a=b", "safe": "/app" }
+  ]
+}

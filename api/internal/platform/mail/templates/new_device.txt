@@ -1,0 +1,7 @@
+Subject: Masuk dari perangkat baru
+
+Halo {{.full_name}},
+
+Akun Tepati Anda baru saja dipakai masuk dari perangkat atau peramban baru.
+
+Bila itu bukan Anda, keluar dari semua perangkat dan ganti kata sandi di {{.security_url}}

@@ -1,0 +1,7 @@
+Subject: Passkey dihapus
+
+Halo {{.full_name}},
+
+Passkey "{{.passkey_name}}" baru saja dihapus dari akun Tepati Anda.
+
+Bila bukan Anda yang menghapusnya, periksa keamanan akun di {{.security_url}}

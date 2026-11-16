@@ -1,0 +1,9 @@
+Subject: Verifikasi email Tepati Anda
+
+Halo {{.full_name}},
+
+Buka tautan ini untuk memverifikasi email Anda. Tautan berlaku 24 jam dan hanya bisa dipakai sekali.
+
+{{.verify_url}}
+
+Bila Anda tidak mendaftar di Tepati, abaikan email ini.

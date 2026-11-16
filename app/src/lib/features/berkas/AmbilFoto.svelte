@@ -6,7 +6,7 @@
     label: string;
     purpose: FilePurpose;
     source?: FileSource;
-    stamp?: string;
+    stamp?: () => string;
     onUploaded: (fileID: string) => void;
   }
 
@@ -21,7 +21,7 @@
     if (!file) return;
     isBusy = true;
     error = '';
-    const result = await uploadImage(await prepareImage(file, stamp), purpose, source);
+    const result = await uploadImage(await prepareImage(file, stamp?.()), purpose, source);
     isBusy = false;
     input.value = '';
     if (!result.ok) {

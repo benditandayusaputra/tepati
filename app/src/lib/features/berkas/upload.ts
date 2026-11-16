@@ -1,6 +1,7 @@
 import type { ApiError, Result } from '#lib/features/akun/client.ts';
 
-export type FilePurpose = 'ORG_LOGO' | 'ORG_PHOTO' | 'QRIS' | 'EVIDENCE';
+export type FilePurpose =
+  'ORG_LOGO' | 'ORG_PHOTO' | 'QRIS' | 'EVIDENCE' | 'PRODUCT_PHOTO' | 'PAYMENT_PROOF';
 export type FileSource = 'CAMERA' | 'GALLERY';
 
 interface UploadedFile {

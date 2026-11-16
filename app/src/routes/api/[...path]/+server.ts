@@ -11,8 +11,23 @@ const ALLOWED_PREFIXES = [
   '/schedule/',
   '/documents',
   '/public/',
+  '/products',
+  '/proposals',
+  '/partnerships',
+  '/drops',
+  '/counts',
+  '/settlements',
+  '/payments',
+  '/stock',
+  '/notifications',
+  '/tasks',
 ];
-const PASSED_HEADERS = ['content-type', 'content-disposition', 'cache-control'];
+const PASSED_HEADERS = [
+  'content-type',
+  'content-disposition',
+  'cache-control',
+  'x-accel-buffering',
+];
 
 const proxy: RequestHandler = async (event) => {
   const path = `/${event.params.path ?? ''}`;

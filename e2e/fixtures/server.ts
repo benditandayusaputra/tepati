@@ -32,6 +32,28 @@ export interface DocumentOptions {
   partnershipID: string;
 }
 
+export interface ListingOptions {
+  latitude: number;
+  longitude: number;
+  storeKind?: string;
+  categories?: string[];
+}
+
+export interface ProductOptions {
+  name: string;
+  sku: string;
+  category?: string;
+  shelfLifeDays?: number;
+}
+
+export interface TermItem {
+  productID: string;
+  model: 'FIXED_DEPOSIT' | 'COMMISSION';
+  retailPrice: number;
+  depositPrice?: number;
+  commissionBps?: number;
+}
+
 export interface SentEmail {
   template: string;
   payload: Record<string, string>;
@@ -83,6 +105,45 @@ export class Factory {
       partnership_id: options.partnershipID,
     });
     return created.id;
+  }
+
+  async listing(orgID: string, options: ListingOptions): Promise<void> {
+    await this.create('/__test/factory/listing', {
+      org_id: orgID,
+      latitude: options.latitude,
+      longitude: options.longitude,
+      store_kind: options.storeKind ?? '',
+      categories: options.categories ?? [],
+    });
+  }
+
+  async product(consignorOrgID: string, options: ProductOptions): Promise<string> {
+    const created = await this.create<{ id: string }>('/__test/factory/product', {
+      consignor_org_id: consignorOrgID,
+      name: options.name,
+      sku: options.sku,
+      category: options.category ?? 'ROTI_KUE_BASAH',
+      shelf_life_days: options.shelfLifeDays ?? 2,
+    });
+    return created.id;
+  }
+
+  async terms(partnershipID: string, items: TermItem[], schedule = 'ON_COUNT'): Promise<void> {
+    await this.create('/__test/factory/terms', {
+      partnership_id: partnershipID,
+      schedule,
+      items: items.map((item) => ({
+        product_id: item.productID,
+        model: item.model,
+        retail_price: item.retailPrice,
+        deposit_price: item.depositPrice ?? null,
+        commission_bps: item.commissionBps ?? null,
+      })),
+    });
+  }
+
+  async openAllDay(orgID: string): Promise<void> {
+    await this.create('/__test/factory/store-hours', { org_id: orgID });
   }
 
   private async create<T>(path: string, data: Record<string, unknown>): Promise<T> {

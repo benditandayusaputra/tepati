@@ -12,9 +12,9 @@ import (
 	scheduleusecase "github.com/benditandayusaputra/tepati/api/internal/schedule/usecase"
 )
 
-func newScheduleHandler(k kit, auth *authhttp.Handler) *schedulehttp.Handler {
+func newScheduleModule(k kit, auth *authhttp.Handler) (*scheduleusecase.Service, *schedulehttp.Handler) {
 	service := &scheduleusecase.Service{Store: schedulestore.New(k.pool, k.sealWriter), Clock: k.clock, IDs: k.ids}
-	return schedulehttp.NewHandler(service, auth, k.responder, k.logger)
+	return service, schedulehttp.NewHandler(service, auth, k.responder, k.logger)
 }
 
 func newDocumentModule(k kit, auth *authhttp.Handler) (*documentusecase.Service, *documenthttp.Handler, error) {

@@ -18,13 +18,16 @@ import (
 	orgusecase "github.com/benditandayusaputra/tepati/api/internal/org/usecase"
 	systemclock "github.com/benditandayusaputra/tepati/api/internal/platform/clock"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/config"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/deadline"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/files"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/httpx"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/idgen"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/mail"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/notify"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/random"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/seal"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/secretbox"
+	settlementusecase "github.com/benditandayusaputra/tepati/api/internal/settlement/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/testhooks"
 )
 
@@ -70,7 +73,10 @@ func newKit(cfg config.Config, pool *pgxpool.Pool, parts kitParts) (kit, error) 
 }
 
 type modules struct {
-	documents testhooks.DocumentOfferer
+	documents   testhooks.DocumentOfferer
+	deadlines   *deadline.Engine
+	hub         *notify.Hub
+	settlements *settlementusecase.Service
 }
 
 func registerModules(app *fiber.App, k kit) (modules, error) {
@@ -87,15 +93,23 @@ func registerModules(app *fiber.App, k kit) (modules, error) {
 		Store: orgstore.New(k.pool), Clock: k.clock, IDs: k.ids, Cipher: k.cipher, Mail: k.mail, AppBaseURL: k.cfg.AppBaseURL,
 	})
 	orghttp.NewHandler(orgService, auth, k.responder, k.logger).Register(app)
-	schedule := newScheduleHandler(k, auth)
-	schedule.Register(app)
+	schedule, scheduleHandler := newScheduleModule(k, auth)
+	scheduleHandler.Register(app)
 	documents, documentHandler, err := newDocumentModule(k, auth)
 	if err != nil {
 		return modules{}, err
 	}
 	documentHandler.Register(app)
 	documenthttp.RegisterSealKeys(app, k.responder, k.keyring.PublicKeys())
-	return modules{documents: documents}, nil
+	consigned, err := registerConsignment(app, k, consignmentDeps{auth: auth, documents: documents, schedule: schedule})
+	if err != nil {
+		return modules{}, err
+	}
+	engine := deadline.NewEngine(k.pool, k.clock, k.logger)
+	consigned.registerDeadlines(engine)
+	hub := notify.NewHub(k.pool, k.logger)
+	registerInbox(app, k, inboxDeps{auth: auth, hub: hub})
+	return modules{documents: documents, deadlines: engine, hub: hub, settlements: consigned.settlements}, nil
 }
 
 func runDailySealCheck(ctx context.Context, checker seal.Checker, logger *slog.Logger) {

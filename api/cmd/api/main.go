@@ -55,7 +55,12 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	if err := server.background.settlements.EnsurePeriodicRuns(ctx); err != nil {
+		return err
+	}
 	go server.mailWorker.Run(ctx)
+	go server.background.deadlines.Run(ctx)
+	go server.background.hub.Run(ctx)
 	go runDailySealCheck(ctx, server.sealChecker, logger)
 	logger.Info("api listening", slog.String("address", cfg.HTTPAddress), slog.String("environment", string(cfg.Environment)))
 	return server.app.Listen(cfg.HTTPAddress, fiber.ListenConfig{
@@ -67,6 +72,7 @@ type server struct {
 	app         *fiber.App
 	mailWorker  *mail.Worker
 	sealChecker seal.Checker
+	background  modules
 }
 
 func assemble(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (server, error) {
@@ -92,11 +98,13 @@ func assemble(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (serve
 	if err != nil {
 		return server{}, err
 	}
-	deps := testhooks.Deps{Pool: pool, Environment: cfg.Environment, Hasher: newHasher(cfg), IDs: ids, Documents: modules.documents}
+	deps := testhooks.Deps{
+		Pool: pool, Environment: cfg.Environment, Hasher: newHasher(cfg), IDs: ids, Documents: modules.documents, Deadlines: modules.deadlines,
+	}
 	if err := hooks.Mount(app, deps); err != nil {
 		return server{}, err
 	}
-	return server{app: app, mailWorker: worker, sealChecker: kit.sealChecker}, nil
+	return server{app: app, mailWorker: worker, sealChecker: kit.sealChecker, background: modules}, nil
 }
 
 func newApp(responder httpx.Responder, logger *slog.Logger) *fiber.App {

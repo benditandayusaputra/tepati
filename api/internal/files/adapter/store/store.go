@@ -58,6 +58,14 @@ func (r Repository) Find(ctx context.Context, id uuid.UUID) (usecase.Record, err
 	}, nil
 }
 
+func (r Repository) IsSharedWith(ctx context.Context, fileID, userID uuid.UUID) (bool, error) {
+	isShared, err := filesdb.New(r.db).IsFileSharedWithUser(ctx, filesdb.IsFileSharedWithUserParams{FileID: fileID, UserID: userID})
+	if err != nil {
+		return false, fmt.Errorf("check shared file: %w", err)
+	}
+	return isShared, nil
+}
+
 func dhashOf(stored []byte) uint64 {
 	if len(stored) != 8 {
 		return 0

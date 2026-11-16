@@ -66,6 +66,10 @@ func (h Hooks) Mount(app *fiber.App, deps Deps) error {
 	group.Post("/factory/organization", routes.createOrganization)
 	group.Post("/factory/partnership", routes.createPartnership)
 	group.Post("/factory/document", routes.createDocument)
+	group.Post("/factory/listing", routes.createListing)
+	group.Post("/factory/product", routes.createProduct)
+	group.Post("/factory/terms", routes.createTerms)
+	group.Post("/factory/store-hours", routes.createStoreHours)
 	group.Get("/mailbox", routes.mailbox)
 	return nil
 }
@@ -105,6 +109,11 @@ func (r routes) moveClock(c fiber.Ctx) error {
 			return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 		}
 		r.clock.Advance(by)
+	}
+	if r.deps.Deadlines != nil {
+		if _, err := r.deps.Deadlines.RunDue(c.Context()); err != nil {
+			return fmt.Errorf("run due deadlines: %w", err)
+		}
 	}
 	return r.readClock(c)
 }

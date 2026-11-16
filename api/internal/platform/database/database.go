@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -42,4 +43,49 @@ func IsUniqueViolation(err error, constraint string) bool {
 func IsCheckViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == checkViolation
+}
+
+var ErrOutOfRange = errors.New("value out of int32 range")
+
+func Int32(value int) (int32, error) {
+	if value < math.MinInt32 || value > math.MaxInt32 {
+		return 0, fmt.Errorf("%w: %d", ErrOutOfRange, value)
+	}
+	return int32(value), nil
+}
+
+func Int32s(values []int) ([]int32, error) {
+	converted := make([]int32, 0, len(values))
+	for _, value := range values {
+		number, err := Int32(value)
+		if err != nil {
+			return nil, err
+		}
+		converted = append(converted, number)
+	}
+	return converted, nil
+}
+
+func OptionalInt32(value *int) (*int32, error) {
+	if value == nil {
+		return nil, nil
+	}
+	number, err := Int32(*value)
+	return &number, err
+}
+
+func OptionalInt(value *int32) *int {
+	if value == nil {
+		return nil
+	}
+	number := int(*value)
+	return &number
+}
+
+func Ints(values []int32) []int {
+	converted := make([]int, 0, len(values))
+	for _, value := range values {
+		converted = append(converted, int(value))
+	}
+	return converted
 }

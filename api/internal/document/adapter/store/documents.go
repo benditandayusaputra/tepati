@@ -75,6 +75,17 @@ func (r repository) MarkEffective(ctx context.Context, update usecase.EffectiveU
 	})
 }
 
+func (r repository) MarkVoid(ctx context.Context, documentID uuid.UUID, at time.Time) error {
+	rows, err := r.queries.MarkDocumentVoid(ctx, documentdb.MarkDocumentVoidParams{UpdatedAt: at, ID: documentID})
+	if err != nil {
+		return fmt.Errorf("void document: %w", err)
+	}
+	if rows == 0 {
+		return domain.ErrNotOpen
+	}
+	return nil
+}
+
 func (r repository) AttachPDF(ctx context.Context, attachment usecase.PDFAttachment) error {
 	key := filesusecase.StorageKey(attachment.At, attachment.FileID, pdfContentType)
 	if err := r.storage.Put(key, attachment.Bytes); err != nil {

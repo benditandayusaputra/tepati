@@ -210,6 +210,12 @@ func (s *Service) completeAcceptance(ctx context.Context, repo Repository, actor
 	return s.issuePDF(ctx, repo, actor, document)
 }
 
+func (s *Service) Void(ctx context.Context, documentID uuid.UUID) error {
+	return s.Store.InTx(ctx, func(repo Repository) error {
+		return repo.MarkVoid(ctx, documentID, s.Clock.Now())
+	})
+}
+
 func (s *Service) checkURL(verifyCode string) string {
 	return s.AppBaseURL + checkPath + verifyCode
 }

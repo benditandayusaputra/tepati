@@ -122,11 +122,25 @@ func (s *Service) Calendar(ctx context.Context, actor Actor, storeID uuid.UUID) 
 	if err != nil {
 		return Calendar{}, err
 	}
+	return s.calendarOf(ctx, repo, store, s.Clock.Now())
+}
+
+func (s *Service) StoreDays(ctx context.Context, storeID uuid.UUID, from time.Time) ([]domain.CalendarDay, error) {
+	repo := s.Store.Reader()
+	store, err := repo.Organization(ctx, storeID)
+	if err != nil {
+		return nil, err
+	}
+	calendar, err := s.calendarOf(ctx, repo, store, from)
+	return calendar.Days, err
+}
+
+func (s *Service) calendarOf(ctx context.Context, repo Repository, store OrganizationRef, at time.Time) (Calendar, error) {
 	versions, err := repo.HoursVersions(ctx, store.ID)
 	if err != nil {
 		return Calendar{}, fmt.Errorf("list hours versions: %w", err)
 	}
-	from := domain.StartOfDay(s.Clock.Now(), store.Timezone)
+	from := domain.StartOfDay(at, store.Timezone)
 	closures, err := repo.EffectiveClosures(ctx, store.ID, from, from.AddDate(0, 0, domain.CalendarDays))
 	if err != nil {
 		return Calendar{}, fmt.Errorf("list closures: %w", err)

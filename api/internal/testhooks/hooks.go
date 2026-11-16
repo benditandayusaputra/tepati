@@ -27,10 +27,15 @@ type DocumentOfferer interface {
 	Offer(ctx context.Context, input documentusecase.OfferInput) (uuid.UUID, error)
 }
 
+type DeadlineRunner interface {
+	RunDue(ctx context.Context) (int, error)
+}
+
 type Deps struct {
 	Pool        *pgxpool.Pool
 	Environment config.Environment
 	Hasher      PasswordHasher
 	IDs         IDGenerator
 	Documents   DocumentOfferer
+	Deadlines   DeadlineRunner
 }

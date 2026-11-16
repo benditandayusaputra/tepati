@@ -49,6 +49,7 @@ type Repository interface {
 	DocumentByCode(ctx context.Context, code string) (DocumentRecord, error)
 	DocumentsOfUser(ctx context.Context, userID uuid.UUID) ([]DocumentRecord, error)
 	MarkEffective(ctx context.Context, update EffectiveUpdate) error
+	MarkVoid(ctx context.Context, documentID uuid.UUID, at time.Time) error
 	AttachPDF(ctx context.Context, attachment PDFAttachment) error
 	ReadPDF(ctx context.Context, document DocumentRecord) ([]byte, error)
 	InsertSignature(ctx context.Context, signature SignatureRecord) error

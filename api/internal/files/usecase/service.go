@@ -55,6 +55,7 @@ type Record struct {
 type Repository interface {
 	Insert(ctx context.Context, record Record) error
 	Find(ctx context.Context, id uuid.UUID) (Record, error)
+	IsSharedWith(ctx context.Context, fileID, userID uuid.UUID) (bool, error)
 }
 
 type Service struct {
@@ -120,8 +121,11 @@ func (s Service) Open(ctx context.Context, viewer *uuid.UUID, id uuid.UUID) (Con
 	if err != nil {
 		return Content{}, err
 	}
-	isOwner := viewer != nil && *viewer == record.OwnerUserID
-	if !domain.CanView(record.Visibility, isOwner) {
+	canView, err := s.canView(ctx, viewer, record)
+	if err != nil {
+		return Content{}, err
+	}
+	if !canView {
 		return Content{}, domain.ErrNotFound
 	}
 	data, err := s.Storage.Get(record.StorageKey)
@@ -129,4 +133,15 @@ func (s Service) Open(ctx context.Context, viewer *uuid.UUID, id uuid.UUID) (Con
 		return Content{}, fmt.Errorf("read stored file: %w", err)
 	}
 	return Content{Bytes: data, ContentType: record.ContentType, IsPublic: record.Visibility == domain.VisibilityPublic}, nil
+}
+
+func (s Service) canView(ctx context.Context, viewer *uuid.UUID, record Record) (bool, error) {
+	isOwner := viewer != nil && *viewer == record.OwnerUserID
+	if domain.CanView(record.Visibility, isOwner) {
+		return true, nil
+	}
+	if viewer == nil {
+		return false, nil
+	}
+	return s.Repository.IsSharedWith(ctx, record.ID, *viewer)
 }

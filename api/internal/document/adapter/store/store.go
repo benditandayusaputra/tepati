@@ -42,7 +42,7 @@ func New(pool *pgxpool.Pool, sealer seal.Writer, storage FileStorage) (*Store, e
 }
 
 func (s *Store) InTx(ctx context.Context, fn func(usecase.Repository) error) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return database.InTx(ctx, s.pool, func(_ context.Context, tx pgx.Tx) error {
 		return fn(s.repository(tx))
 	})
 }

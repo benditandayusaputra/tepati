@@ -1,0 +1,56 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: |
+            api/go.sum
+            scripts/go.mod
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: make tools
+      - name: Pesan commit di rentang push
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            .bin/commitmsg range "$AFTER"
+          else
+            .bin/commitmsg range "$BEFORE..$AFTER"
+          fi
+      - name: Pesan commit, judul, dan deskripsi PR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          .bin/commitmsg range "$BASE..$HEAD"
+          printf '%s' "$TITLE" > "$RUNNER_TEMP/judul.txt"
+          printf '%s' "$BODY" > "$RUNNER_TEMP/isi.txt"
+          .bin/commitmsg pr "$RUNNER_TEMP/judul.txt" "$RUNNER_TEMP/isi.txt"
+      - run: make lint
+      - run: make nocomments
+      - run: .bin/gitleaks git --no-banner --redact
+      - run: make test
+      - run: make coverage-domain
+      - run: make sqlc-check
+      - run: make prod-binary-check

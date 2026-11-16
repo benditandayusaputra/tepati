@@ -1,0 +1,48 @@
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: tepati
+          POSTGRES_PASSWORD: tepati
+          POSTGRES_DB: tepati_e2e
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U tepati"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir e2e exec playwright install --with-deps chromium webkit firefox
+      - run: pnpm --dir e2e exec playwright test --grep "@p0|@smoke"
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: laporan-playwright
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14

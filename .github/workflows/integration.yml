@@ -1,0 +1,32 @@
+name: integration
+
+on:
+  push:
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: tepati
+          POSTGRES_PASSWORD: tepati
+          POSTGRES_DB: tepati_test
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U tepati"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://tepati:tepati@127.0.0.1:54329/tepati_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - run: cd api && go test -tags integration -coverprofile=../coverage-integration.out ./...
+      - run: make coverage-usecase

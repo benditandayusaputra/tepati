@@ -24,9 +24,16 @@ export interface ApiResult<T> {
 }
 
 export interface ApiRequest {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   body?: string;
+}
+
+export interface RawApiRequest {
+  method: ApiRequest['method'];
+  path: string;
+  body: Uint8Array<ArrayBuffer>;
+  contentType: string;
 }
 
 const UNAVAILABLE: ApiEnvelope<never> = {
@@ -40,7 +47,7 @@ export function jsonBody(value: unknown): string {
 
 export async function callApi<T>(event: RequestEvent, request: ApiRequest): Promise<ApiResult<T>> {
   const body = request.body ?? '';
-  const headers = signedHeaders(event, request, body);
+  const headers = signedHeaders(event, { ...request, body, contentType: 'application/json' });
   const response = await sendToApi(request, headers, body);
   if (!response) {
     return { status: 503, envelope: UNAVAILABLE };
@@ -49,7 +56,24 @@ export async function callApi<T>(event: RequestEvent, request: ApiRequest): Prom
   return { status: response.status, envelope: await readEnvelope<T>(response) };
 }
 
-function signedHeaders(event: RequestEvent, request: ApiRequest, body: string): Headers {
+export async function callApiRaw(event: RequestEvent, request: RawApiRequest): Promise<Response> {
+  const headers = signedHeaders(event, request);
+  const response = await sendToApi(request, headers, request.body);
+  if (!response) {
+    return Response.json(UNAVAILABLE, { status: 503 });
+  }
+  applySetCookies(event.cookies, response.headers, event.url.protocol === 'https:');
+  return response;
+}
+
+interface SignedPayload {
+  method: string;
+  path: string;
+  body: string | Uint8Array<ArrayBuffer>;
+  contentType: string;
+}
+
+function signedHeaders(event: RequestEvent, request: SignedPayload): Headers {
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const nonce = randomUUID();
   const clientIp = event.getClientAddress();
@@ -59,10 +83,10 @@ function signedHeaders(event: RequestEvent, request: ApiRequest, body: string): 
     timestamp,
     nonce,
     clientIp,
-    body,
+    body: request.body,
   });
   return new Headers({
-    'content-type': 'application/json',
+    'content-type': request.contentType,
     'user-agent': event.request.headers.get('user-agent') ?? '',
     cookie: forwardedCookieHeader(event.cookies),
     'x-proxy-timestamp': timestamp,
@@ -72,7 +96,11 @@ function signedHeaders(event: RequestEvent, request: ApiRequest, body: string): 
   });
 }
 
-async function sendToApi(request: ApiRequest, headers: Headers, body: string) {
+async function sendToApi(
+  request: { method: string; path: string },
+  headers: Headers,
+  body: string | Uint8Array<ArrayBuffer>,
+) {
   try {
     return await fetch(`${API_URL}${request.path}`, {
       method: request.method,

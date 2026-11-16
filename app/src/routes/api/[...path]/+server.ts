@@ -1,7 +1,18 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
-import { callApi, type ApiRequest } from '#lib/server/api.ts';
+import { callApiRaw, type ApiRequest } from '#lib/server/api.ts';
 
-const ALLOWED_PREFIXES = ['/health', '/auth/'];
+const ALLOWED_PREFIXES = [
+  '/health',
+  '/auth/',
+  '/orgs',
+  '/regions/',
+  '/categories',
+  '/files',
+  '/schedule/',
+  '/documents',
+  '/public/',
+];
+const PASSED_HEADERS = ['content-type', 'content-disposition', 'cache-control'];
 
 const proxy: RequestHandler = async (event) => {
   const path = `/${event.params.path ?? ''}`;
@@ -17,15 +28,26 @@ const proxy: RequestHandler = async (event) => {
       { status: 403 },
     );
   }
-  const result = await callApi(event, {
+  const response = await callApiRaw(event, {
     method: event.request.method as ApiRequest['method'],
     path: path + event.url.search,
-    body: event.request.method === 'GET' ? undefined : await event.request.text(),
+    body: new Uint8Array(await event.request.arrayBuffer()),
+    contentType: event.request.headers.get('content-type') ?? 'application/json',
   });
-  return json(result.envelope, { status: result.status });
+  return new Response(response.body, { status: response.status, headers: passedHeaders(response) });
 };
+
+function passedHeaders(response: Response): Headers {
+  const headers = new Headers();
+  for (const name of PASSED_HEADERS) {
+    const value = response.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return headers;
+}
 
 export const GET = proxy;
 export const POST = proxy;
+export const PUT = proxy;
 export const PATCH = proxy;
 export const DELETE = proxy;

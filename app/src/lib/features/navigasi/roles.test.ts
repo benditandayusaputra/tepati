@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAVIGATION, isCurrentItem } from './roles';
+import { NAVIGATION, isCurrentItem, roleOf } from './roles';
 
 describe('29.7 navigasi bawah per peran', () => {
   it.each([
@@ -16,5 +16,12 @@ describe('29.7 navigasi bawah per peran', () => {
     expect(isCurrentItem(home, '/app')).toBe(true);
     expect(isCurrentItem(home, '/app/mitra')).toBe(false);
     expect(isCurrentItem(NAVIGATION.penitip[1]!, '/app/mitra/123')).toBe(true);
+  });
+
+  it('peran mengikuti tipe usaha, tanpa usaha berarti pemesan', () => {
+    expect(roleOf('STORE')).toBe('toko');
+    expect(roleOf('CONSIGNOR')).toBe('penitip');
+    expect(roleOf('JASTIPER')).toBe('jastiper');
+    expect(roleOf(null)).toBe('pemesan');
   });
 });

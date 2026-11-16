@@ -6,11 +6,11 @@ export interface SignableRequest {
   timestamp: string;
   nonce: string;
   clientIp: string;
-  body: string;
+  body: string | Uint8Array;
 }
 
 export function signProxyRequest(secret: string, request: SignableRequest): string {
-  const bodyHash = createHash('sha256').update(request.body, 'utf8').digest('hex');
+  const bodyHash = createHash('sha256').update(request.body).digest('hex');
   const canonical = [
     request.method.toUpperCase(),
     request.pathWithQuery,

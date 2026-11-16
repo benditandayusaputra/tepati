@@ -6,6 +6,7 @@
   interface Props extends HTMLButtonAttributes {
     variant?: ButtonVariant;
     href?: string;
+    download?: string;
     isBusy?: boolean;
     children: Snippet;
   }
@@ -13,6 +14,7 @@
   let {
     variant = 'utama',
     href,
+    download,
     isBusy = false,
     children,
     class: extra = '',
@@ -32,7 +34,7 @@
 </script>
 
 {#if href}
-  <a {href} class={classes}>{@render children()}</a>
+  <a {href} {download} class={classes}>{@render children()}</a>
 {:else}
   <button
     type="button"

@@ -36,3 +36,15 @@ export function isCurrentItem(item: NavItem, pathname: string): boolean {
   if (item.href === HOME.href) return pathname === HOME.href;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
+
+export type OrganizationType = 'STORE' | 'CONSIGNOR' | 'JASTIPER';
+
+const ROLE_OF_TYPE: Record<OrganizationType, Role> = {
+  STORE: 'toko',
+  CONSIGNOR: 'penitip',
+  JASTIPER: 'jastiper',
+};
+
+export function roleOf(type: OrganizationType | null): Role {
+  return type ? ROLE_OF_TYPE[type] : 'pemesan';
+}

@@ -1,0 +1,191 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-tema="karbon"], [data-tema="karbon"] *));
+
+@theme {
+  --color-*: initial;
+
+  --color-kanvas: #f1f4f9;
+  --color-lembar: #ffffff;
+  --color-salinan-jual: #fbe3ea;
+  --color-salinan-jastip: #fff1b8;
+  --color-karbon-lembut: #e3ebfb;
+  --color-tinta: #142446;
+  --color-tinta-redup: #4e5872;
+  --color-karbon: #1f4bb5;
+  --color-cap-hijau: #1b6a44;
+  --color-cap-merah: #b3261e;
+  --color-cap-kuning: #7f4d00;
+  --color-cap-magenta: #9a1b6a;
+  --color-garis-isian: #76809a;
+  --color-garis-tipis: #d8dee9;
+  --color-hijau-lembut: #e2f1e8;
+  --color-putih: #ffffff;
+  --color-transparent: transparent;
+
+  --color-il-biru-muda: #b8cbf3;
+  --color-il-biru-tengah: #6f93e6;
+  --color-il-merah-muda-tua: #e68aa6;
+  --color-il-roti: #f2c14e;
+  --color-il-roti-tua: #e8a33c;
+  --color-il-daun: #3f9a6b;
+  --color-il-apel: #d9473f;
+  --color-il-kulit: #f6d2b0;
+  --color-il-kulit-2: #edc096;
+
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --text-kecil: 14px;
+  --text-kecil--line-height: 20px;
+  --text-isi: 16px;
+  --text-isi--line-height: 24px;
+  --text-besar: 18px;
+  --text-besar--line-height: 28px;
+  --text-judul-kartu: 21px;
+  --text-judul-kartu--line-height: 28px;
+  --text-judul: 24px;
+  --text-judul--line-height: 32px;
+  --text-judul-bagian: 32px;
+  --text-judul-bagian--line-height: 40px;
+  --text-angka-kunci: 36px;
+  --text-angka-kunci--line-height: 40px;
+  --text-tampilan: 48px;
+  --text-tampilan--line-height: 52px;
+
+  --radius-lembar: 2px;
+  --radius-cap: 6px;
+  --radius-kontrol: 10px;
+  --radius-ikon: 12px;
+  --radius-kartu: 16px;
+  --radius-panel: 24px;
+
+  --shadow-lembar: 0 1px 2px rgb(20 36 70 / 0.08);
+
+  --breakpoint-hp: 620px;
+  --breakpoint-tablet: 820px;
+  --breakpoint-laptop: 960px;
+  --breakpoint-desktop: 1100px;
+}
+
+[data-tema='karbon'] {
+  --color-kanvas: #121a2e;
+  --color-lembar: #1a2238;
+  --color-salinan-jual: #3a2135;
+  --color-salinan-jastip: #383015;
+  --color-karbon-lembut: #233257;
+  --color-tinta: #e6ecfa;
+  --color-tinta-redup: #a9b4cc;
+  --color-karbon: #8fb0ff;
+  --color-cap-hijau: #6fd3a0;
+  --color-cap-merah: #ff8f86;
+  --color-cap-kuning: #f2c14e;
+  --color-cap-magenta: #f48ccb;
+  --color-garis-isian: #7a86a3;
+  --color-garis-tipis: #2b3a63;
+}
+
+@utility wadah {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 32px);
+}
+
+@utility jarak-bagian {
+  padding-block: clamp(43px, 7vw, 72px);
+}
+
+@utility nota {
+  -webkit-mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51%
+      repeat-x;
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51%
+      repeat-x;
+}
+
+@keyframes cap-jatuh {
+  from {
+    transform: scale(1.15) rotate(-10deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(-6deg);
+    opacity: 1;
+  }
+}
+
+@utility cap-jatuh {
+  animation: cap-jatuh 220ms ease-out both;
+}
+
+@utility cap-jatuh-tunda {
+  animation: cap-jatuh 220ms ease-out 80ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-jatuh,
+  .cap-jatuh-tunda {
+    animation: none;
+  }
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-600.woff2') format('woff2');
+}
+
+@layer base {
+  html {
+    background-color: var(--color-kanvas);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-isi);
+    line-height: var(--text-isi--line-height);
+  }
+
+  a {
+    color: var(--color-karbon);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: var(--color-tinta);
+  }
+
+  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--color-karbon);
+    outline-offset: 2px;
+  }
+}
+
+@utility angka {
+  font-variant-numeric: tabular-nums;
+}

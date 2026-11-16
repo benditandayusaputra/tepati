@@ -12,6 +12,9 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 | github.com/pressly/goose/v3 | 3.30.1 | MIT | Migrasi basis data |
 | github.com/google/uuid | 1.6.0 | BSD-3-Clause | UUIDv7 |
 | golang.org/x/crypto | 0.59.0 | BSD-3-Clause | Argon2id |
+| github.com/signintech/gopdf | 0.38.4 | MIT | PDF resmi dokumen (ADR 0004) |
+| rsc.io/qr | 0.2.0 | BSD-3-Clause | Kode QR di PDF menuju `/cek` |
+| golang.org/x/text | 0.44.0 | BSD-3-Clause | Normalisasi NFC untuk JSON kanonik (BR-DOC-01) |
 
 ## Antarmuka dan uji (JavaScript)
 
@@ -43,6 +46,8 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 |---|---|---|
 | Plus Jakarta Sans (Tokotype) | SIL Open Font License 1.1 | Subset Latin di `app/static/fonts`, diambil dari paket Fontsource |
 | IBM Plex Mono | SIL Open Font License 1.1 | Subset Latin di `app/static/fonts` |
+| Plus Jakarta Sans dan IBM Plex Mono (TTF) | SIL Open Font License 1.1 | Ditanam di `api/internal/platform/pdf/fonts` untuk PDF resmi |
+| cahyadsn/wilayah | MIT | Kode dan nama 38 provinsi serta 514 kota dan kabupaten di migrasi `00005_wilayah.sql`. Zona waktu per provinsi diisi tim |
 | SecLists `10k-most-common.txt` | MIT | Daftar 10.000 kata sandi terumum di `api/internal/auth/domain/common_passwords.txt` |
 | Cloudflare Turnstile | Layanan | Captcha. Uji memakai kunci uji resmi yang selalu lolos |
 | postgis/postgis (citra Docker) | GPL-2.0 (PostGIS), PostgreSQL License | Basis data pengembangan dan uji |

@@ -101,7 +101,8 @@ func assemble(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (serve
 
 func newApp(responder httpx.Responder, logger *slog.Logger) *fiber.App {
 	return fiber.New(fiber.Config{
-		BodyLimit: maxBodyBytes,
+		BodyLimit:                    maxBodyBytes,
+		DisablePreParseMultipartForm: true,
 		ErrorHandler: func(c fiber.Ctx, err error) error {
 			var fiberErr *fiber.Error
 			if errors.As(err, &fiberErr) && fiberErr.Code < http.StatusInternalServerError {

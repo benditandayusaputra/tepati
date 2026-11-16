@@ -61,7 +61,23 @@ func (h *Handler) RequireSession(c fiber.Ctx) error {
 	return c.Next()
 }
 
+func (h *Handler) OptionalSession(c fiber.Ctx) error {
+	if principal, err := h.service.Authenticate(c.Context(), c.Cookies(AccessCookie)); err == nil {
+		c.Locals(principalKey, principal)
+	}
+	return c.Next()
+}
+
 func principalOf(c fiber.Ctx) usecase.Principal {
 	principal, _ := c.Locals(principalKey).(usecase.Principal)
 	return principal
+}
+
+func PrincipalOf(c fiber.Ctx) (usecase.Principal, bool) {
+	principal, found := c.Locals(principalKey).(usecase.Principal)
+	return principal, found
+}
+
+func (h *Handler) HasFreshStepUp(principal usecase.Principal) bool {
+	return h.service.EnsureStepUp(principal) == nil
 }

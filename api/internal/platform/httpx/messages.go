@@ -22,19 +22,43 @@ const (
 	CodePasskeyFailed       = "PASSKEY_FAILED"
 	CodeAlreadyVerified     = "EMAIL_ALREADY_VERIFIED"
 	CodeWrongPassword       = "WRONG_PASSWORD"
+	CodeAlreadyOwnsBusiness = "ALREADY_OWNS_BUSINESS"
+	CodeProfileIncomplete   = "PROFILE_INCOMPLETE"
+	CodeClosureStarted      = "CLOSURE_ALREADY_STARTED"
+	CodeDocumentNotOpen     = "DOCUMENT_NOT_OPEN"
 )
 
 var fieldCatalog = map[string]string{
-	"REQUIRED":            "Wajib diisi.",
-	"NAME_INVALID":        "Nama 2 sampai 80 huruf. Boleh memakai spasi, titik, apostrof, dan tanda hubung.",
-	"EMAIL_INVALID":       "Tulis email yang sah, misalnya nama@contoh.id.",
-	"PASSWORD_LENGTH":     "Kata sandi 10 sampai 128 karakter.",
-	"PASSWORD_IS_EMAIL":   "Kata sandi tidak boleh sama dengan email.",
-	"PASSWORD_COMMON":     "Kata sandi ini terlalu umum. Pilih yang lebih sulit ditebak.",
-	"WHATSAPP_INVALID":    "Tulis nomor WhatsApp Indonesia, misalnya 0812 3456 7890.",
-	"AGE_NOT_CONFIRMED":   "Tepati hanya untuk pengguna berusia 18 tahun ke atas.",
-	"TERMS_NOT_ACCEPTED":  "Setujui Ketentuan dan Kebijakan Privasi untuk mendaftar.",
-	"PASSKEY_NAME_LENGTH": "Nama passkey 1 sampai 40 karakter.",
+	"REQUIRED":                   "Wajib diisi.",
+	"NAME_INVALID":               "Nama 2 sampai 80 huruf. Boleh memakai spasi, titik, apostrof, dan tanda hubung.",
+	"EMAIL_INVALID":              "Tulis email yang sah, misalnya nama@contoh.id.",
+	"PASSWORD_LENGTH":            "Kata sandi 10 sampai 128 karakter.",
+	"PASSWORD_IS_EMAIL":          "Kata sandi tidak boleh sama dengan email.",
+	"PASSWORD_COMMON":            "Kata sandi ini terlalu umum. Pilih yang lebih sulit ditebak.",
+	"WHATSAPP_INVALID":           "Tulis nomor WhatsApp Indonesia, misalnya 0812 3456 7890.",
+	"AGE_NOT_CONFIRMED":          "Tepati hanya untuk pengguna berusia 18 tahun ke atas.",
+	"TERMS_NOT_ACCEPTED":         "Setujui Ketentuan dan Kebijakan Privasi untuk mendaftar.",
+	"PASSKEY_NAME_LENGTH":        "Nama passkey 1 sampai 40 karakter.",
+	"FILE_TOO_LARGE":             "Ukuran berkas paling besar 1 MB.",
+	"FILE_TYPE":                  "Unggah foto JPG atau PNG.",
+	"FILE_PURPOSE":               "Berkas ini tidak bisa dipakai di sini. Unggah ulang.",
+	"FILE_SOURCE":                "Ambil foto lewat kamera atau galeri.",
+	"ORG_NAME_LENGTH":            "Nama usaha 2 sampai 80 karakter.",
+	"TEXT_TOO_LONG":              "Teks terlalu panjang.",
+	"CITY_OUTSIDE_PROVINCE":      "Pilih kota di provinsi yang dipilih.",
+	"OPTION_UNKNOWN":             "Pilih dari daftar yang tersedia.",
+	"COMMISSION_RANGE":           "Komisi 0 sampai 50%, dengan batas bawah tidak melebihi batas atas.",
+	"NUMBER_RANGE":               "Angka di luar batas yang diizinkan.",
+	"TOO_MANY":                   "Jumlahnya melebihi batas.",
+	"LOCATION_OUTSIDE_INDONESIA": "Lokasi harus berada di Indonesia.",
+	"ACCOUNT_NUMBER_INVALID":     "Nomor rekening 5 sampai 20 angka.",
+	"HOURS_RANGE_INVALID":        "Jam selesai harus setelah jam mulai, dan rentang tidak boleh beririsan.",
+	"HOURS_TOO_MANY":             "Paling banyak dua rentang jam per hari.",
+	"RECEIVING_OUTSIDE_OPEN":     "Jam terima harus berada di dalam jam buka.",
+	"CLOSURE_RANGE_INVALID":      "Waktu selesai tutup harus setelah waktu mulai dan belum lewat.",
+	"CLOSURE_REASON_REQUIRED":    "Tulis alasan singkat untuk mitra, 3 sampai 200 karakter.",
+	"PICKUP_OUTSIDE_RANGE":       "Waktu ambil barang harus di antara sekarang dan akhir tutup.",
+	"STATEMENT_REQUIRED":         "Centang pernyataan untuk menandatangani.",
 }
 
 func FieldMessage(code string) string {
@@ -64,6 +88,10 @@ var catalog = map[string]string{
 	CodePasskeyFailed:       "Passkey tidak bisa dipakai. Coba lagi, atau masuk dengan kata sandi.",
 	CodeAlreadyVerified:     "Email Anda sudah terverifikasi.",
 	CodeWrongPassword:       "Kata sandi salah. Periksa lagi, atau pakai passkey.",
+	CodeAlreadyOwnsBusiness: "Akun ini sudah punya usaha. Satu akun hanya untuk satu usaha.",
+	CodeProfileIncomplete:   "Lengkapi profil dulu: {daftar}.",
+	CodeClosureStarted:      "Tutup ini sudah dimulai. Umumkan tutup baru bila perlu memperpanjang.",
+	CodeDocumentNotOpen:     "Dokumen ini sudah tidak menunggu tanda tangan.",
 }
 
 func Message(code string, params map[string]string) string {

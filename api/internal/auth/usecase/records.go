@@ -49,11 +49,12 @@ type NewUser struct {
 }
 
 type Principal struct {
-	UserID      uuid.UUID
-	SessionID   uuid.UUID
-	FamilyID    uuid.UUID
-	StepUpUntil *time.Time
-	IsVerified  bool
+	UserID       uuid.UUID
+	SessionID    uuid.UUID
+	FamilyID     uuid.UUID
+	StepUpUntil  *time.Time
+	StepUpMethod *StepUpMethod
+	IsVerified   bool
 }
 
 type NewSession struct {

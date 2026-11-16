@@ -14,13 +14,14 @@ func TestRenderEveryTemplateWithItsPayload(t *testing.T) {
 	}
 	base := map[string]string{"full_name": "Anton", "security_url": "https://tepati.test/app/pengaturan/keamanan"}
 	cases := map[string]map[string]string{
-		"verify_email":      {"verify_url": "https://tepati.test/verifikasi/abc"},
-		"reset_password":    {"reset_url": "https://tepati.test/atur-sandi/abc", "passkeys": "HP Android Anton"},
-		"password_changed":  {},
-		"new_device":        {},
-		"passkey_added":     {"passkey_name": "HP Android Anton"},
-		"passkey_removed":   {"passkey_name": "HP Android Anton"},
-		"passkey_suspended": {"passkey_name": "HP Android Anton"},
+		"verify_email":           {"verify_url": "https://tepati.test/verifikasi/abc"},
+		"reset_password":         {"reset_url": "https://tepati.test/atur-sandi/abc", "passkeys": "HP Android Anton"},
+		"password_changed":       {},
+		"new_device":             {},
+		"passkey_added":          {"passkey_name": "HP Android Anton"},
+		"passkey_removed":        {"passkey_name": "HP Android Anton"},
+		"passkey_suspended":      {"passkey_name": "HP Android Anton"},
+		"payment_method_changed": {"org_name": "Anton", "settings_url": "https://tepati.test/app/pengaturan/pembayaran"},
 	}
 	for name, extra := range cases {
 		t.Run(name, func(t *testing.T) {

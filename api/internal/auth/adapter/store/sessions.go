@@ -27,7 +27,8 @@ func (r repository) ActiveSessionByAccess(ctx context.Context, accessHash []byte
 	}
 	return usecase.Principal{
 		UserID: row.UserID, SessionID: row.ID, FamilyID: row.FamilyID,
-		StepUpUntil: row.StepUpUntil, IsVerified: row.EmailVerifiedAt != nil || row.IsDemo,
+		StepUpUntil: row.StepUpUntil, StepUpMethod: methodOf(row.StepUpMethod),
+		IsVerified: row.EmailVerifiedAt != nil || row.IsDemo,
 	}, nil
 }
 

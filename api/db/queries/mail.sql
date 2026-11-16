@@ -16,3 +16,7 @@ WHERE id = @id;
 
 -- name: ListEmailsTo :many
 SELECT template, payload, created_at FROM email_outbox WHERE to_email = @to_email ORDER BY created_at DESC;
+
+-- name: EnqueueOutgoingEmail :exec
+INSERT INTO email_outbox (id, user_id, to_email, template, payload, created_at)
+VALUES (@id, @user_id, @to_email, @template, @payload, @created_at);

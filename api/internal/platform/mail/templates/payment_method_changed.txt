@@ -1,0 +1,7 @@
+Subject: Cara bayar {{.org_name}} diubah
+
+Halo {{.full_name}},
+
+Cara bayar usaha {{.org_name}} di Tepati baru saja diubah. Selama 24 jam, mitra yang akan membayar melihat peringatan bahwa rekening ini baru diganti dan wajib memastikannya ke Anda.
+
+Bila bukan Anda yang mengubahnya, periksa cara bayar di {{.settings_url}} lalu ganti kata sandi.

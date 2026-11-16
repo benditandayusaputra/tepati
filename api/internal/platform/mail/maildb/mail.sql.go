@@ -53,6 +53,32 @@ func (q *Queries) ClaimPendingEmails(ctx context.Context, batchSize int32) ([]Cl
 	return items, nil
 }
 
+const enqueueOutgoingEmail = `-- name: EnqueueOutgoingEmail :exec
+INSERT INTO email_outbox (id, user_id, to_email, template, payload, created_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type EnqueueOutgoingEmailParams struct {
+	ID        uuid.UUID
+	UserID    *uuid.UUID
+	ToEmail   string
+	Template  string
+	Payload   json.RawMessage
+	CreatedAt time.Time
+}
+
+func (q *Queries) EnqueueOutgoingEmail(ctx context.Context, arg EnqueueOutgoingEmailParams) error {
+	_, err := q.db.Exec(ctx, enqueueOutgoingEmail,
+		arg.ID,
+		arg.UserID,
+		arg.ToEmail,
+		arg.Template,
+		arg.Payload,
+		arg.CreatedAt,
+	)
+	return err
+}
+
 const listEmailsTo = `-- name: ListEmailsTo :many
 SELECT template, payload, created_at FROM email_outbox WHERE to_email = $1 ORDER BY created_at DESC
 `

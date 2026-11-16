@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 )
 
 const (
@@ -14,11 +16,8 @@ const (
 	minPasswordLength    = 10
 	maxPasswordLength    = 128
 	maxEmailLength       = 254
-	minWhatsAppDigits    = 10
-	maxWhatsAppDigits    = 15
 	minPasskeyNameLength = 1
 	maxPasskeyNameLength = 40
-	indonesiaCallingCode = "62"
 )
 
 type FieldError struct {
@@ -105,17 +104,7 @@ func IsValidEmail(email string) bool {
 }
 
 func NormalizeWhatsApp(raw string) string {
-	digits := strings.Map(keepDigit, raw)
-	switch {
-	case strings.HasPrefix(digits, "0"):
-		digits = indonesiaCallingCode + digits[1:]
-	case strings.HasPrefix(digits, "8"):
-		digits = indonesiaCallingCode + digits
-	}
-	if !strings.HasPrefix(digits, indonesiaCallingCode) || len(digits) < minWhatsAppDigits || len(digits) > maxWhatsAppDigits {
-		return ""
-	}
-	return digits
+	return kernel.NormalizeWhatsApp(raw)
 }
 
 func NormalizeName(name string) string {
@@ -131,13 +120,6 @@ func isValidName(name string) bool {
 func isCommonPassword(password string) bool {
 	_, found := commonPasswords[strings.ToLower(password)]
 	return found
-}
-
-func keepDigit(r rune) rune {
-	if r >= '0' && r <= '9' {
-		return r
-	}
-	return -1
 }
 
 func appendIf(errors []FieldError, condition bool, field, code string) []FieldError {

@@ -1,0 +1,17 @@
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.env
+.env.*
+!.env.example
+!.env.test
+node_modules/
+.bin/
+coverage/
+.svelte-kit/
+.vercel/
+app/build/
+e2e/playwright-report/
+e2e/test-results/
+e2e/.auth/
+*.out

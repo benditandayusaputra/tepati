@@ -1,0 +1,12 @@
+{
+  "name": "tepati",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.22.3",
+      "onFail": "download"
+    }
+  }
+}

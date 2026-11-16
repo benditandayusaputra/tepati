@@ -1,0 +1,27 @@
+title = "Tepati"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Hasil instalasi, build, dan laporan uji"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.svelte-kit/''',
+  '''(^|/)\.bin/''',
+  '''(^|/)\.vercel/''',
+  '''(^|/)test-results/''',
+  '''(^|/)playwright-report/''',
+  '''(^|/)coverage/''',
+  '''pnpm-lock\.yaml$''',
+  '''go\.sum$''',
+]
+
+[[allowlists]]
+description = "Nilai uji dan placeholder yang sengaja bukan rahasia"
+regexes = [
+  '''^roti-(manis-pagi|keju-sore)-\d{4}$''',
+  '''^kata-sandi-(uji-tepati|keliru)$''',
+  '''^ganti-dengan-32-karakter-acak-atau-lebih$''',
+  '''^(pepper-uji-tepati-paling-sedikit-32|uji-(proxy|pepper)-tepati-bukan-rahasia-0+)$''',
+]

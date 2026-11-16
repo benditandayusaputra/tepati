@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+go -C scripts test ./...
+go -C api test ./...
+pnpm --dir app run test
+pnpm --dir app exec vite build --mode test

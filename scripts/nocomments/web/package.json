@@ -1,0 +1,13 @@
+{
+  "name": "nocomments-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "postcss": "^8.5.33",
+    "svelte": "^5.57.3",
+    "typescript": "6.0.3"
+  }
+}

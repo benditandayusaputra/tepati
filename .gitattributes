@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+api/internal/*/adapter/store/*db/*.go linguist-generated=true

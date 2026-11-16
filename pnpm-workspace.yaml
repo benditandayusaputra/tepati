@@ -1,0 +1,4 @@
+packages:
+  - app
+  - e2e
+  - scripts/nocomments/web

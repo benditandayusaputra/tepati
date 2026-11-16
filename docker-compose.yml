@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    container_name: tepati-db
+    environment:
+      POSTGRES_USER: tepati
+      POSTGRES_PASSWORD: tepati
+      POSTGRES_DB: tepati
+    ports:
+      - "54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tepati"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - tepati-db:/var/lib/postgresql/data
+      - ./scripts/db-init.sql:/docker-entrypoint-initdb.d/db-init.sql:ro
+volumes:
+  tepati-db:

@@ -1,7 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { APP_URL, DUMMY_CAPTCHA_TOKEN } from './env';
-import { Factory, Mailbox, newApiContext, ServerClock, type TestUser } from './server';
+import {
+  Factory,
+  Mailbox,
+  newApiContext,
+  ServerClock,
+  type OrganizationType,
+  type TestOrganization,
+  type TestUser,
+} from './server';
 
 export interface Actor {
   user: TestUser;
@@ -9,11 +17,39 @@ export interface Actor {
   page: Page;
 }
 
+export interface BusinessActor extends Actor {
+  organization: TestOrganization;
+}
+
+type BusinessOptions = { ownerName?: string; name?: string; cityCode?: string };
+
 interface Fixtures {
   factory: Factory;
   serverClock: ServerClock;
   mailbox: Mailbox;
   asBuyer: (user?: TestUser) => Promise<Actor>;
+  asStore: (options?: BusinessOptions) => Promise<BusinessActor>;
+  asConsignor: (options?: BusinessOptions) => Promise<BusinessActor>;
+}
+
+function businessActor(type: OrganizationType) {
+  return async (
+    { asBuyer, factory }: { asBuyer: Fixtures['asBuyer']; factory: Factory },
+    use: (create: Fixtures['asStore']) => Promise<void>,
+  ) => {
+    await use(async (options = {}) => {
+      const actor = await asBuyer(
+        await factory.user({ fullName: options.ownerName ?? 'Pemilik Uji' }),
+      );
+      const organization = await factory.organization({
+        ownerID: actor.user.id,
+        type,
+        name: options.name,
+        cityCode: options.cityCode,
+      });
+      return { ...actor, organization };
+    });
+  };
 }
 
 const SEVERE_IMPACTS = new Set(['serious', 'critical']);
@@ -45,6 +81,8 @@ export const test = base.extend<Fixtures>({
     });
     await Promise.all(contexts.map((context) => context.close()));
   },
+  asStore: businessActor('STORE'),
+  asConsignor: businessActor('CONSIGNOR'),
 });
 
 export async function signInThroughApi(context: BrowserContext, user: TestUser): Promise<void> {

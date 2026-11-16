@@ -28,6 +28,9 @@ type Config struct {
 	AppBaseURL      string
 	IsCookieSecure  bool
 	RateLimitScale  int
+	SealPrivateKey  string
+	PaymentDataKey  string
+	FilesDir        string
 	WebAuthn        WebAuthn
 	SMTP            SMTP
 }
@@ -62,6 +65,9 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		AppBaseURL:      strings.TrimSuffix(reader.required("APP_BASE_URL"), "/"),
 		IsCookieSecure:  reader.boolean("COOKIE_SECURE", true),
 		RateLimitScale:  reader.positiveInt("RATE_LIMIT_SCALE", 1),
+		SealPrivateKey:  reader.required("SEAL_PRIVATE_KEY"),
+		PaymentDataKey:  reader.required("PAYMENT_DATA_KEY"),
+		FilesDir:        reader.withDefault("FILES_DIR", "data/files"),
 		WebAuthn:        loadWebAuthn(&reader),
 		SMTP:            loadSMTP(&reader),
 	}

@@ -44,6 +44,7 @@ linters:
             - "**/internal/*/domain/*.go"
           allow:
             - $gostd
+            - github.com/benditandayusaputra/tepati/api/internal/kernel
         usecase:
           files:
             - "**/internal/*/usecase/*.go"
@@ -51,7 +52,12 @@ linters:
           allow:
             - $gostd
             - github.com/google/uuid
+            - github.com/benditandayusaputra/tepati/api/internal/kernel
             - github.com/benditandayusaputra/tepati/api/internal/auth/domain
+            - github.com/benditandayusaputra/tepati/api/internal/files/domain
+            - github.com/benditandayusaputra/tepati/api/internal/org/domain
+            - github.com/benditandayusaputra/tepati/api/internal/schedule/domain
+            - github.com/benditandayusaputra/tepati/api/internal/document/domain
           list-mode: strict
   exclusions:
     generated: strict

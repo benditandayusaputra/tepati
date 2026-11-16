@@ -24,4 +24,7 @@ regexes = [
   '''^kata-sandi-(uji-tepati|keliru)$''',
   '''^ganti-dengan-32-karakter-acak-atau-lebih$''',
   '''^(pepper-uji-tepati-paling-sedikit-32|uji-(proxy|pepper)-tepati-bukan-rahasia-0+)$''',
+  '''^(c2VlZC11amktc2VnZWwtdGVwYXRpLTMyLWJ5dGUhISE=|c2VlZC1kZXYtc2VnZWwtdGVwYXRpLTMyLWJ5dGVzISE=)$''',
+  '''^(a3VuY2ktdWppLXJla2VuaW5nLXRlcGF0aS0zMmJ5dGU=|a3VuY2ktZGV2LXJla2VuaW5nLXRlcGF0aS0zMmJ5dGU=)$''',
+  '''^kunci-(uji|dev)-rekening-tepati-32byte$''',
 ]

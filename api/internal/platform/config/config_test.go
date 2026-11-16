@@ -15,6 +15,8 @@ func validEnvironment() map[string]string {
 		"APP_BASE_URL":     "http://localhost:4173/",
 		"WEBAUTHN_RP_ID":   "localhost",
 		"WEBAUTHN_ORIGINS": "http://localhost:4173",
+		"SEAL_PRIVATE_KEY": "c2VlZC11amktc2VnZWwtdGVwYXRpLTMyLWJ5dGUhISE=",
+		"PAYMENT_DATA_KEY": "a3VuY2ktdWppLXJla2VuaW5nLXRlcGF0aS0zMmJ5dGU=",
 	}
 }
 

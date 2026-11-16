@@ -46,7 +46,7 @@ check: lint nocomments secrets test prod-binary-check
 
 fmt:
 	cd api && $(GOLANGCI) fmt ./...
-	pnpm --dir app exec prettier --write . ../e2e
+	pnpm --dir app exec prettier --ignore-path .prettierignore --ignore-path ../.gitignore --write . ../e2e
 
 lint: lint-go lint-web
 
@@ -57,7 +57,7 @@ lint-go:
 
 lint-web:
 	pnpm --dir app run check
-	pnpm --dir app exec prettier --check . ../e2e
+	pnpm --dir app exec prettier --ignore-path .prettierignore --ignore-path ../.gitignore --check . ../e2e
 	pnpm --dir app exec eslint .
 	pnpm --dir e2e run check
 

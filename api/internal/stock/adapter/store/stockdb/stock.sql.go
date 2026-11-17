@@ -82,6 +82,24 @@ func (q *Queries) GetOwnedOrganization(ctx context.Context, userID uuid.UUID) (G
 	return i, err
 }
 
+const isPartnershipParty = `-- name: IsPartnershipParty :one
+SELECT EXISTS (
+    SELECT 1 FROM partnerships p WHERE p.id = $1 AND $2::uuid IN (p.consignor_org_id, p.store_org_id)
+)::boolean
+`
+
+type IsPartnershipPartyParams struct {
+	PartnershipID uuid.UUID
+	OrgID         uuid.UUID
+}
+
+func (q *Queries) IsPartnershipParty(ctx context.Context, arg IsPartnershipPartyParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isPartnershipParty, arg.PartnershipID, arg.OrgID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const partnershipBatches = `-- name: PartnershipBatches :many
 SELECT di.id, di.product_id, pr.name AS product_name, pr.sku, pr.unit, pr.shelf_life_days, di.expiry_date, di.stocked_at,
     d.id AS drop_id, d.number AS drop_number,

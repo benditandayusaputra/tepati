@@ -256,3 +256,11 @@ sql:
         <<: *go
         package: jastipdb
         out: internal/jastip/adapter/store/jastipdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/demo.sql
+    gen:
+      go:
+        <<: *go
+        package: demodb
+        out: internal/demo/demodb

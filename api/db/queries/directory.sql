@@ -47,3 +47,32 @@ SELECT * FROM found
 WHERE @radius_m::float8 <= 0 OR (distance_m >= 0 AND distance_m <= @radius_m::float8)
 ORDER BY (distance_m < 0), distance_m, city_name, created_at DESC, id
 LIMIT @page_size::integer OFFSET @page_offset::integer;
+
+-- name: PublicStore :one
+SELECT o.name, o.slug, o.description, o.address, o.district, ci.name AS city_name,
+    COALESCE(sp.store_kind, '')::text AS store_kind, sp.commission_min_bps, sp.commission_max_bps,
+    COALESCE(sp.accepted_models, '{}')::text[] AS accepted_models, COALESCE(sp.consignor_requirements, '')::text AS consignor_requirements,
+    ARRAY(
+        SELECT ca.name FROM store_accepted_categories sac JOIN categories ca ON ca.code = sac.category_code
+        WHERE sac.organization_id = o.id ORDER BY ca.position
+    )::text[] AS categories
+FROM organizations o
+LEFT JOIN store_profiles sp ON sp.organization_id = o.id
+JOIN cities ci ON ci.code = o.city_code
+WHERE o.slug = @slug AND o.type = 'STORE' AND o.status = 'ACTIVE' AND o.is_listed;
+
+-- name: PublicConsignor :one
+SELECT o.id, o.name, o.slug, o.description, o.district, ci.name AS city_name,
+    (COALESCE(cp.nib, '') <> '')::boolean AS has_nib,
+    (COALESCE(cp.distribution_permit, '') <> '')::boolean AS has_distribution_permit,
+    (COALESCE(cp.halal_certificate, '') <> '')::boolean AS has_halal_certificate,
+    (SELECT count(*) FROM partnerships pa WHERE pa.consignor_org_id = o.id AND pa.status IN ('ACTIVE', 'ENDING'))::integer AS partner_count
+FROM organizations o
+JOIN cities ci ON ci.code = o.city_code
+LEFT JOIN consignor_profiles cp ON cp.organization_id = o.id
+WHERE o.slug = @slug AND o.type = 'CONSIGNOR' AND o.status = 'ACTIVE' AND o.is_listed;
+
+-- name: PublicProductsOf :many
+SELECT name, sku, unit, description, suggested_retail_price FROM products
+WHERE consignor_org_id = @consignor_org_id AND NOT is_archived
+ORDER BY name, sku;

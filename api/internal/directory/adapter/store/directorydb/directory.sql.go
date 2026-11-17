@@ -69,6 +69,138 @@ func (q *Queries) GetViewer(ctx context.Context, userID uuid.UUID) (GetViewerRow
 	return i, err
 }
 
+const publicConsignor = `-- name: PublicConsignor :one
+SELECT o.id, o.name, o.slug, o.description, o.district, ci.name AS city_name,
+    (COALESCE(cp.nib, '') <> '')::boolean AS has_nib,
+    (COALESCE(cp.distribution_permit, '') <> '')::boolean AS has_distribution_permit,
+    (COALESCE(cp.halal_certificate, '') <> '')::boolean AS has_halal_certificate,
+    (SELECT count(*) FROM partnerships pa WHERE pa.consignor_org_id = o.id AND pa.status IN ('ACTIVE', 'ENDING'))::integer AS partner_count
+FROM organizations o
+JOIN cities ci ON ci.code = o.city_code
+LEFT JOIN consignor_profiles cp ON cp.organization_id = o.id
+WHERE o.slug = $1 AND o.type = 'CONSIGNOR' AND o.status = 'ACTIVE' AND o.is_listed
+`
+
+type PublicConsignorRow struct {
+	ID                    uuid.UUID
+	Name                  string
+	Slug                  string
+	Description           string
+	District              string
+	CityName              string
+	HasNib                bool
+	HasDistributionPermit bool
+	HasHalalCertificate   bool
+	PartnerCount          int32
+}
+
+func (q *Queries) PublicConsignor(ctx context.Context, slug string) (PublicConsignorRow, error) {
+	row := q.db.QueryRow(ctx, publicConsignor, slug)
+	var i PublicConsignorRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.District,
+		&i.CityName,
+		&i.HasNib,
+		&i.HasDistributionPermit,
+		&i.HasHalalCertificate,
+		&i.PartnerCount,
+	)
+	return i, err
+}
+
+const publicProductsOf = `-- name: PublicProductsOf :many
+SELECT name, sku, unit, description, suggested_retail_price FROM products
+WHERE consignor_org_id = $1 AND NOT is_archived
+ORDER BY name, sku
+`
+
+type PublicProductsOfRow struct {
+	Name                 string
+	Sku                  string
+	Unit                 string
+	Description          string
+	SuggestedRetailPrice *int64
+}
+
+func (q *Queries) PublicProductsOf(ctx context.Context, consignorOrgID uuid.UUID) ([]PublicProductsOfRow, error) {
+	rows, err := q.db.Query(ctx, publicProductsOf, consignorOrgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PublicProductsOfRow{}
+	for rows.Next() {
+		var i PublicProductsOfRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.Sku,
+			&i.Unit,
+			&i.Description,
+			&i.SuggestedRetailPrice,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const publicStore = `-- name: PublicStore :one
+SELECT o.name, o.slug, o.description, o.address, o.district, ci.name AS city_name,
+    COALESCE(sp.store_kind, '')::text AS store_kind, sp.commission_min_bps, sp.commission_max_bps,
+    COALESCE(sp.accepted_models, '{}')::text[] AS accepted_models, COALESCE(sp.consignor_requirements, '')::text AS consignor_requirements,
+    ARRAY(
+        SELECT ca.name FROM store_accepted_categories sac JOIN categories ca ON ca.code = sac.category_code
+        WHERE sac.organization_id = o.id ORDER BY ca.position
+    )::text[] AS categories
+FROM organizations o
+LEFT JOIN store_profiles sp ON sp.organization_id = o.id
+JOIN cities ci ON ci.code = o.city_code
+WHERE o.slug = $1 AND o.type = 'STORE' AND o.status = 'ACTIVE' AND o.is_listed
+`
+
+type PublicStoreRow struct {
+	Name                  string
+	Slug                  string
+	Description           string
+	Address               string
+	District              string
+	CityName              string
+	StoreKind             string
+	CommissionMinBps      *int32
+	CommissionMaxBps      *int32
+	AcceptedModels        []string
+	ConsignorRequirements string
+	Categories            []string
+}
+
+func (q *Queries) PublicStore(ctx context.Context, slug string) (PublicStoreRow, error) {
+	row := q.db.QueryRow(ctx, publicStore, slug)
+	var i PublicStoreRow
+	err := row.Scan(
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.Address,
+		&i.District,
+		&i.CityName,
+		&i.StoreKind,
+		&i.CommissionMinBps,
+		&i.CommissionMaxBps,
+		&i.AcceptedModels,
+		&i.ConsignorRequirements,
+		&i.Categories,
+	)
+	return i, err
+}
+
 const searchStores = `-- name: SearchStores :many
 WITH found AS (
     SELECT o.id, o.name, o.slug, o.whatsapp, o.city_code, ci.name AS city_name, o.logo_file_id, o.last_active_at, o.created_at,

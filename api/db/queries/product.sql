@@ -67,6 +67,7 @@ JOIN partnerships pa ON pa.id = a.partnership_id AND pa.status IN ('ACTIVE', 'EN
 JOIN organizations s ON s.id = pa.store_org_id AND s.status = 'ACTIVE'
 JOIN cities ci ON ci.code = s.city_code
 WHERE ai.product_id = @product_id AND NOT ai.is_discontinued
+    AND (SELECT COALESCE(sum(m.qty), 0) FROM stock_movements m WHERE m.partnership_id = pa.id AND m.product_id = ai.product_id) > 0
 ORDER BY s.name;
 
 -- name: FileIsOwnedBy :one

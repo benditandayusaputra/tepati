@@ -858,6 +858,77 @@ func (q *Queries) OpenSession(ctx context.Context, arg OpenSessionParams) error 
 	return err
 }
 
+const openSessions = `-- name: OpenSessions :many
+SELECT s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
+WHERE s.status = 'OPEN' AND s.order_deadline > $1 AND o.status = 'ACTIVE'
+    AND ($2::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR s.jastiper_org_id = $2::uuid)
+ORDER BY s.order_deadline, s.id
+LIMIT 50
+`
+
+type OpenSessionsParams struct {
+	Now           time.Time
+	JastiperOrgID uuid.UUID
+}
+
+type OpenSessionsRow struct {
+	JastipSession JastipSession
+	JastiperName  string
+}
+
+func (q *Queries) OpenSessions(ctx context.Context, arg OpenSessionsParams) ([]OpenSessionsRow, error) {
+	rows, err := q.db.Query(ctx, openSessions, arg.Now, arg.JastiperOrgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpenSessionsRow{}
+	for rows.Next() {
+		var i OpenSessionsRow
+		if err := rows.Scan(
+			&i.JastipSession.ID,
+			&i.JastipSession.JastiperOrgID,
+			&i.JastipSession.Code,
+			&i.JastipSession.Title,
+			&i.JastipSession.Description,
+			&i.JastipSession.Timezone,
+			&i.JastipSession.OrderDeadline,
+			&i.JastipSession.ShopStart,
+			&i.JastipSession.ShopEnd,
+			&i.JastipSession.ArriveFrom,
+			&i.JastipSession.ArriveTo,
+			&i.JastipSession.Handover,
+			&i.JastipSession.ShippingModel,
+			&i.JastipSession.ShippingFlat,
+			&i.JastipSession.ShippingEstimate,
+			&i.JastipSession.ShippingCap,
+			&i.JastipSession.FeeModel,
+			&i.JastipSession.FeeBps,
+			&i.JastipSession.FeePerUnit,
+			&i.JastipSession.FeeMinimum,
+			&i.JastipSession.Schemes,
+			&i.JastipSession.DepositBps,
+			&i.JastipSession.UpfrontHours,
+			&i.JastipSession.ApprovalMinutes,
+			&i.JastipSession.CompensationBps,
+			&i.JastipSession.OrderQuota,
+			&i.JastipSession.UnitQuota,
+			&i.JastipSession.Status,
+			&i.JastipSession.TermsDocumentID,
+			&i.JastipSession.CreatedAt,
+			&i.JastipSession.UpdatedAt,
+			&i.JastiperName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const orderLines = `-- name: OrderLines :many
 SELECT id, order_id, catalog_item_id, position, name, qty, estimate, cap, status, bought_qty, line_total, approval_total, approval_due_at, receipt_file_id, note, updated_at FROM jastip_order_lines WHERE order_id = $1 ORDER BY position
 `
@@ -1042,6 +1113,40 @@ func (q *Queries) OverdueRefunds(ctx context.Context, jastiperOrgID uuid.UUID) (
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const publicJastiper = `-- name: PublicJastiper :one
+SELECT o.id, o.name, o.slug, c.name AS city_name, COALESCE(p.bio, '')::text AS bio, COALESCE(p.tier, 1)::integer AS tier,
+    p.frozen_at
+FROM organizations o
+JOIN cities c ON c.code = o.city_code
+LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
+WHERE o.slug = $1 AND o.type = 'JASTIPER' AND o.status = 'ACTIVE'
+`
+
+type PublicJastiperRow struct {
+	ID       uuid.UUID
+	Name     string
+	Slug     string
+	CityName string
+	Bio      string
+	Tier     int32
+	FrozenAt *time.Time
+}
+
+func (q *Queries) PublicJastiper(ctx context.Context, slug string) (PublicJastiperRow, error) {
+	row := q.db.QueryRow(ctx, publicJastiper, slug)
+	var i PublicJastiperRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.CityName,
+		&i.Bio,
+		&i.Tier,
+		&i.FrozenAt,
+	)
+	return i, err
 }
 
 const quotaUsage = `-- name: QuotaUsage :one

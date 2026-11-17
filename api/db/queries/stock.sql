@@ -34,3 +34,8 @@ FROM stock_movements sm
 JOIN partnerships p ON p.id = sm.partnership_id
 WHERE sm.partnership_id = @partnership_id AND sm.product_id = @product_id AND @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
 ORDER BY sm.occurred_at, sm.created_at;
+
+-- name: IsPartnershipParty :one
+SELECT EXISTS (
+    SELECT 1 FROM partnerships p WHERE p.id = @partnership_id AND @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
+)::boolean;

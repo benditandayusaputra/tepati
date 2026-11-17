@@ -169,3 +169,18 @@ INSERT INTO jastip_reviews (order_id, rating, comment, created_at) VALUES (@orde
 
 -- name: GetReview :one
 SELECT rating, comment, created_at FROM jastip_reviews WHERE order_id = @order_id;
+
+-- name: PublicJastiper :one
+SELECT o.id, o.name, o.slug, c.name AS city_name, COALESCE(p.bio, '')::text AS bio, COALESCE(p.tier, 1)::integer AS tier,
+    p.frozen_at
+FROM organizations o
+JOIN cities c ON c.code = o.city_code
+LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
+WHERE o.slug = @slug AND o.type = 'JASTIPER' AND o.status = 'ACTIVE';
+
+-- name: OpenSessions :many
+SELECT sqlc.embed(s), o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
+WHERE s.status = 'OPEN' AND s.order_deadline > @now AND o.status = 'ACTIVE'
+    AND (@jastiper_org_id::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR s.jastiper_org_id = @jastiper_org_id::uuid)
+ORDER BY s.order_deadline, s.id
+LIMIT 50;

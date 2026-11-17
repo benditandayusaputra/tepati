@@ -26,7 +26,7 @@
 </svelte:head>
 
 <Kepala />
-<main>
+<main data-gulir-halus>
   <Pembuka />
   <DaftarBerikon
     id="judul-masalah"

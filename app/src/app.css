@@ -125,6 +125,12 @@
   animation: cap-jatuh 220ms ease-out 80ms both;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-gulir-halus]) {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cap-jatuh,
   .cap-jatuh-tunda {

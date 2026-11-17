@@ -34,25 +34,17 @@
 </svelte:head>
 
 <h1 class="text-judul font-extrabold">Masuk ke Tepati</h1>
+<p class="mt-1.5 text-tinta-redup">Lanjutkan catatan titipan, setoran, dan pembukuan usahamu.</p>
 {#if demo}
-  <p role="status" class="mt-3 rounded-kontrol bg-karbon-lembut p-3 text-kecil">
+  <p role="status" class="mt-5 flex gap-2.5 rounded-kontrol bg-karbon-lembut p-3 text-kecil">
+    <span class="text-karbon"><Ikon name="akun" size={20} /></span>
     Akun contoh sudah terisi. Data di akun contoh bukan data asli dan diatur ulang setiap malam.
   </p>
 {/if}
 
-{#if passkey.isSupported}
-  <Tombol class="mt-6 w-full" isBusy={passkey.isBusy} onclick={() => passkey.loginWithButton()}>
-    <Ikon name="passkey" size={20} />Masuk dengan passkey
-  </Tombol>
-  {#if passkey.error}
-    <p role="alert" class="mt-2 text-kecil font-semibold text-cap-merah">{passkey.error}</p>
-  {/if}
-  <p class="mt-5 text-center text-kecil text-tinta-redup">atau dengan email dan kata sandi</p>
-{/if}
-
 <form
   method="POST"
-  class="mt-4 flex flex-col gap-4"
+  class="mt-7 flex flex-col gap-4"
   use:enhance={() => {
     isSubmitting = true;
     return async ({ update }) => {
@@ -70,29 +62,44 @@
     value={form?.values?.email ?? demo?.email ?? ''}
     error={form?.errors?.email}
   />
-  <Isian
-    label="Kata sandi"
-    name="password"
-    type="password"
-    autocomplete="current-password"
-    required
-    value={demo ? DEMO_PASSWORD : ''}
-  />
+  <div class="flex flex-col gap-2">
+    <Isian
+      label="Kata sandi"
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      required
+      value={demo ? DEMO_PASSWORD : ''}
+    />
+    <a href="/lupa-sandi" class="self-end text-kecil font-semibold">Lupa kata sandi?</a>
+  </div>
   <Captcha bind:token={captchaToken} />
   {#if form?.message}
     <p role="alert" class="text-kecil font-semibold text-cap-merah">{form.message}</p>
   {/if}
-  <Tombol
-    type="submit"
-    variant={passkey.isSupported ? 'garis' : 'utama'}
-    isBusy={isSubmitting}
-    disabled={!captchaToken}
-  >
+  <Tombol type="submit" class="w-full" isBusy={isSubmitting} disabled={!captchaToken}>
     {isSubmitting ? 'Memeriksa' : 'Masuk'}
   </Tombol>
 </form>
 
-<div class="mt-6 flex flex-wrap justify-between gap-3 text-kecil">
-  <a href="/lupa-sandi">Lupa kata sandi?</a>
-  <span class="text-tinta-redup">Belum punya akun? <a href={registerHref}>Daftar</a></span>
-</div>
+{#if passkey.isSupported}
+  <div class="my-6 flex items-center gap-3 text-kecil text-tinta-redup">
+    <span class="h-px flex-1 bg-garis-tipis"></span>atau<span class="h-px flex-1 bg-garis-tipis"
+    ></span>
+  </div>
+  <Tombol
+    variant="garis"
+    class="w-full"
+    isBusy={passkey.isBusy}
+    onclick={() => passkey.loginWithButton()}
+  >
+    <Ikon name="passkey" size={20} />Masuk dengan passkey
+  </Tombol>
+  {#if passkey.error}
+    <p role="alert" class="mt-2 text-kecil font-semibold text-cap-merah">{passkey.error}</p>
+  {/if}
+{/if}
+
+<p class="mt-8 text-center text-kecil text-tinta-redup">
+  Belum punya akun? <a href={registerHref} class="font-semibold">Daftar</a>
+</p>

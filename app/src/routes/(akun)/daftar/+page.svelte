@@ -18,11 +18,11 @@
 </svelte:head>
 
 <h1 class="text-judul font-extrabold">Buat akun Tepati</h1>
-<p class="mt-1 text-tinta-redup">Gratis. Satu akun untuk titip jual, toko, jastip, dan memesan.</p>
+<p class="mt-1.5 text-tinta-redup">Gratis untuk UMKM. Cukup isi empat data di bawah.</p>
 
 <form
   method="POST"
-  class="mt-6 flex flex-col gap-4"
+  class="mt-7 flex flex-col gap-4"
   use:enhance={() => {
     isSubmitting = true;
     return async ({ update }) => {
@@ -68,7 +68,6 @@
     value={form?.values?.whatsapp ?? ''}
     error={form?.errors?.whatsapp}
   />
-  <Centang name="is_adult" error={form?.errors?.is_adult}>Saya berusia 18 tahun ke atas.</Centang>
   <Centang name="accepts_terms" error={form?.errors?.accepts_terms}>
     Saya menyetujui <a href="/ketentuan">Ketentuan</a> dan <a href="/privasi">Kebijakan Privasi</a> Tepati.
   </Centang>
@@ -76,9 +75,11 @@
   {#if form?.message}
     <p role="alert" class="text-kecil font-semibold text-cap-merah">{form.message}</p>
   {/if}
-  <Tombol type="submit" isBusy={isSubmitting} disabled={!captchaToken}>
+  <Tombol type="submit" class="w-full" isBusy={isSubmitting} disabled={!captchaToken}>
     {isSubmitting ? 'Menyimpan' : 'Daftar'}
   </Tombol>
 </form>
 
-<p class="mt-6 text-kecil text-tinta-redup">Sudah punya akun? <a href={loginHref}>Masuk</a></p>
+<p class="mt-8 text-center text-kecil text-tinta-redup">
+  Sudah punya akun? <a href={loginHref} class="font-semibold">Masuk</a>
+</p>

@@ -85,6 +85,17 @@ type ConsignorProfile struct {
 	UpdatedAt          time.Time
 }
 
+type Correction struct {
+	ID            uuid.UUID
+	Number        string
+	DisputeID     uuid.UUID
+	PartnershipID uuid.UUID
+	StoreOrgID    uuid.UUID
+	Content       json.RawMessage
+	SealID        uuid.UUID
+	CreatedAt     time.Time
+}
+
 type Count struct {
 	ID             uuid.UUID
 	Number         string
@@ -131,21 +142,69 @@ type Deadline struct {
 	DoneAt      *time.Time
 }
 
-type Dispute struct {
+type DeliveryPlan struct {
 	ID             uuid.UUID
 	Number         string
-	SubjectType    string
-	SubjectID      uuid.UUID
 	PartnershipID  uuid.UUID
-	ClaimantSide   string
-	RespondentSide string
-	Reason         string
-	Note           string
-	Proposal       json.RawMessage
+	ConsignorOrgID uuid.UUID
+	StoreOrgID     uuid.UUID
+	Source         string
 	Status         string
-	OpenedBy       *uuid.UUID
+	WindowStart    time.Time
+	WindowEnd      time.Time
+	ProposedStart  *time.Time
+	ProposedEnd    *time.Time
+	ExpectedItems  string
+	Note           string
+	AnswerBy       *time.Time
+	DeclineReason  string
+	CancelReason   string
+	IsShortNotice  bool
+	IsLate         bool
+	ClosureID      *uuid.UUID
+	DropID         *uuid.UUID
+	CreatedBy      *uuid.UUID
 	CreatedAt      time.Time
-	ResolvedAt     *time.Time
+	UpdatedAt      time.Time
+}
+
+type Dispute struct {
+	ID                  uuid.UUID
+	Number              string
+	SubjectType         string
+	SubjectID           uuid.UUID
+	PartnershipID       uuid.UUID
+	ClaimantSide        string
+	RespondentSide      string
+	Reason              string
+	Note                string
+	Proposal            json.RawMessage
+	Status              string
+	OpenedBy            *uuid.UUID
+	CreatedAt           time.Time
+	ResolvedAt          *time.Time
+	SubjectNumber       string
+	IsBounded           bool
+	ProposedBySide      *string
+	ClaimantProposals   int32
+	RespondentProposals int32
+	RespondBy           *time.Time
+	EscalatedAt         *time.Time
+	ResolutionSealID    *uuid.UUID
+	UpdatedAt           *time.Time
+}
+
+type DisputeRound struct {
+	ID              uuid.UUID
+	DisputeID       uuid.UUID
+	Seq             int32
+	Side            *string
+	Action          string
+	Proposal        json.RawMessage
+	Note            string
+	EvidenceFileIds []uuid.UUID
+	ByUser          *uuid.UUID
+	CreatedAt       time.Time
 }
 
 type Document struct {
@@ -285,6 +344,20 @@ type EmailToken struct {
 	CreatedAt time.Time
 }
 
+type FailedDelivery struct {
+	ID             uuid.UUID
+	PlanID         *uuid.UUID
+	PartnershipID  uuid.UUID
+	Reason         string
+	PhotoFileID    uuid.UUID
+	DistanceBucket string
+	Status         string
+	FeeAmount      int64
+	RecordedBy     uuid.UUID
+	RecordedAt     time.Time
+	SealID         uuid.UUID
+}
+
 type File struct {
 	ID          uuid.UUID
 	OwnerOrgID  *uuid.UUID
@@ -302,6 +375,134 @@ type File struct {
 	CreatedAt   time.Time
 }
 
+type FixedAsset struct {
+	ID               uuid.UUID
+	OrganizationID   uuid.UUID
+	Name             string
+	AccountCode      string
+	AcquiredOn       time.Time
+	Cost             int64
+	Residual         int64
+	UsefulMonths     int32
+	Method           string
+	DisposedOn       *time.Time
+	DisposalProceeds *int64
+	CreatedAt        time.Time
+}
+
+type JastipCatalogItem struct {
+	ID            uuid.UUID
+	SessionID     uuid.UUID
+	Name          string
+	Place         string
+	Estimate      int64
+	PerBuyerLimit int32
+	CreatedAt     time.Time
+}
+
+type JastipOrder struct {
+	ID              uuid.UUID
+	SessionID       uuid.UUID
+	BuyerUserID     uuid.UUID
+	Number          string
+	Status          string
+	Scheme          string
+	Address         string
+	EstimateTotal   int64
+	MaxTotal        int64
+	Upfront         int64
+	UpfrontDueAt    *time.Time
+	AgreedAt        time.Time
+	BillNumber      *string
+	BillGoods       *int64
+	BillFee         *int64
+	BillShipping    *int64
+	BillTotal       *int64
+	BillIssuedAt    *time.Time
+	BillApprovedAt  *time.Time
+	Courier         string
+	Tracking        string
+	ShippedAt       *time.Time
+	ReceivedAt      *time.Time
+	RefundDueAt     *time.Time
+	RefundOverdueAt *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type JastipOrderLine struct {
+	ID            uuid.UUID
+	OrderID       uuid.UUID
+	CatalogItemID *uuid.UUID
+	Position      int32
+	Name          string
+	Qty           int32
+	Estimate      int64
+	Cap           int64
+	Status        string
+	BoughtQty     int32
+	LineTotal     int64
+	ApprovalTotal *int64
+	ApprovalDueAt *time.Time
+	ReceiptFileID *uuid.UUID
+	Note          string
+	UpdatedAt     time.Time
+}
+
+type JastipPayment struct {
+	ID          uuid.UUID
+	OrderID     uuid.UUID
+	Kind        string
+	Amount      int64
+	Method      string
+	ProofFileID *uuid.UUID
+	Status      string
+	RecordedBy  uuid.UUID
+	ReviewedAt  *time.Time
+	CreatedAt   time.Time
+}
+
+type JastipReview struct {
+	OrderID   uuid.UUID
+	Rating    int32
+	Comment   string
+	CreatedAt time.Time
+}
+
+type JastipSession struct {
+	ID               uuid.UUID
+	JastiperOrgID    uuid.UUID
+	Code             string
+	Title            string
+	Description      string
+	Timezone         string
+	OrderDeadline    time.Time
+	ShopStart        time.Time
+	ShopEnd          time.Time
+	ArriveFrom       time.Time
+	ArriveTo         time.Time
+	Handover         string
+	ShippingModel    string
+	ShippingFlat     int64
+	ShippingEstimate int64
+	ShippingCap      int64
+	FeeModel         string
+	FeeBps           int32
+	FeePerUnit       int64
+	FeeMinimum       int64
+	Schemes          []string
+	DepositBps       int32
+	UpfrontHours     int32
+	ApprovalMinutes  int32
+	CompensationBps  int32
+	OrderQuota       int32
+	UnitQuota        int32
+	Status           string
+	TermsDocumentID  *uuid.UUID
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
 type JastiperProfile struct {
 	OrganizationID    uuid.UUID
 	HomeCityCode      *string
@@ -315,11 +516,81 @@ type JastiperProfile struct {
 	UpdatedAt         time.Time
 }
 
+type JournalEntry struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	Number         string
+	EntryDate      time.Time
+	Kind           string
+	SourceType     string
+	SourceID       *uuid.UUID
+	SourceNumber   string
+	Confirmation   string
+	Description    string
+	ReversesID     *uuid.UUID
+	CreatedBy      *uuid.UUID
+	CreatedAt      time.Time
+}
+
+type JournalLine struct {
+	EntryID       uuid.UUID
+	LineNo        int32
+	AccountCode   string
+	Debit         int64
+	Credit        int64
+	PartnershipID *uuid.UUID
+}
+
 type KnownDevice struct {
 	ID              uuid.UUID
 	UserID          uuid.UUID
 	FingerprintHash []byte
 	FirstSeenAt     time.Time
+}
+
+type LedgerBatchCost struct {
+	DropItemID     uuid.UUID
+	Pool           string
+	OrganizationID uuid.UUID
+	Qty            int64
+	Value          int64
+}
+
+type LedgerBook struct {
+	OrganizationID          uuid.UUID
+	Role                    string
+	StartedOn               time.Time
+	TaxpayerForm            string
+	DepreciationMethod      string
+	CapitalizationThreshold int64
+	TargetMarginBps         int32
+	CreatedAt               time.Time
+}
+
+type LedgerPeriod struct {
+	OrganizationID uuid.UUID
+	Month          time.Time
+	ClosedAt       time.Time
+	ClosedBy       uuid.UUID
+}
+
+type LedgerProductCost struct {
+	ProductID      uuid.UUID
+	OrganizationID uuid.UUID
+	Qty            int64
+	Value          int64
+	LastUnitCost   int64
+}
+
+type Material struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	Name           string
+	Unit           string
+	Kind           string
+	Qty            int64
+	Value          int64
+	CreatedAt      time.Time
 }
 
 type Membership struct {
@@ -331,15 +602,17 @@ type Membership struct {
 }
 
 type Notification struct {
-	ID        uuid.UUID
-	UserID    uuid.UUID
-	Type      string
-	Urgency   string
-	Title     string
-	Body      string
-	Link      string
-	ReadAt    *time.Time
-	CreatedAt time.Time
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	Type        string
+	Urgency     string
+	Title       string
+	Body        string
+	Link        string
+	ReadAt      *time.Time
+	CreatedAt   time.Time
+	DeliveredAt *time.Time
+	PushedAt    *time.Time
 }
 
 type OrgPhoto struct {
@@ -454,6 +727,19 @@ type Product struct {
 	UpdatedAt             time.Time
 }
 
+type Production struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	ProductID      uuid.UUID
+	Batches        int32
+	ActualYield    int32
+	ConversionCost int64
+	TotalCost      int64
+	ProducedOn     time.Time
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+}
+
 type Proposal struct {
 	ID                uuid.UUID
 	Number            string
@@ -513,19 +799,46 @@ type Province struct {
 	Timezone string
 }
 
+type PushSubscription struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	Endpoint      string
+	P256dh        string
+	Auth          string
+	UserAgent     string
+	CreatedAt     time.Time
+	LastSuccessAt *time.Time
+}
+
+type Recipe struct {
+	ProductID      uuid.UUID
+	OrganizationID uuid.UUID
+	Yield          int32
+	ConversionCost int64
+	UpdatedAt      time.Time
+}
+
+type RecipeItem struct {
+	ProductID  uuid.UUID
+	MaterialID uuid.UUID
+	Qty        int64
+	IsPerUnit  bool
+}
+
 type ReturnAllocation struct {
 	ID          uuid.UUID
 	CountLineID uuid.UUID
 	DropItemID  uuid.UUID
 	Qty         int32
 	Reason      string
+	DisputeID   *uuid.UUID
 }
 
 type SaleAllocation struct {
 	ID                   uuid.UUID
 	PartnershipID        uuid.UUID
-	CountLineID          uuid.UUID
-	DropItemID           uuid.UUID
+	CountLineID          *uuid.UUID
+	DropItemID           *uuid.UUID
 	Kind                 string
 	Qty                  int32
 	GrossAmount          int64
@@ -535,6 +848,7 @@ type SaleAllocation struct {
 	SettlementID         *uuid.UUID
 	HeldByDisputeID      *uuid.UUID
 	StoreFault           bool
+	DisputeID            *uuid.UUID
 }
 
 type Seal struct {
@@ -596,6 +910,8 @@ type Settlement struct {
 	PaidAt               *time.Time
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	DisputedSince        *time.Time
+	ExtendedDays         int32
 }
 
 type SettlementAdjustment struct {

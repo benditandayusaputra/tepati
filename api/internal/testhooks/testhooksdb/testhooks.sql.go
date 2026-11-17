@@ -161,6 +161,33 @@ func (q *Queries) InsertStoreProfile(ctx context.Context, arg InsertStoreProfile
 	return err
 }
 
+const organizationOwner = `-- name: OrganizationOwner :one
+SELECT user_id FROM memberships WHERE organization_id = $1 AND role = 'OWNER' AND is_active LIMIT 1
+`
+
+func (q *Queries) OrganizationOwner(ctx context.Context, organizationID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, organizationOwner, organizationID)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
+const partnershipParties = `-- name: PartnershipParties :one
+SELECT store_org_id, consignor_org_id FROM partnerships WHERE id = $1
+`
+
+type PartnershipPartiesRow struct {
+	StoreOrgID     uuid.UUID
+	ConsignorOrgID uuid.UUID
+}
+
+func (q *Queries) PartnershipParties(ctx context.Context, id uuid.UUID) (PartnershipPartiesRow, error) {
+	row := q.db.QueryRow(ctx, partnershipParties, id)
+	var i PartnershipPartiesRow
+	err := row.Scan(&i.StoreOrgID, &i.ConsignorOrgID)
+	return i, err
+}
+
 const setAgreementSchedule = `-- name: SetAgreementSchedule :exec
 UPDATE agreements SET settlement_schedule = $1, payment_term_days = $2
 WHERE partnership_id = $3 AND status = 'ACTIVE'

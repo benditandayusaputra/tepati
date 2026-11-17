@@ -82,16 +82,17 @@ func (q *Queries) ClaimDueDeadline(ctx context.Context, now time.Time) (ClaimDue
 }
 
 const completeDeadline = `-- name: CompleteDeadline :exec
-UPDATE deadlines SET status = 'DONE', done_at = $1 WHERE id = $2
+UPDATE deadlines SET status = 'DONE', done_at = $1 WHERE id = $2 AND due_at = $3
 `
 
 type CompleteDeadlineParams struct {
-	At *time.Time
-	ID uuid.UUID
+	At           *time.Time
+	ID           uuid.UUID
+	ClaimedDueAt time.Time
 }
 
 func (q *Queries) CompleteDeadline(ctx context.Context, arg CompleteDeadlineParams) error {
-	_, err := q.db.Exec(ctx, completeDeadline, arg.At, arg.ID)
+	_, err := q.db.Exec(ctx, completeDeadline, arg.At, arg.ID, arg.ClaimedDueAt)
 	return err
 }
 

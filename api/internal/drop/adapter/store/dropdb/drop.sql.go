@@ -30,11 +30,13 @@ func (q *Queries) FindDropByIdempotency(ctx context.Context, arg FindDropByIdemp
 }
 
 const getDrop = `-- name: GetDrop :one
-SELECT d.id, d.number, d.partnership_id, d.agreement_id, d.store_org_id, d.recorder_side, d.recorder_org_id, d.status, d.delivery_method, d.courier_name, d.courier_service, d.courier_ref, d.dispatched_at, d.arrived_at, d.arrival_method, d.arrival_distance_bucket, d.occurred_at, d.received_at, d.recorded_by, d.confirmed_by, d.confirmed_at, d.confirm_method, d.cancelled_at, d.cancel_reason, d.idempotency_key, d.created_at, d.updated_at, p.consignor_org_id, c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone
+SELECT d.id, d.number, d.partnership_id, d.agreement_id, d.store_org_id, d.recorder_side, d.recorder_org_id, d.status, d.delivery_method, d.courier_name, d.courier_service, d.courier_ref, d.dispatched_at, d.arrived_at, d.arrival_method, d.arrival_distance_bucket, d.occurred_at, d.received_at, d.recorded_by, d.confirmed_by, d.confirmed_at, d.confirm_method, d.cancelled_at, d.cancel_reason, d.idempotency_key, d.created_at, d.updated_at, p.consignor_org_id, c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone,
+    COALESCE(cu.full_name, '')::text AS confirmed_by_name
 FROM drops d
 JOIN partnerships p ON p.id = d.partnership_id
 JOIN organizations c ON c.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
+LEFT JOIN users cu ON cu.id = d.confirmed_by
 WHERE d.id = $1 AND $2::uuid IN (p.consignor_org_id, p.store_org_id)
 `
 
@@ -75,6 +77,7 @@ type GetDropRow struct {
 	ConsignorName         string
 	StoreName             string
 	StoreTimezone         string
+	ConfirmedByName       string
 }
 
 func (q *Queries) GetDrop(ctx context.Context, arg GetDropParams) (GetDropRow, error) {
@@ -112,6 +115,7 @@ func (q *Queries) GetDrop(ctx context.Context, arg GetDropParams) (GetDropRow, e
 		&i.ConsignorName,
 		&i.StoreName,
 		&i.StoreTimezone,
+		&i.ConfirmedByName,
 	)
 	return i, err
 }
@@ -163,44 +167,6 @@ func (q *Queries) HasStockMovedOut(ctx context.Context, dropID uuid.UUID) (bool,
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const insertDispute = `-- name: InsertDispute :exec
-INSERT INTO disputes (id, number, subject_type, subject_id, partnership_id, claimant_side, respondent_side, reason, note, proposal, opened_by, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-`
-
-type InsertDisputeParams struct {
-	ID             uuid.UUID
-	Number         string
-	SubjectType    string
-	SubjectID      uuid.UUID
-	PartnershipID  uuid.UUID
-	ClaimantSide   string
-	RespondentSide string
-	Reason         string
-	Note           string
-	Proposal       json.RawMessage
-	OpenedBy       *uuid.UUID
-	CreatedAt      time.Time
-}
-
-func (q *Queries) InsertDispute(ctx context.Context, arg InsertDisputeParams) error {
-	_, err := q.db.Exec(ctx, insertDispute,
-		arg.ID,
-		arg.Number,
-		arg.SubjectType,
-		arg.SubjectID,
-		arg.PartnershipID,
-		arg.ClaimantSide,
-		arg.RespondentSide,
-		arg.Reason,
-		arg.Note,
-		arg.Proposal,
-		arg.OpenedBy,
-		arg.CreatedAt,
-	)
-	return err
 }
 
 const insertDrop = `-- name: InsertDrop :exec

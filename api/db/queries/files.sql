@@ -17,4 +17,10 @@ SELECT EXISTS (
     JOIN partnerships p ON p.id = pay.partnership_id
     JOIN memberships m ON m.organization_id IN (p.consignor_org_id, p.store_org_id) AND m.is_active
     WHERE pay.proof_file_id = @file_id AND m.user_id = @user_id
+    UNION ALL
+    SELECT 1 FROM dispute_rounds dr
+    JOIN disputes d ON d.id = dr.dispute_id
+    JOIN partnerships p ON p.id = d.partnership_id
+    JOIN memberships m ON m.organization_id IN (p.consignor_org_id, p.store_org_id) AND m.is_active
+    WHERE @file_id::uuid = ANY(dr.evidence_file_ids) AND m.user_id = @user_id
 );

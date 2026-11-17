@@ -36,3 +36,9 @@ ON CONFLICT (organization_id) DO NOTHING;
 -- name: InsertStoreCategory :exec
 INSERT INTO store_accepted_categories (organization_id, category_code) VALUES (@organization_id, @category_code)
 ON CONFLICT DO NOTHING;
+
+-- name: PartnershipParties :one
+SELECT store_org_id, consignor_org_id FROM partnerships WHERE id = @id;
+
+-- name: OrganizationOwner :one
+SELECT user_id FROM memberships WHERE organization_id = @organization_id AND role = 'OWNER' AND is_active LIMIT 1;

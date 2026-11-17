@@ -194,6 +194,30 @@ sql:
         out: internal/count/adapter/store/countdb
   - engine: postgresql
     schema: db/migrations
+    queries: db/queries/delivery.sql
+    gen:
+      go:
+        <<: *go
+        package: deliverydb
+        out: internal/delivery/adapter/store/deliverydb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/klg.sql
+    gen:
+      go:
+        <<: *go
+        package: klgdb
+        out: internal/klg/adapter/store/klgdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/dispute.sql
+    gen:
+      go:
+        <<: *go
+        package: disputedb
+        out: internal/dispute/adapter/store/disputedb
+  - engine: postgresql
+    schema: db/migrations
     queries: db/queries/settlement.sql
     gen:
       go:
@@ -216,3 +240,19 @@ sql:
         <<: *go
         package: stockdb
         out: internal/stock/adapter/store/stockdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/ledger.sql
+    gen:
+      go:
+        <<: *go
+        package: ledgerdb
+        out: internal/ledger/adapter/store/ledgerdb
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/jastip.sql
+    gen:
+      go:
+        <<: *go
+        package: jastipdb
+        out: internal/jastip/adapter/store/jastipdb

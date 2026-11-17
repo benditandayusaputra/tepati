@@ -7,7 +7,6 @@ package countdb
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,22 +24,26 @@ func (q *Queries) CountPendingWaybills(ctx context.Context, partnershipID uuid.U
 }
 
 const countSettlement = `-- name: CountSettlement :one
-SELECT st.id, st.number FROM settlements st
+SELECT st.id, st.number,
+    EXISTS (SELECT 1 FROM payments pay WHERE pay.settlement_id = st.id AND pay.status = 'CONFIRMED') AS has_confirmed_payment
+FROM settlements st
 WHERE st.id IN (
     SELECT sa.settlement_id FROM sale_allocations sa JOIN count_lines cl ON cl.id = sa.count_line_id WHERE cl.count_id = $1
-)
+) AND st.status NOT IN ('REPLACED', 'VOID')
+ORDER BY st.issued_at
 LIMIT 1
 `
 
 type CountSettlementRow struct {
-	ID     uuid.UUID
-	Number string
+	ID                  uuid.UUID
+	Number              string
+	HasConfirmedPayment bool
 }
 
 func (q *Queries) CountSettlement(ctx context.Context, countID uuid.UUID) (CountSettlementRow, error) {
 	row := q.db.QueryRow(ctx, countSettlement, countID)
 	var i CountSettlementRow
-	err := row.Scan(&i.ID, &i.Number)
+	err := row.Scan(&i.ID, &i.Number, &i.HasConfirmedPayment)
 	return i, err
 }
 
@@ -164,9 +167,10 @@ func (q *Queries) GetOwnedOrganization(ctx context.Context, userID uuid.UUID) (G
 	return i, err
 }
 
-const holdCountAllocations = `-- name: HoldCountAllocations :exec
+const holdCountAllocations = `-- name: HoldCountAllocations :many
 UPDATE sale_allocations SET held_by_dispute_id = $1
-WHERE settlement_id IS NULL AND count_line_id IN (SELECT id FROM count_lines WHERE count_id = $2)
+WHERE count_line_id IN (SELECT id FROM count_lines WHERE count_id = $2)
+RETURNING settlement_id
 `
 
 type HoldCountAllocationsParams struct {
@@ -174,8 +178,98 @@ type HoldCountAllocationsParams struct {
 	CountID   uuid.UUID
 }
 
-func (q *Queries) HoldCountAllocations(ctx context.Context, arg HoldCountAllocationsParams) error {
-	_, err := q.db.Exec(ctx, holdCountAllocations, arg.DisputeID, arg.CountID)
+func (q *Queries) HoldCountAllocations(ctx context.Context, arg HoldCountAllocationsParams) ([]*uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, holdCountAllocations, arg.DisputeID, arg.CountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*uuid.UUID{}
+	for rows.Next() {
+		var settlement_id *uuid.UUID
+		if err := rows.Scan(&settlement_id); err != nil {
+			return nil, err
+		}
+		items = append(items, settlement_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const insertCorrectionAllocation = `-- name: InsertCorrectionAllocation :exec
+INSERT INTO sale_allocations (
+    id, partnership_id, count_line_id, drop_item_id, kind, qty, gross_amount, store_share_amount, consignor_share_amount,
+    occurred_at, store_fault, dispute_id
+) VALUES (
+    $1, $2, $3, $4, 'CORRECTION', $5, $6, $7,
+    $8, $9, $10, $11
+)
+`
+
+type InsertCorrectionAllocationParams struct {
+	ID                   uuid.UUID
+	PartnershipID        uuid.UUID
+	CountLineID          *uuid.UUID
+	DropItemID           *uuid.UUID
+	Qty                  int32
+	GrossAmount          int64
+	StoreShareAmount     int64
+	ConsignorShareAmount int64
+	OccurredAt           time.Time
+	StoreFault           bool
+	DisputeID            *uuid.UUID
+}
+
+func (q *Queries) InsertCorrectionAllocation(ctx context.Context, arg InsertCorrectionAllocationParams) error {
+	_, err := q.db.Exec(ctx, insertCorrectionAllocation,
+		arg.ID,
+		arg.PartnershipID,
+		arg.CountLineID,
+		arg.DropItemID,
+		arg.Qty,
+		arg.GrossAmount,
+		arg.StoreShareAmount,
+		arg.ConsignorShareAmount,
+		arg.OccurredAt,
+		arg.StoreFault,
+		arg.DisputeID,
+	)
+	return err
+}
+
+const insertCorrectionMovement = `-- name: InsertCorrectionMovement :exec
+INSERT INTO stock_movements (id, partnership_id, product_id, drop_item_id, type, qty, occurred_at, source_type, source_id, source_number, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, 'CORRECTION', $8, $9, $10)
+`
+
+type InsertCorrectionMovementParams struct {
+	ID            uuid.UUID
+	PartnershipID uuid.UUID
+	ProductID     uuid.UUID
+	DropItemID    uuid.UUID
+	Type          string
+	Qty           int32
+	OccurredAt    time.Time
+	SourceID      uuid.UUID
+	SourceNumber  string
+	CreatedAt     time.Time
+}
+
+func (q *Queries) InsertCorrectionMovement(ctx context.Context, arg InsertCorrectionMovementParams) error {
+	_, err := q.db.Exec(ctx, insertCorrectionMovement,
+		arg.ID,
+		arg.PartnershipID,
+		arg.ProductID,
+		arg.DropItemID,
+		arg.Type,
+		arg.Qty,
+		arg.OccurredAt,
+		arg.SourceID,
+		arg.SourceNumber,
+		arg.CreatedAt,
+	)
 	return err
 }
 
@@ -254,45 +348,6 @@ func (q *Queries) InsertCountLine(ctx context.Context, arg InsertCountLineParams
 	return err
 }
 
-const insertDispute = `-- name: InsertDispute :one
-INSERT INTO disputes (id, number, subject_type, subject_id, partnership_id, claimant_side, respondent_side, reason, note, proposal, opened_by, created_at)
-VALUES ($1, $2, 'COUNT', $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id
-`
-
-type InsertDisputeParams struct {
-	ID             uuid.UUID
-	Number         string
-	SubjectID      uuid.UUID
-	PartnershipID  uuid.UUID
-	ClaimantSide   string
-	RespondentSide string
-	Reason         string
-	Note           string
-	Proposal       json.RawMessage
-	OpenedBy       *uuid.UUID
-	CreatedAt      time.Time
-}
-
-func (q *Queries) InsertDispute(ctx context.Context, arg InsertDisputeParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, insertDispute,
-		arg.ID,
-		arg.Number,
-		arg.SubjectID,
-		arg.PartnershipID,
-		arg.ClaimantSide,
-		arg.RespondentSide,
-		arg.Reason,
-		arg.Note,
-		arg.Proposal,
-		arg.OpenedBy,
-		arg.CreatedAt,
-	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
-}
-
 const insertReturnAllocation = `-- name: InsertReturnAllocation :exec
 INSERT INTO return_allocations (id, count_line_id, drop_item_id, qty, reason)
 VALUES ($1, $2, $3, $4, $5)
@@ -317,6 +372,32 @@ func (q *Queries) InsertReturnAllocation(ctx context.Context, arg InsertReturnAl
 	return err
 }
 
+const insertReturnCorrection = `-- name: InsertReturnCorrection :exec
+INSERT INTO return_allocations (id, count_line_id, drop_item_id, qty, reason, dispute_id)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertReturnCorrectionParams struct {
+	ID          uuid.UUID
+	CountLineID uuid.UUID
+	DropItemID  uuid.UUID
+	Qty         int32
+	Reason      string
+	DisputeID   *uuid.UUID
+}
+
+func (q *Queries) InsertReturnCorrection(ctx context.Context, arg InsertReturnCorrectionParams) error {
+	_, err := q.db.Exec(ctx, insertReturnCorrection,
+		arg.ID,
+		arg.CountLineID,
+		arg.DropItemID,
+		arg.Qty,
+		arg.Reason,
+		arg.DisputeID,
+	)
+	return err
+}
+
 const insertSaleAllocation = `-- name: InsertSaleAllocation :exec
 INSERT INTO sale_allocations (
     id, partnership_id, count_line_id, drop_item_id, qty, gross_amount, store_share_amount, consignor_share_amount,
@@ -330,8 +411,8 @@ INSERT INTO sale_allocations (
 type InsertSaleAllocationParams struct {
 	ID                   uuid.UUID
 	PartnershipID        uuid.UUID
-	CountLineID          uuid.UUID
-	DropItemID           uuid.UUID
+	CountLineID          *uuid.UUID
+	DropItemID           *uuid.UUID
 	Qty                  int32
 	GrossAmount          int64
 	StoreShareAmount     int64
@@ -594,6 +675,98 @@ func (q *Queries) ListCounts(ctx context.Context, arg ListCountsParams) ([]ListC
 	return items, nil
 }
 
+const listLineReturns = `-- name: ListLineReturns :many
+SELECT ra.drop_item_id, ra.qty, di.product_id, di.pricing_model, di.retail_price, di.deposit_price, di.commission_bps
+FROM return_allocations ra
+JOIN drop_items di ON di.id = ra.drop_item_id
+WHERE ra.count_line_id = $1 AND ra.qty > 0
+ORDER BY ra.id
+`
+
+type ListLineReturnsRow struct {
+	DropItemID    uuid.UUID
+	Qty           int32
+	ProductID     uuid.UUID
+	PricingModel  string
+	RetailPrice   int64
+	DepositPrice  *int64
+	CommissionBps *int32
+}
+
+func (q *Queries) ListLineReturns(ctx context.Context, countLineID uuid.UUID) ([]ListLineReturnsRow, error) {
+	rows, err := q.db.Query(ctx, listLineReturns, countLineID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLineReturnsRow{}
+	for rows.Next() {
+		var i ListLineReturnsRow
+		if err := rows.Scan(
+			&i.DropItemID,
+			&i.Qty,
+			&i.ProductID,
+			&i.PricingModel,
+			&i.RetailPrice,
+			&i.DepositPrice,
+			&i.CommissionBps,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLineSales = `-- name: ListLineSales :many
+SELECT sa.drop_item_id, sa.qty, di.product_id, di.pricing_model, di.retail_price, di.deposit_price, di.commission_bps
+FROM sale_allocations sa
+JOIN drop_items di ON di.id = sa.drop_item_id
+WHERE sa.count_line_id = $1 AND sa.kind = 'SALE' AND NOT sa.store_fault
+ORDER BY sa.id DESC
+`
+
+type ListLineSalesRow struct {
+	DropItemID    *uuid.UUID
+	Qty           int32
+	ProductID     uuid.UUID
+	PricingModel  string
+	RetailPrice   int64
+	DepositPrice  *int64
+	CommissionBps *int32
+}
+
+func (q *Queries) ListLineSales(ctx context.Context, countLineID *uuid.UUID) ([]ListLineSalesRow, error) {
+	rows, err := q.db.Query(ctx, listLineSales, countLineID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLineSalesRow{}
+	for rows.Next() {
+		var i ListLineSalesRow
+		if err := rows.Scan(
+			&i.DropItemID,
+			&i.Qty,
+			&i.ProductID,
+			&i.PricingModel,
+			&i.RetailPrice,
+			&i.DepositPrice,
+			&i.CommissionBps,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockBatches = `-- name: LockBatches :many
 SELECT di.id, di.product_id, di.expiry_date, di.stocked_at, di.pricing_model, di.retail_price, di.deposit_price,
     di.commission_bps, pr.name AS product_name, pr.sku, pr.unit,
@@ -727,6 +900,68 @@ func (q *Queries) LockPartnership(ctx context.Context, arg LockPartnershipParams
 		&i.SettlementSchedule,
 	)
 	return i, err
+}
+
+const releaseHeldAllocations = `-- name: ReleaseHeldAllocations :many
+UPDATE sale_allocations SET held_by_dispute_id = NULL WHERE held_by_dispute_id = $1 RETURNING id
+`
+
+func (q *Queries) ReleaseHeldAllocations(ctx context.Context, disputeID *uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, releaseHeldAllocations, disputeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const storeFaultClosures = `-- name: StoreFaultClosures :many
+SELECT DISTINCT di.product_id, sc.number FROM drop_items di
+JOIN drops d ON d.id = di.drop_id
+JOIN products pr ON pr.id = di.product_id
+JOIN organizations s ON s.id = d.store_org_id
+JOIN store_closures sc ON sc.organization_id = d.store_org_id AND sc.cancelled_at IS NULL AND sc.pickup_until IS NULL
+JOIN closure_partnership_status cps ON cps.closure_id = sc.id AND cps.partnership_id = d.partnership_id
+WHERE d.partnership_id = $1 AND pr.is_perishable AND di.expiry_date IS NOT NULL
+    AND sc.kind <> 'FORCE_MAJEURE' AND cps.timeliness IN ('LATE', 'AFTER_START', 'NONE')
+    AND NOT EXISTS (SELECT 1 FROM store_closures newer WHERE newer.supersedes_id = sc.id)
+    AND di.expiry_date BETWEEN (sc.starts_at AT TIME ZONE s.timezone)::date AND (sc.ends_at AT TIME ZONE s.timezone)::date
+`
+
+type StoreFaultClosuresRow struct {
+	ProductID uuid.UUID
+	Number    string
+}
+
+func (q *Queries) StoreFaultClosures(ctx context.Context, partnershipID uuid.UUID) ([]StoreFaultClosuresRow, error) {
+	rows, err := q.db.Query(ctx, storeFaultClosures, partnershipID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StoreFaultClosuresRow{}
+	for rows.Next() {
+		var i StoreFaultClosuresRow
+		if err := rows.Scan(&i.ProductID, &i.Number); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateCountStatus = `-- name: UpdateCountStatus :exec

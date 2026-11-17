@@ -28,3 +28,41 @@ UPDATE notifications SET read_at = @at WHERE id = @id AND user_id = @user_id AND
 
 -- name: MarkAllNotificationsRead :exec
 UPDATE notifications SET read_at = @at WHERE user_id = @user_id AND read_at IS NULL;
+
+-- name: MarkNotificationDelivered :execrows
+UPDATE notifications SET delivered_at = @at WHERE id = @id AND user_id = @user_id AND delivered_at IS NULL;
+
+-- name: ClaimPushable :many
+UPDATE notifications SET pushed_at = @at
+WHERE user_id = @user_id AND pushed_at IS NULL AND created_at >= @since
+    AND (urgency = 'URGENT' OR type = ANY(@types::text[]))
+RETURNING id, title, link;
+
+-- name: UpsertPushSubscription :exec
+INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, user_agent, created_at)
+VALUES (@id, @user_id, @endpoint, @p256dh, @auth, @user_agent, @created_at)
+ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth,
+    user_agent = EXCLUDED.user_agent;
+
+-- name: DeletePushSubscription :exec
+DELETE FROM push_subscriptions WHERE endpoint = @endpoint AND user_id = @user_id;
+
+-- name: DeletePushSubscriptionByID :exec
+DELETE FROM push_subscriptions WHERE id = @id;
+
+-- name: ListPushSubscriptions :many
+SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = @user_id ORDER BY created_at;
+
+-- name: MarkPushSuccess :exec
+UPDATE push_subscriptions SET last_success_at = @at WHERE id = @id;
+
+-- name: NotificationReceipts :many
+SELECT o.name AS recipient_name, n.created_at, n.delivered_at, n.read_at FROM notifications n
+JOIN memberships m ON m.user_id = n.user_id AND m.role = 'OWNER' AND m.is_active
+JOIN organizations o ON o.id = m.organization_id
+WHERE n.link = @link AND n.type = @type
+ORDER BY n.created_at DESC
+LIMIT 50;
+
+-- name: OwnedOrganizationID :one
+SELECT organization_id FROM memberships WHERE user_id = @user_id AND role = 'OWNER' AND is_active;

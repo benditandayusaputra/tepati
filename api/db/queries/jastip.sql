@@ -1,0 +1,171 @@
+-- name: GetOwnedOrganization :one
+SELECT o.id, o.type, o.name, o.timezone FROM organizations o
+JOIN memberships m ON m.organization_id = o.id
+WHERE m.user_id = @user_id AND m.role = 'OWNER' AND m.is_active;
+
+-- name: JastiperStanding :one
+SELECT COALESCE(p.tier, 1)::integer AS tier, p.frozen_at
+FROM organizations o LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
+WHERE o.id = @organization_id;
+
+-- name: FreezeJastiper :exec
+INSERT INTO jastiper_profiles (organization_id, tier_since, frozen_at, frozen_reason, updated_at)
+VALUES (@organization_id, @at, @at, @reason, @at)
+ON CONFLICT (organization_id) DO UPDATE SET frozen_at = COALESCE(jastiper_profiles.frozen_at, EXCLUDED.frozen_at),
+    frozen_reason = EXCLUDED.frozen_reason, updated_at = EXCLUDED.updated_at;
+
+-- name: UnfreezeJastiper :exec
+UPDATE jastiper_profiles SET frozen_at = NULL, frozen_reason = NULL, updated_at = @at WHERE organization_id = @organization_id;
+
+-- name: InsertSession :exec
+INSERT INTO jastip_sessions (id, jastiper_org_id, code, title, description, timezone, order_deadline, shop_start, shop_end,
+    arrive_from, arrive_to, handover, shipping_model, shipping_flat, shipping_estimate, shipping_cap, fee_model, fee_bps,
+    fee_per_unit, fee_minimum, schemes, deposit_bps, approval_minutes, compensation_bps, order_quota, unit_quota, status,
+    created_at, updated_at)
+VALUES (@id, @jastiper_org_id, @code, @title, @description, @timezone, @order_deadline, @shop_start, @shop_end,
+    @arrive_from, @arrive_to, @handover, @shipping_model, @shipping_flat, @shipping_estimate, @shipping_cap, @fee_model, @fee_bps,
+    @fee_per_unit, @fee_minimum, @schemes, @deposit_bps, @approval_minutes, @compensation_bps, @order_quota, @unit_quota, 'DRAFT',
+    @created_at, @created_at);
+
+-- name: OpenSession :exec
+UPDATE jastip_sessions SET status = 'OPEN', terms_document_id = @terms_document_id, updated_at = @updated_at WHERE id = @id;
+
+-- name: GetSession :one
+SELECT sqlc.embed(s), o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
+WHERE s.id = @id;
+
+-- name: GetSessionByCode :one
+SELECT sqlc.embed(s), o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
+WHERE s.code = @code;
+
+-- name: LockSession :one
+SELECT sqlc.embed(s), o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
+WHERE s.id = @id FOR UPDATE OF s;
+
+-- name: SessionsOf :many
+SELECT sqlc.embed(s), o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
+WHERE s.jastiper_org_id = @jastiper_org_id ORDER BY s.created_at DESC;
+
+-- name: InsertCatalogItem :exec
+INSERT INTO jastip_catalog_items (id, session_id, name, place, estimate, per_buyer_limit, created_at)
+VALUES (@id, @session_id, @name, @place, @estimate, @per_buyer_limit, @created_at);
+
+-- name: CatalogItems :many
+SELECT id, name, place, estimate, per_buyer_limit FROM jastip_catalog_items WHERE session_id = @session_id ORDER BY created_at, id;
+
+-- name: QuotaUsage :one
+SELECT count(DISTINCT o.id)::integer AS orders, COALESCE(sum(l.qty), 0)::integer AS units
+FROM jastip_orders o JOIN jastip_order_lines l ON l.order_id = o.id
+WHERE o.session_id = @session_id AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING', 'COMPLETED');
+
+-- name: HeldFunds :one
+SELECT COALESCE(sum(CASE WHEN p.kind = 'PAYMENT' AND p.status IN ('PENDING_CONFIRMATION', 'CONFIRMED') THEN p.amount
+    WHEN p.kind = 'REFUND' AND p.status = 'CONFIRMED' THEN -p.amount ELSE 0 END), 0)::bigint AS held
+FROM jastip_payments p
+JOIN jastip_orders o ON o.id = p.order_id
+JOIN jastip_sessions s ON s.id = o.session_id
+WHERE s.jastiper_org_id = @jastiper_org_id AND o.received_at IS NULL AND o.status NOT IN ('COMPLETED', 'EXPIRED');
+
+-- name: BuyerOpenOrders :one
+SELECT count(*)::integer FROM jastip_orders
+WHERE session_id = @session_id AND buyer_user_id = @buyer_user_id AND status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING');
+
+-- name: InsertOrder :exec
+INSERT INTO jastip_orders (id, session_id, buyer_user_id, number, status, scheme, address, estimate_total, max_total, upfront,
+    upfront_due_at, agreed_at, created_at, updated_at)
+VALUES (@id, @session_id, @buyer_user_id, @number, @status, @scheme, @address, @estimate_total, @max_total, @upfront,
+    @upfront_due_at, @agreed_at, @agreed_at, @agreed_at);
+
+-- name: InsertOrderLine :exec
+INSERT INTO jastip_order_lines (id, order_id, catalog_item_id, position, name, qty, estimate, cap, status, updated_at)
+VALUES (@id, @order_id, @catalog_item_id, @position, @name, @qty, @estimate, @cap, 'PENDING', @updated_at);
+
+-- name: GetOrder :one
+SELECT sqlc.embed(o), sqlc.embed(s), j.name AS jastiper_name, u.full_name AS buyer_name
+FROM jastip_orders o
+JOIN jastip_sessions s ON s.id = o.session_id
+JOIN organizations j ON j.id = s.jastiper_org_id
+JOIN users u ON u.id = o.buyer_user_id
+WHERE o.id = @id;
+
+-- name: LockOrder :one
+SELECT sqlc.embed(o), sqlc.embed(s), j.name AS jastiper_name, u.full_name AS buyer_name
+FROM jastip_orders o
+JOIN jastip_sessions s ON s.id = o.session_id
+JOIN organizations j ON j.id = s.jastiper_org_id
+JOIN users u ON u.id = o.buyer_user_id
+WHERE o.id = @id FOR UPDATE OF o;
+
+-- name: OrderLines :many
+SELECT * FROM jastip_order_lines WHERE order_id = @order_id ORDER BY position;
+
+-- name: LockLine :one
+SELECT * FROM jastip_order_lines WHERE id = @id FOR UPDATE;
+
+-- name: UpdateLine :exec
+UPDATE jastip_order_lines SET status = @status, bought_qty = @bought_qty, line_total = @line_total, cap = @cap,
+    approval_total = @approval_total, approval_due_at = @approval_due_at, receipt_file_id = @receipt_file_id, note = @note,
+    updated_at = @updated_at
+WHERE id = @id;
+
+-- name: UpdateOrderStatus :exec
+UPDATE jastip_orders SET status = @status, updated_at = @updated_at WHERE id = @id;
+
+-- name: IssueBill :exec
+UPDATE jastip_orders SET status = 'BILLED', bill_number = @bill_number, bill_goods = @bill_goods, bill_fee = @bill_fee,
+    bill_shipping = @bill_shipping, bill_total = @bill_total, bill_issued_at = @issued_at, updated_at = @issued_at
+WHERE id = @id;
+
+-- name: ApproveBill :exec
+UPDATE jastip_orders SET status = 'FULFILLING', bill_approved_at = @approved_at, refund_due_at = @refund_due_at,
+    updated_at = @approved_at
+WHERE id = @id;
+
+-- name: ShipOrder :exec
+UPDATE jastip_orders SET courier = @courier, tracking = @tracking, shipped_at = @shipped_at, updated_at = @shipped_at WHERE id = @id;
+
+-- name: ReceiveOrder :exec
+UPDATE jastip_orders SET received_at = @received_at, status = @status, updated_at = @received_at WHERE id = @id;
+
+-- name: SettleRefund :exec
+UPDATE jastip_orders SET refund_due_at = NULL, refund_overdue_at = NULL, status = @status, updated_at = @at WHERE id = @id;
+
+-- name: MarkRefundOverdue :exec
+UPDATE jastip_orders SET refund_overdue_at = @at, updated_at = @at WHERE id = @id AND refund_overdue_at IS NULL;
+
+-- name: OverdueRefunds :one
+SELECT count(*)::integer FROM jastip_orders o JOIN jastip_sessions s ON s.id = o.session_id
+WHERE s.jastiper_org_id = @jastiper_org_id AND o.refund_overdue_at IS NOT NULL;
+
+-- name: OrdersOfSession :many
+SELECT o.id, o.number, o.status, o.estimate_total, o.bill_total, u.full_name AS buyer_name, o.created_at
+FROM jastip_orders o JOIN users u ON u.id = o.buyer_user_id
+WHERE o.session_id = @session_id ORDER BY o.created_at;
+
+-- name: OrdersOfBuyer :many
+SELECT o.id, o.number, o.status, o.estimate_total, o.bill_total, s.title AS session_title, o.created_at
+FROM jastip_orders o JOIN jastip_sessions s ON s.id = o.session_id
+WHERE o.buyer_user_id = @buyer_user_id ORDER BY o.created_at DESC;
+
+-- name: ActiveOrdersOfSession :many
+SELECT id FROM jastip_orders WHERE session_id = @session_id AND status = 'ACTIVE' ORDER BY id;
+
+-- name: InsertPayment :exec
+INSERT INTO jastip_payments (id, order_id, kind, amount, method, proof_file_id, status, recorded_by, created_at)
+VALUES (@id, @order_id, @kind, @amount, @method, @proof_file_id, 'PENDING_CONFIRMATION', @recorded_by, @created_at);
+
+-- name: OrderPayments :many
+SELECT id, kind, amount, method, proof_file_id, status, created_at, reviewed_at FROM jastip_payments
+WHERE order_id = @order_id ORDER BY created_at, id;
+
+-- name: LockPayment :one
+SELECT id, order_id, kind, amount, method, status FROM jastip_payments WHERE id = @id FOR UPDATE;
+
+-- name: ReviewPayment :exec
+UPDATE jastip_payments SET status = @status, reviewed_at = @reviewed_at WHERE id = @id;
+
+-- name: InsertReview :exec
+INSERT INTO jastip_reviews (order_id, rating, comment, created_at) VALUES (@order_id, @rating, @comment, @created_at);
+
+-- name: GetReview :one
+SELECT rating, comment, created_at FROM jastip_reviews WHERE order_id = @order_id;

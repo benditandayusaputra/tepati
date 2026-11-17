@@ -26,7 +26,7 @@ LIMIT 1
 FOR UPDATE SKIP LOCKED;
 
 -- name: CompleteDeadline :exec
-UPDATE deadlines SET status = 'DONE', done_at = @at WHERE id = @id;
+UPDATE deadlines SET status = 'DONE', done_at = @at WHERE id = @id AND due_at = @claimed_due_at;
 
 -- name: RetryDeadline :exec
 UPDATE deadlines SET attempts = attempts + 1, due_at = @due_at, last_error = @last_error WHERE id = @id;

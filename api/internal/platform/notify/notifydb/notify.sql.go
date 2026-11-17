@@ -12,6 +12,51 @@ import (
 	"github.com/google/uuid"
 )
 
+const claimPushable = `-- name: ClaimPushable :many
+UPDATE notifications SET pushed_at = $1
+WHERE user_id = $2 AND pushed_at IS NULL AND created_at >= $3
+    AND (urgency = 'URGENT' OR type = ANY($4::text[]))
+RETURNING id, title, link
+`
+
+type ClaimPushableParams struct {
+	At     *time.Time
+	UserID uuid.UUID
+	Since  time.Time
+	Types  []string
+}
+
+type ClaimPushableRow struct {
+	ID    uuid.UUID
+	Title string
+	Link  string
+}
+
+func (q *Queries) ClaimPushable(ctx context.Context, arg ClaimPushableParams) ([]ClaimPushableRow, error) {
+	rows, err := q.db.Query(ctx, claimPushable,
+		arg.At,
+		arg.UserID,
+		arg.Since,
+		arg.Types,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimPushableRow{}
+	for rows.Next() {
+		var i ClaimPushableRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.Link); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countUnreadNotifications = `-- name: CountUnreadNotifications :one
 SELECT count(*) FROM notifications WHERE user_id = $1 AND read_at IS NULL
 `
@@ -21,6 +66,29 @@ func (q *Queries) CountUnreadNotifications(ctx context.Context, userID uuid.UUID
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const deletePushSubscription = `-- name: DeletePushSubscription :exec
+DELETE FROM push_subscriptions WHERE endpoint = $1 AND user_id = $2
+`
+
+type DeletePushSubscriptionParams struct {
+	Endpoint string
+	UserID   uuid.UUID
+}
+
+func (q *Queries) DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) error {
+	_, err := q.db.Exec(ctx, deletePushSubscription, arg.Endpoint, arg.UserID)
+	return err
+}
+
+const deletePushSubscriptionByID = `-- name: DeletePushSubscriptionByID :exec
+DELETE FROM push_subscriptions WHERE id = $1
+`
+
+func (q *Queries) DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePushSubscriptionByID, id)
+	return err
 }
 
 const insertNotification = `-- name: InsertNotification :exec
@@ -134,6 +202,42 @@ func (q *Queries) ListNotifications(ctx context.Context, userID uuid.UUID) ([]Li
 	return items, nil
 }
 
+const listPushSubscriptions = `-- name: ListPushSubscriptions :many
+SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at
+`
+
+type ListPushSubscriptionsRow struct {
+	ID       uuid.UUID
+	Endpoint string
+	P256dh   string
+	Auth     string
+}
+
+func (q *Queries) ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]ListPushSubscriptionsRow, error) {
+	rows, err := q.db.Query(ctx, listPushSubscriptions, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPushSubscriptionsRow{}
+	for rows.Next() {
+		var i ListPushSubscriptionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Endpoint,
+			&i.P256dh,
+			&i.Auth,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markAllNotificationsRead = `-- name: MarkAllNotificationsRead :exec
 UPDATE notifications SET read_at = $1 WHERE user_id = $2 AND read_at IS NULL
 `
@@ -146,6 +250,24 @@ type MarkAllNotificationsReadParams struct {
 func (q *Queries) MarkAllNotificationsRead(ctx context.Context, arg MarkAllNotificationsReadParams) error {
 	_, err := q.db.Exec(ctx, markAllNotificationsRead, arg.At, arg.UserID)
 	return err
+}
+
+const markNotificationDelivered = `-- name: MarkNotificationDelivered :execrows
+UPDATE notifications SET delivered_at = $1 WHERE id = $2 AND user_id = $3 AND delivered_at IS NULL
+`
+
+type MarkNotificationDeliveredParams struct {
+	At     *time.Time
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) MarkNotificationDelivered(ctx context.Context, arg MarkNotificationDeliveredParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markNotificationDelivered, arg.At, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const markNotificationRead = `-- name: MarkNotificationRead :execrows
@@ -166,6 +288,77 @@ func (q *Queries) MarkNotificationRead(ctx context.Context, arg MarkNotification
 	return result.RowsAffected(), nil
 }
 
+const markPushSuccess = `-- name: MarkPushSuccess :exec
+UPDATE push_subscriptions SET last_success_at = $1 WHERE id = $2
+`
+
+type MarkPushSuccessParams struct {
+	At *time.Time
+	ID uuid.UUID
+}
+
+func (q *Queries) MarkPushSuccess(ctx context.Context, arg MarkPushSuccessParams) error {
+	_, err := q.db.Exec(ctx, markPushSuccess, arg.At, arg.ID)
+	return err
+}
+
+const notificationReceipts = `-- name: NotificationReceipts :many
+SELECT o.name AS recipient_name, n.created_at, n.delivered_at, n.read_at FROM notifications n
+JOIN memberships m ON m.user_id = n.user_id AND m.role = 'OWNER' AND m.is_active
+JOIN organizations o ON o.id = m.organization_id
+WHERE n.link = $1 AND n.type = $2
+ORDER BY n.created_at DESC
+LIMIT 50
+`
+
+type NotificationReceiptsParams struct {
+	Link string
+	Type string
+}
+
+type NotificationReceiptsRow struct {
+	RecipientName string
+	CreatedAt     time.Time
+	DeliveredAt   *time.Time
+	ReadAt        *time.Time
+}
+
+func (q *Queries) NotificationReceipts(ctx context.Context, arg NotificationReceiptsParams) ([]NotificationReceiptsRow, error) {
+	rows, err := q.db.Query(ctx, notificationReceipts, arg.Link, arg.Type)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NotificationReceiptsRow{}
+	for rows.Next() {
+		var i NotificationReceiptsRow
+		if err := rows.Scan(
+			&i.RecipientName,
+			&i.CreatedAt,
+			&i.DeliveredAt,
+			&i.ReadAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ownedOrganizationID = `-- name: OwnedOrganizationID :one
+SELECT organization_id FROM memberships WHERE user_id = $1 AND role = 'OWNER' AND is_active
+`
+
+func (q *Queries) OwnedOrganizationID(ctx context.Context, userID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, ownedOrganizationID, userID)
+	var organization_id uuid.UUID
+	err := row.Scan(&organization_id)
+	return organization_id, err
+}
+
 const ownerOfOrganization = `-- name: OwnerOfOrganization :one
 SELECT user_id FROM memberships WHERE organization_id = $1 AND role = 'OWNER' AND is_active
 `
@@ -183,5 +376,35 @@ SELECT pg_notify('tepati_notifications', $1::text)
 
 func (q *Queries) SignalNotification(ctx context.Context, userID string) error {
 	_, err := q.db.Exec(ctx, signalNotification, userID)
+	return err
+}
+
+const upsertPushSubscription = `-- name: UpsertPushSubscription :exec
+INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, user_agent, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth,
+    user_agent = EXCLUDED.user_agent
+`
+
+type UpsertPushSubscriptionParams struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Endpoint  string
+	P256dh    string
+	Auth      string
+	UserAgent string
+	CreatedAt time.Time
+}
+
+func (q *Queries) UpsertPushSubscription(ctx context.Context, arg UpsertPushSubscriptionParams) error {
+	_, err := q.db.Exec(ctx, upsertPushSubscription,
+		arg.ID,
+		arg.UserID,
+		arg.Endpoint,
+		arg.P256dh,
+		arg.Auth,
+		arg.UserAgent,
+		arg.CreatedAt,
+	)
 	return err
 }

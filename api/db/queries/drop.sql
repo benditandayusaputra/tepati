@@ -68,11 +68,13 @@ VALUES (@id, @drop_id, @stage, @file_id, @received_at, @distance_bucket, @by_use
 SELECT * FROM drops WHERE id = @id FOR UPDATE;
 
 -- name: GetDrop :one
-SELECT d.*, p.consignor_org_id, c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone
+SELECT d.*, p.consignor_org_id, c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone,
+    COALESCE(cu.full_name, '')::text AS confirmed_by_name
 FROM drops d
 JOIN partnerships p ON p.id = d.partnership_id
 JOIN organizations c ON c.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
+LEFT JOIN users cu ON cu.id = d.confirmed_by
 WHERE d.id = @id AND @org_id::uuid IN (p.consignor_org_id, p.store_org_id);
 
 -- name: ListDropItems :many
@@ -125,10 +127,6 @@ WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
     AND (@status::text = '' OR d.status = @status::text)
 ORDER BY d.occurred_at DESC
 LIMIT 100;
-
--- name: InsertDispute :exec
-INSERT INTO disputes (id, number, subject_type, subject_id, partnership_id, claimant_side, respondent_side, reason, note, proposal, opened_by, created_at)
-VALUES (@id, @number, @subject_type, @subject_id, @partnership_id, @claimant_side, @respondent_side, @reason, @note, @proposal, @opened_by, @created_at);
 
 -- name: GetDropPartnership :one
 SELECT partnership_id, store_org_id FROM drops WHERE id = @id;

@@ -61,6 +61,34 @@ SELECT * FROM (
     JOIN organizations c ON c.id = p.consignor_org_id
     JOIN organizations s ON s.id = p.store_org_id
     WHERE st.status IN ('ISSUED', 'PARTIALLY_PAID') AND p.store_org_id = @org_id::uuid
+    UNION ALL
+    SELECT (CASE
+            WHEN dp.status = 'ESCALATED' THEN 'DISPUTE_ESCALATED'
+            WHEN (dp.status = 'OPEN') = ((CASE WHEN p.store_org_id = @org_id::uuid THEN 'STORE' ELSE 'CONSIGNOR' END) = dp.respondent_side)
+                THEN 'DISPUTE_RESPOND'
+            ELSE 'DISPUTE_WAITING' END),
+        dp.id, dp.number, (CASE WHEN p.store_org_id = @org_id::uuid THEN c.name ELSE s.name END), 0,
+        COALESCE(dp.respond_by, dp.escalated_at + interval '14 days')
+    FROM disputes dp
+    JOIN partnerships p ON p.id = dp.partnership_id
+    JOIN organizations c ON c.id = p.consignor_org_id
+    JOIN organizations s ON s.id = p.store_org_id
+    WHERE dp.status IN ('OPEN', 'COUNTERED', 'ESCALATED') AND @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
+    UNION ALL
+    SELECT (CASE WHEN dp.status = 'REQUESTED' THEN 'PLAN_ANSWER' ELSE 'PLAN_PROPOSAL_REPLY' END),
+        dp.id, dp.number, (CASE WHEN dp.store_org_id = @org_id::uuid THEN c.name ELSE s.name END), 0,
+        COALESCE(dp.answer_by, dp.proposed_start, dp.window_start)
+    FROM delivery_plans dp
+    JOIN organizations c ON c.id = dp.consignor_org_id
+    JOIN organizations s ON s.id = dp.store_org_id
+    WHERE (dp.status = 'REQUESTED' AND dp.store_org_id = @org_id::uuid)
+        OR (dp.status = 'RESCHEDULE_PROPOSED' AND dp.consignor_org_id = @org_id::uuid)
+    UNION ALL
+    SELECT 'FAILED_DELIVERY_REVIEW', fd.id, 'antar gagal', c.name, fd.fee_amount, fd.recorded_at + interval '72 hours'
+    FROM failed_deliveries fd
+    JOIN partnerships p ON p.id = fd.partnership_id
+    JOIN organizations c ON c.id = p.consignor_org_id
+    WHERE fd.status = 'RECORDED' AND p.store_org_id = @org_id::uuid
 ) tasks
 ORDER BY due_at
 LIMIT 200;

@@ -70,7 +70,7 @@ func (q *Queries) GetPaymentSettlement(ctx context.Context, id uuid.UUID) (uuid.
 }
 
 const getSettlement = `-- name: GetSettlement :one
-SELECT st.id, st.number, st.partnership_id, st.consignor_org_id, st.kind, st.parent_id, st.schedule, st.period_start, st.period_end, st.status, st.gross_amount, st.store_share_amount, st.consignor_share_amount, st.credit_applied, st.charges_total, st.amount_due, st.paid_total, st.due_date, st.issued_at, st.paid_at, st.created_at, st.updated_at, p.store_org_id, c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone
+SELECT st.id, st.number, st.partnership_id, st.consignor_org_id, st.kind, st.parent_id, st.schedule, st.period_start, st.period_end, st.status, st.gross_amount, st.store_share_amount, st.consignor_share_amount, st.credit_applied, st.charges_total, st.amount_due, st.paid_total, st.due_date, st.issued_at, st.paid_at, st.created_at, st.updated_at, st.disputed_since, st.extended_days, p.store_org_id, c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone
 FROM settlements st
 JOIN partnerships p ON p.id = st.partnership_id
 JOIN organizations c ON c.id = p.consignor_org_id
@@ -106,6 +106,8 @@ type GetSettlementRow struct {
 	PaidAt               *time.Time
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
+	DisputedSince        *time.Time
+	ExtendedDays         int32
 	StoreOrgID           uuid.UUID
 	ConsignorName        string
 	StoreName            string
@@ -138,6 +140,8 @@ func (q *Queries) GetSettlement(ctx context.Context, arg GetSettlementParams) (G
 		&i.PaidAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DisputedSince,
+		&i.ExtendedDays,
 		&i.StoreOrgID,
 		&i.ConsignorName,
 		&i.StoreName,
@@ -155,6 +159,17 @@ func (q *Queries) GetSettlementPartnership(ctx context.Context, id uuid.UUID) (u
 	var partnership_id uuid.UUID
 	err := row.Scan(&partnership_id)
 	return partnership_id, err
+}
+
+const hasConfirmedPayment = `-- name: HasConfirmedPayment :one
+SELECT EXISTS (SELECT 1 FROM payments WHERE settlement_id = $1 AND status = 'CONFIRMED')
+`
+
+func (q *Queries) HasConfirmedPayment(ctx context.Context, settlementID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasConfirmedPayment, settlementID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const insertAdjustment = `-- name: InsertAdjustment :exec
@@ -260,11 +275,12 @@ func (q *Queries) InsertPayment(ctx context.Context, arg InsertPaymentParams) er
 
 const insertSettlement = `-- name: InsertSettlement :exec
 INSERT INTO settlements (
-    id, number, partnership_id, consignor_org_id, kind, schedule, period_start, period_end, status, gross_amount,
+    id, number, partnership_id, consignor_org_id, kind, parent_id, schedule, period_start, period_end, status, gross_amount,
     store_share_amount, consignor_share_amount, credit_applied, charges_total, amount_due, due_date, issued_at, created_at, updated_at
 ) VALUES (
-    $1, $2, $3, $4, 'REGULAR', $5, $6, $7, 'ISSUED', $8,
-    $9, $10, $11, $12, $13, $14, $15, $15, $15
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, 'ISSUED',
+    $10, $11, $12, $13, $14, $15, $16, $17,
+    $17, $17
 )
 `
 
@@ -273,6 +289,8 @@ type InsertSettlementParams struct {
 	Number               string
 	PartnershipID        uuid.UUID
 	ConsignorOrgID       uuid.UUID
+	Kind                 string
+	ParentID             *uuid.UUID
 	Schedule             string
 	PeriodStart          time.Time
 	PeriodEnd            time.Time
@@ -292,6 +310,8 @@ func (q *Queries) InsertSettlement(ctx context.Context, arg InsertSettlementPara
 		arg.Number,
 		arg.PartnershipID,
 		arg.ConsignorOrgID,
+		arg.Kind,
+		arg.ParentID,
 		arg.Schedule,
 		arg.PeriodStart,
 		arg.PeriodEnd,
@@ -303,6 +323,33 @@ func (q *Queries) InsertSettlement(ctx context.Context, arg InsertSettlementPara
 		arg.AmountDue,
 		arg.DueDate,
 		arg.IssuedAt,
+	)
+	return err
+}
+
+const insertValueAdjustment = `-- name: InsertValueAdjustment :exec
+INSERT INTO sale_allocations (
+    id, partnership_id, kind, qty, gross_amount, store_share_amount, consignor_share_amount, occurred_at, dispute_id
+) VALUES ($1, $2, 'VALUE_ADJUSTMENT', 0, 0, $3, $4, $5, $6)
+`
+
+type InsertValueAdjustmentParams struct {
+	ID                   uuid.UUID
+	PartnershipID        uuid.UUID
+	StoreShareAmount     int64
+	ConsignorShareAmount int64
+	OccurredAt           time.Time
+	DisputeID            *uuid.UUID
+}
+
+func (q *Queries) InsertValueAdjustment(ctx context.Context, arg InsertValueAdjustmentParams) error {
+	_, err := q.db.Exec(ctx, insertValueAdjustment,
+		arg.ID,
+		arg.PartnershipID,
+		arg.StoreShareAmount,
+		arg.ConsignorShareAmount,
+		arg.OccurredAt,
+		arg.DisputeID,
 	)
 	return err
 }
@@ -335,6 +382,61 @@ type LinkAllocationsParams struct {
 func (q *Queries) LinkAllocations(ctx context.Context, arg LinkAllocationsParams) error {
 	_, err := q.db.Exec(ctx, linkAllocations, arg.SettlementID, arg.Ids)
 	return err
+}
+
+const linkCharges = `-- name: LinkCharges :exec
+UPDATE settlement_charges SET settlement_id = $1 WHERE id = ANY($2::uuid[])
+`
+
+type LinkChargesParams struct {
+	SettlementID *uuid.UUID
+	Ids          []uuid.UUID
+}
+
+func (q *Queries) LinkCharges(ctx context.Context, arg LinkChargesParams) error {
+	_, err := q.db.Exec(ctx, linkCharges, arg.SettlementID, arg.Ids)
+	return err
+}
+
+const linkedAllocations = `-- name: LinkedAllocations :many
+SELECT id, gross_amount, store_share_amount, consignor_share_amount, occurred_at FROM sale_allocations
+WHERE settlement_id = $1 AND held_by_dispute_id IS NULL
+ORDER BY occurred_at, id
+FOR UPDATE
+`
+
+type LinkedAllocationsRow struct {
+	ID                   uuid.UUID
+	GrossAmount          int64
+	StoreShareAmount     int64
+	ConsignorShareAmount int64
+	OccurredAt           time.Time
+}
+
+func (q *Queries) LinkedAllocations(ctx context.Context, settlementID *uuid.UUID) ([]LinkedAllocationsRow, error) {
+	rows, err := q.db.Query(ctx, linkedAllocations, settlementID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LinkedAllocationsRow{}
+	for rows.Next() {
+		var i LinkedAllocationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.GrossAmount,
+			&i.StoreShareAmount,
+			&i.ConsignorShareAmount,
+			&i.OccurredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listPaymentMethods = `-- name: ListPaymentMethods :many
@@ -447,7 +549,7 @@ func (q *Queries) ListPeriodicPartnerships(ctx context.Context, timezone string)
 }
 
 const listSettlements = `-- name: ListSettlements :many
-SELECT st.id, st.number, st.status, st.amount_due, st.paid_total, st.due_date, st.issued_at, st.partnership_id,
+SELECT st.id, st.number, st.kind, st.status, st.amount_due, st.paid_total, st.due_date, st.issued_at, st.partnership_id,
     p.store_org_id, c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone
 FROM settlements st
 JOIN partnerships p ON p.id = st.partnership_id
@@ -467,6 +569,7 @@ type ListSettlementsParams struct {
 type ListSettlementsRow struct {
 	ID            uuid.UUID
 	Number        string
+	Kind          string
 	Status        string
 	AmountDue     int64
 	PaidTotal     int64
@@ -491,6 +594,7 @@ func (q *Queries) ListSettlements(ctx context.Context, arg ListSettlementsParams
 		if err := rows.Scan(
 			&i.ID,
 			&i.Number,
+			&i.Kind,
 			&i.Status,
 			&i.AmountDue,
 			&i.PaidTotal,
@@ -543,6 +647,47 @@ func (q *Queries) ListUnsettledAllocations(ctx context.Context, arg ListUnsettle
 	items := []ListUnsettledAllocationsRow{}
 	for rows.Next() {
 		var i ListUnsettledAllocationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.GrossAmount,
+			&i.StoreShareAmount,
+			&i.ConsignorShareAmount,
+			&i.OccurredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockFreeAllocations = `-- name: LockFreeAllocations :many
+SELECT id, gross_amount, store_share_amount, consignor_share_amount, occurred_at FROM sale_allocations
+WHERE id = ANY($1::uuid[]) AND settlement_id IS NULL AND held_by_dispute_id IS NULL
+ORDER BY occurred_at, id
+FOR UPDATE
+`
+
+type LockFreeAllocationsRow struct {
+	ID                   uuid.UUID
+	GrossAmount          int64
+	StoreShareAmount     int64
+	ConsignorShareAmount int64
+	OccurredAt           time.Time
+}
+
+func (q *Queries) LockFreeAllocations(ctx context.Context, ids []uuid.UUID) ([]LockFreeAllocationsRow, error) {
+	rows, err := q.db.Query(ctx, lockFreeAllocations, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockFreeAllocationsRow{}
+	for rows.Next() {
+		var i LockFreeAllocationsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.GrossAmount,
@@ -629,7 +774,7 @@ func (q *Queries) LockPayment(ctx context.Context, id uuid.UUID) (Payment, error
 }
 
 const lockSettlement = `-- name: LockSettlement :one
-SELECT id, number, partnership_id, consignor_org_id, kind, parent_id, schedule, period_start, period_end, status, gross_amount, store_share_amount, consignor_share_amount, credit_applied, charges_total, amount_due, paid_total, due_date, issued_at, paid_at, created_at, updated_at FROM settlements WHERE id = $1 FOR UPDATE
+SELECT id, number, partnership_id, consignor_org_id, kind, parent_id, schedule, period_start, period_end, status, gross_amount, store_share_amount, consignor_share_amount, credit_applied, charges_total, amount_due, paid_total, due_date, issued_at, paid_at, created_at, updated_at, disputed_since, extended_days FROM settlements WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockSettlement(ctx context.Context, id uuid.UUID) (Settlement, error) {
@@ -658,8 +803,105 @@ func (q *Queries) LockSettlement(ctx context.Context, id uuid.UUID) (Settlement,
 		&i.PaidAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DisputedSince,
+		&i.ExtendedDays,
 	)
 	return i, err
+}
+
+const lockUnsettledCharges = `-- name: LockUnsettledCharges :many
+SELECT id, amount, source_id, created_at FROM settlement_charges
+WHERE partnership_id = $1 AND settlement_id IS NULL
+ORDER BY created_at, id
+FOR UPDATE
+`
+
+type LockUnsettledChargesRow struct {
+	ID        uuid.UUID
+	Amount    int64
+	SourceID  uuid.UUID
+	CreatedAt time.Time
+}
+
+func (q *Queries) LockUnsettledCharges(ctx context.Context, partnershipID uuid.UUID) ([]LockUnsettledChargesRow, error) {
+	rows, err := q.db.Query(ctx, lockUnsettledCharges, partnershipID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockUnsettledChargesRow{}
+	for rows.Next() {
+		var i LockUnsettledChargesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Amount,
+			&i.SourceID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const movePendingPayments = `-- name: MovePendingPayments :exec
+UPDATE payments SET settlement_id = $1 WHERE settlement_id = $2 AND status = 'PENDING_CONFIRMATION'
+`
+
+type MovePendingPaymentsParams struct {
+	ToSettlementID   uuid.UUID
+	FromSettlementID uuid.UUID
+}
+
+func (q *Queries) MovePendingPayments(ctx context.Context, arg MovePendingPaymentsParams) error {
+	_, err := q.db.Exec(ctx, movePendingPayments, arg.ToSettlementID, arg.FromSettlementID)
+	return err
+}
+
+const relatedSettlements = `-- name: RelatedSettlements :many
+SELECT s1.id, s1.number, s1.kind, s1.status, s1.amount_due, s1.parent_id FROM settlements s1
+WHERE s1.parent_id = $1::uuid OR s1.id = (SELECT s2.parent_id FROM settlements s2 WHERE s2.id = $1::uuid)
+ORDER BY s1.issued_at
+`
+
+type RelatedSettlementsRow struct {
+	ID        uuid.UUID
+	Number    string
+	Kind      string
+	Status    string
+	AmountDue int64
+	ParentID  *uuid.UUID
+}
+
+func (q *Queries) RelatedSettlements(ctx context.Context, id uuid.UUID) ([]RelatedSettlementsRow, error) {
+	rows, err := q.db.Query(ctx, relatedSettlements, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RelatedSettlementsRow{}
+	for rows.Next() {
+		var i RelatedSettlementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Kind,
+			&i.Status,
+			&i.AmountDue,
+			&i.ParentID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const reviewPayment = `-- name: ReviewPayment :exec
@@ -691,8 +933,80 @@ func (q *Queries) ReviewPayment(ctx context.Context, arg ReviewPaymentParams) er
 	return err
 }
 
+const settlementAdjustments = `-- name: SettlementAdjustments :many
+SELECT sa.consignor_share_amount, d.number FROM sale_allocations sa
+JOIN disputes d ON d.id = sa.dispute_id
+WHERE sa.settlement_id = $1 AND sa.kind = 'VALUE_ADJUSTMENT'
+ORDER BY sa.occurred_at
+`
+
+type SettlementAdjustmentsRow struct {
+	ConsignorShareAmount int64
+	Number               string
+}
+
+func (q *Queries) SettlementAdjustments(ctx context.Context, settlementID *uuid.UUID) ([]SettlementAdjustmentsRow, error) {
+	rows, err := q.db.Query(ctx, settlementAdjustments, settlementID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SettlementAdjustmentsRow{}
+	for rows.Next() {
+		var i SettlementAdjustmentsRow
+		if err := rows.Scan(&i.ConsignorShareAmount, &i.Number); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const settlementChargeLines = `-- name: SettlementChargeLines :many
+SELECT id, kind, source_id, amount, created_at FROM settlement_charges
+WHERE settlement_id = $1
+ORDER BY created_at
+`
+
+type SettlementChargeLinesRow struct {
+	ID        uuid.UUID
+	Kind      string
+	SourceID  uuid.UUID
+	Amount    int64
+	CreatedAt time.Time
+}
+
+func (q *Queries) SettlementChargeLines(ctx context.Context, settlementID *uuid.UUID) ([]SettlementChargeLinesRow, error) {
+	rows, err := q.db.Query(ctx, settlementChargeLines, settlementID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SettlementChargeLinesRow{}
+	for rows.Next() {
+		var i SettlementChargeLinesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.SourceID,
+			&i.Amount,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const settlementCounts = `-- name: SettlementCounts :many
-SELECT DISTINCT c.id, c.number, c.occurred_at FROM sale_allocations sa
+SELECT DISTINCT c.id, c.number, c.occurred_at, c.status, c.received_at, c.recorder_side FROM sale_allocations sa
 JOIN count_lines cl ON cl.id = sa.count_line_id
 JOIN counts c ON c.id = cl.count_id
 WHERE sa.settlement_id = $1
@@ -700,9 +1014,12 @@ ORDER BY c.occurred_at
 `
 
 type SettlementCountsRow struct {
-	ID         uuid.UUID
-	Number     string
-	OccurredAt time.Time
+	ID           uuid.UUID
+	Number       string
+	OccurredAt   time.Time
+	Status       string
+	ReceivedAt   time.Time
+	RecorderSide string
 }
 
 func (q *Queries) SettlementCounts(ctx context.Context, settlementID *uuid.UUID) ([]SettlementCountsRow, error) {
@@ -714,7 +1031,14 @@ func (q *Queries) SettlementCounts(ctx context.Context, settlementID *uuid.UUID)
 	items := []SettlementCountsRow{}
 	for rows.Next() {
 		var i SettlementCountsRow
-		if err := rows.Scan(&i.ID, &i.Number, &i.OccurredAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.OccurredAt,
+			&i.Status,
+			&i.ReceivedAt,
+			&i.RecorderSide,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -723,6 +1047,26 @@ func (q *Queries) SettlementCounts(ctx context.Context, settlementID *uuid.UUID)
 		return nil, err
 	}
 	return items, nil
+}
+
+const settlementCoveringPeriod = `-- name: SettlementCoveringPeriod :one
+SELECT id FROM settlements
+WHERE partnership_id = $1 AND kind IN ('REGULAR', 'REPLACEMENT') AND status <> 'VOID'
+    AND period_start <= $2 AND period_end > $2
+ORDER BY issued_at DESC
+LIMIT 1
+`
+
+type SettlementCoveringPeriodParams struct {
+	PartnershipID uuid.UUID
+	At            time.Time
+}
+
+func (q *Queries) SettlementCoveringPeriod(ctx context.Context, arg SettlementCoveringPeriodParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, settlementCoveringPeriod, arg.PartnershipID, arg.At)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const settlementLines = `-- name: SettlementLines :many
@@ -781,6 +1125,15 @@ func (q *Queries) SettlementLines(ctx context.Context, settlementID *uuid.UUID) 
 	return items, nil
 }
 
+const unlinkHeldAllocations = `-- name: UnlinkHeldAllocations :exec
+UPDATE sale_allocations SET settlement_id = NULL WHERE settlement_id = $1 AND held_by_dispute_id IS NOT NULL
+`
+
+func (q *Queries) UnlinkHeldAllocations(ctx context.Context, settlementID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, unlinkHeldAllocations, settlementID)
+	return err
+}
+
 const updateSettlementPaid = `-- name: UpdateSettlementPaid :exec
 UPDATE settlements SET paid_total = $1, status = $2, paid_at = $3, updated_at = $4 WHERE id = $5
 `
@@ -798,6 +1151,33 @@ func (q *Queries) UpdateSettlementPaid(ctx context.Context, arg UpdateSettlement
 		arg.PaidTotal,
 		arg.Status,
 		arg.PaidAt,
+		arg.UpdatedAt,
+		arg.ID,
+	)
+	return err
+}
+
+const updateSettlementState = `-- name: UpdateSettlementState :exec
+UPDATE settlements SET status = $1, disputed_since = $2, due_date = $3,
+    extended_days = $4, updated_at = $5
+WHERE id = $6
+`
+
+type UpdateSettlementStateParams struct {
+	Status        string
+	DisputedSince *time.Time
+	DueDate       time.Time
+	ExtendedDays  int32
+	UpdatedAt     time.Time
+	ID            uuid.UUID
+}
+
+func (q *Queries) UpdateSettlementState(ctx context.Context, arg UpdateSettlementStateParams) error {
+	_, err := q.db.Exec(ctx, updateSettlementState,
+		arg.Status,
+		arg.DisputedSince,
+		arg.DueDate,
+		arg.ExtendedDays,
 		arg.UpdatedAt,
 		arg.ID,
 	)

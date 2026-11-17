@@ -104,10 +104,13 @@ WHERE cl.count_id = @count_id
 ORDER BY pr.name;
 
 -- name: CountSettlement :one
-SELECT st.id, st.number FROM settlements st
+SELECT st.id, st.number,
+    EXISTS (SELECT 1 FROM payments pay WHERE pay.settlement_id = st.id AND pay.status = 'CONFIRMED') AS has_confirmed_payment
+FROM settlements st
 WHERE st.id IN (
     SELECT sa.settlement_id FROM sale_allocations sa JOIN count_lines cl ON cl.id = sa.count_line_id WHERE cl.count_id = @count_id
-)
+) AND st.status NOT IN ('REPLACED', 'VOID')
+ORDER BY st.issued_at
 LIMIT 1;
 
 -- name: UpdateCountStatus :exec
@@ -116,9 +119,44 @@ UPDATE counts SET status = @status, confirmed_by = COALESCE(sqlc.narg(confirmed_
     confirm_method = COALESCE(sqlc.narg(confirm_method)::text, confirm_method), updated_at = @updated_at
 WHERE id = @id;
 
--- name: HoldCountAllocations :exec
+-- name: HoldCountAllocations :many
 UPDATE sale_allocations SET held_by_dispute_id = @dispute_id
-WHERE settlement_id IS NULL AND count_line_id IN (SELECT id FROM count_lines WHERE count_id = @count_id);
+WHERE count_line_id IN (SELECT id FROM count_lines WHERE count_id = @count_id)
+RETURNING settlement_id;
+
+-- name: ReleaseHeldAllocations :many
+UPDATE sale_allocations SET held_by_dispute_id = NULL WHERE held_by_dispute_id = @dispute_id RETURNING id;
+
+-- name: ListLineReturns :many
+SELECT ra.drop_item_id, ra.qty, di.product_id, di.pricing_model, di.retail_price, di.deposit_price, di.commission_bps
+FROM return_allocations ra
+JOIN drop_items di ON di.id = ra.drop_item_id
+WHERE ra.count_line_id = @count_line_id AND ra.qty > 0
+ORDER BY ra.id;
+
+-- name: ListLineSales :many
+SELECT sa.drop_item_id, sa.qty, di.product_id, di.pricing_model, di.retail_price, di.deposit_price, di.commission_bps
+FROM sale_allocations sa
+JOIN drop_items di ON di.id = sa.drop_item_id
+WHERE sa.count_line_id = @count_line_id AND sa.kind = 'SALE' AND NOT sa.store_fault
+ORDER BY sa.id DESC;
+
+-- name: InsertCorrectionAllocation :exec
+INSERT INTO sale_allocations (
+    id, partnership_id, count_line_id, drop_item_id, kind, qty, gross_amount, store_share_amount, consignor_share_amount,
+    occurred_at, store_fault, dispute_id
+) VALUES (
+    @id, @partnership_id, @count_line_id, @drop_item_id, 'CORRECTION', @qty, @gross_amount, @store_share_amount,
+    @consignor_share_amount, @occurred_at, @store_fault, @dispute_id
+);
+
+-- name: InsertReturnCorrection :exec
+INSERT INTO return_allocations (id, count_line_id, drop_item_id, qty, reason, dispute_id)
+VALUES (@id, @count_line_id, @drop_item_id, @qty, @reason, @dispute_id);
+
+-- name: InsertCorrectionMovement :exec
+INSERT INTO stock_movements (id, partnership_id, product_id, drop_item_id, type, qty, occurred_at, source_type, source_id, source_number, created_at)
+VALUES (@id, @partnership_id, @product_id, @drop_item_id, @type, @qty, @occurred_at, 'CORRECTION', @source_id, @source_number, @created_at);
 
 -- name: ListCounts :many
 SELECT c.id, c.number, c.status, c.recorder_side, c.occurred_at, c.partnership_id, co.name AS consignor_name, s.name AS store_name,
@@ -133,7 +171,14 @@ WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
 ORDER BY c.occurred_at DESC
 LIMIT 100;
 
--- name: InsertDispute :one
-INSERT INTO disputes (id, number, subject_type, subject_id, partnership_id, claimant_side, respondent_side, reason, note, proposal, opened_by, created_at)
-VALUES (@id, @number, 'COUNT', @subject_id, @partnership_id, @claimant_side, @respondent_side, @reason, @note, @proposal, @opened_by, @created_at)
-RETURNING id;
+-- name: StoreFaultClosures :many
+SELECT DISTINCT di.product_id, sc.number FROM drop_items di
+JOIN drops d ON d.id = di.drop_id
+JOIN products pr ON pr.id = di.product_id
+JOIN organizations s ON s.id = d.store_org_id
+JOIN store_closures sc ON sc.organization_id = d.store_org_id AND sc.cancelled_at IS NULL AND sc.pickup_until IS NULL
+JOIN closure_partnership_status cps ON cps.closure_id = sc.id AND cps.partnership_id = d.partnership_id
+WHERE d.partnership_id = @partnership_id AND pr.is_perishable AND di.expiry_date IS NOT NULL
+    AND sc.kind <> 'FORCE_MAJEURE' AND cps.timeliness IN ('LATE', 'AFTER_START', 'NONE')
+    AND NOT EXISTS (SELECT 1 FROM store_closures newer WHERE newer.supersedes_id = sc.id)
+    AND di.expiry_date BETWEEN (sc.starts_at AT TIME ZONE s.timezone)::date AND (sc.ends_at AT TIME ZONE s.timezone)::date;

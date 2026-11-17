@@ -54,6 +54,15 @@ export interface TermItem {
   commissionBps?: number;
 }
 
+export interface CountOptions {
+  partnershipID: string;
+  productID: string;
+  side: 'STORE' | 'CONSIGNOR';
+  expected: number;
+  remaining: number;
+  returned?: number;
+}
+
 export interface SentEmail {
   template: string;
   payload: Record<string, string>;
@@ -146,6 +155,44 @@ export class Factory {
     await this.create('/__test/factory/store-hours', { org_id: orgID });
   }
 
+  async openAllDayExcept(orgID: string, closedWeekdays: number[]): Promise<void> {
+    await this.create('/__test/factory/store-hours', {
+      org_id: orgID,
+      closed_weekdays: closedWeekdays,
+    });
+  }
+
+  async stock(partnershipID: string, productID: string, qty: number): Promise<string> {
+    const created = await this.create<{ id: string }>('/__test/factory/stock', {
+      partnership_id: partnershipID,
+      product_id: productID,
+      qty,
+    });
+    return created.id;
+  }
+
+  async count(options: CountOptions): Promise<string> {
+    const created = await this.create<{ id: string }>('/__test/factory/count', {
+      partnership_id: options.partnershipID,
+      product_id: options.productID,
+      side: options.side,
+      expected: options.expected,
+      remaining: options.remaining,
+      returned: options.returned ?? 0,
+    });
+    return created.id;
+  }
+
+  pushSinkURL(sinkID: string): string {
+    return `${API_URL}/__test/push-sink/${sinkID}`;
+  }
+
+  async pushesReceived(sinkID: string): Promise<number> {
+    const response = await this.api.get(`/__test/push-sink/${sinkID}`);
+    expect(response.ok()).toBe(true);
+    return ((await response.json()) as { count: number }).count;
+  }
+
   private async create<T>(path: string, data: Record<string, unknown>): Promise<T> {
     const response = await this.api.post(path, { data });
     expect(response.ok()).toBe(true);
@@ -158,6 +205,18 @@ export class ServerClock {
 
   async advance(duration: string): Promise<void> {
     const response = await this.api.post('/__test/clock', { data: { advance: duration } });
+    expect(response.ok()).toBe(true);
+  }
+
+  async now(): Promise<Date> {
+    const response = await this.api.get('/__test/clock');
+    expect(response.ok()).toBe(true);
+    const body = (await response.json()) as { now: string };
+    return new Date(body.now);
+  }
+
+  async set(at: Date): Promise<void> {
+    const response = await this.api.post('/__test/clock', { data: { set: at.toISOString() } });
     expect(response.ok()).toBe(true);
   }
 }

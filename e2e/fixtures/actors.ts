@@ -30,6 +30,7 @@ interface Fixtures {
   asBuyer: (user?: TestUser) => Promise<Actor>;
   asStore: (options?: BusinessOptions) => Promise<BusinessActor>;
   asConsignor: (options?: BusinessOptions) => Promise<BusinessActor>;
+  asJastiper: (options?: BusinessOptions) => Promise<BusinessActor>;
 }
 
 function businessActor(type: OrganizationType) {
@@ -83,6 +84,7 @@ export const test = base.extend<Fixtures>({
   },
   asStore: businessActor('STORE'),
   asConsignor: businessActor('CONSIGNOR'),
+  asJastiper: businessActor('JASTIPER'),
 });
 
 export async function signInThroughApi(context: BrowserContext, user: TestUser): Promise<void> {

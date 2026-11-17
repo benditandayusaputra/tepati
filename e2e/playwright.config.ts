@@ -39,6 +39,13 @@ export default defineConfig({
       use: { ...devices['Pixel 7'] },
     },
     { name: 'webkit-mobile', grep: onlyTagged('webkit-mobile'), use: { ...devices['iPhone 14'] } },
+    {
+      name: 'chromium-jam',
+      grep: onlyTagged('jam'),
+      dependencies: ['chromium', 'chromium-mobile', 'webkit-mobile'],
+      workers: 1,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
     { name: 'firefox', grep: /@smoke/, use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: isLive

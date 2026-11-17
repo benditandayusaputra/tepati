@@ -86,3 +86,11 @@ func (r Repository) Card(ctx context.Context, request usecase.CardRequest) ([]us
 	}
 	return movements, nil
 }
+
+func (r Repository) IsParty(ctx context.Context, partnershipID, orgID uuid.UUID) (bool, error) {
+	isParty, err := r.queries.IsPartnershipParty(ctx, stockdb.IsPartnershipPartyParams{PartnershipID: partnershipID, OrgID: orgID})
+	if err != nil {
+		return false, fmt.Errorf("check partnership party: %w", err)
+	}
+	return isParty, nil
+}

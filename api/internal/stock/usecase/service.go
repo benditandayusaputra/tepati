@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	"github.com/benditandayusaputra/tepati/api/internal/stock/domain"
 )
 
@@ -15,6 +16,7 @@ type Clock interface {
 
 type Repository interface {
 	OwnedOrganization(ctx context.Context, userID uuid.UUID) (Organization, error)
+	IsParty(ctx context.Context, partnershipID, orgID uuid.UUID) (bool, error)
 	Batches(ctx context.Context, partnershipID, orgID uuid.UUID) ([]Batch, error)
 	Combined(ctx context.Context, orgID uuid.UUID) ([]Holding, error)
 	Card(ctx context.Context, request CardRequest) ([]Movement, error)
@@ -76,7 +78,7 @@ type Service struct {
 }
 
 func (s *Service) PartnershipStock(ctx context.Context, actor Actor, partnershipID uuid.UUID) ([]Batch, error) {
-	own, err := s.Repository.OwnedOrganization(ctx, actor.UserID)
+	own, err := s.partyOf(ctx, actor, partnershipID)
 	if err != nil {
 		return nil, err
 	}
@@ -107,9 +109,24 @@ func (s *Service) Combined(ctx context.Context, actor Actor) ([]Holding, error) 
 }
 
 func (s *Service) Card(ctx context.Context, actor Actor, partnershipID, productID uuid.UUID) ([]Movement, error) {
-	own, err := s.Repository.OwnedOrganization(ctx, actor.UserID)
+	own, err := s.partyOf(ctx, actor, partnershipID)
 	if err != nil {
 		return nil, err
 	}
 	return s.Repository.Card(ctx, CardRequest{OrgID: own.ID, PartnershipID: partnershipID, ProductID: productID})
+}
+
+func (s *Service) partyOf(ctx context.Context, actor Actor, partnershipID uuid.UUID) (Organization, error) {
+	own, err := s.Repository.OwnedOrganization(ctx, actor.UserID)
+	if err != nil {
+		return Organization{}, err
+	}
+	isParty, err := s.Repository.IsParty(ctx, partnershipID, own.ID)
+	if err != nil {
+		return Organization{}, err
+	}
+	if !isParty {
+		return Organization{}, kernel.ErrNotFound
+	}
+	return own, nil
 }

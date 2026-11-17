@@ -11,7 +11,7 @@ TEST_DATABASE_URL ?= postgres://tepati:tepati@127.0.0.1:54329/tepati_test?sslmod
 
 .PHONY: setup tools hooks dev db-up migrate sqlc sqlc-check check fmt lint lint-go lint-web \
 	nocomments secrets test test-go test-web test-scripts integration e2e prod-binary-check \
-	coverage-domain coverage-usecase
+	coverage-domain coverage-usecase demo-reset
 
 setup: tools hooks
 	pnpm install
@@ -32,6 +32,9 @@ db-up:
 
 migrate: db-up
 	set -a && . api/.env && set +a && go -C api run ./cmd/migrate
+
+demo-reset: db-up
+	set -a && . api/.env && set +a && DEMO_RESET_ALLOWED=true go -C api run ./cmd/api demo
 
 dev: migrate
 	set -a && . api/.env && set +a && go -C api run ./cmd/api & pnpm --dir app exec vite dev

@@ -34,6 +34,7 @@ type Config struct {
 	PaymentDataKey  string
 	InPersonMaster  []byte
 	FilesDir        string
+	CanResetDemo    bool
 	WebAuthn        WebAuthn
 	SMTP            SMTP
 }
@@ -71,6 +72,7 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		SealPrivateKey:  reader.required("SEAL_PRIVATE_KEY"),
 		PaymentDataKey:  reader.required("PAYMENT_DATA_KEY"),
 		FilesDir:        reader.withDefault("FILES_DIR", "data/files"),
+		CanResetDemo:    reader.boolean("DEMO_RESET_ALLOWED", false),
 		WebAuthn:        loadWebAuthn(&reader),
 		SMTP:            loadSMTP(&reader),
 	}

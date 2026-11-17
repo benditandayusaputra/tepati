@@ -16,6 +16,7 @@ import (
 	filehttp "github.com/benditandayusaputra/tepati/api/internal/files/adapter/http"
 	filestore "github.com/benditandayusaputra/tepati/api/internal/files/adapter/store"
 	fileusecase "github.com/benditandayusaputra/tepati/api/internal/files/usecase"
+	jastipusecase "github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
 	ledgerusecase "github.com/benditandayusaputra/tepati/api/internal/ledger/usecase"
 	orghttp "github.com/benditandayusaputra/tepati/api/internal/org/adapter/http"
 	orgstore "github.com/benditandayusaputra/tepati/api/internal/org/adapter/store"
@@ -85,6 +86,8 @@ type modules struct {
 	counts      *countusecase.Service
 	deliveries  *deliveryusecase.Service
 	ledger      *ledgerusecase.Service
+	jastip      *jastipusecase.Service
+	files       fileusecase.Service
 }
 
 func registerModules(app *fiber.App, k kit) (modules, error) {
@@ -121,7 +124,7 @@ func registerModules(app *fiber.App, k kit) (modules, error) {
 	}
 	return modules{
 		documents: documents, deadlines: engine, hub: hub, settlements: consigned.settlements, drops: consigned.drops, counts: consigned.counts,
-		deliveries: consigned.deliveries, ledger: consigned.ledger,
+		deliveries: consigned.deliveries, ledger: consigned.ledger, jastip: consigned.jastip, files: fileService,
 	}, nil
 }
 

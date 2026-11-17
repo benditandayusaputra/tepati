@@ -51,6 +51,9 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
+	if isDemoCommand(os.Args) {
+		return runDemo(ctx, cfg, pool, logger)
+	}
 	server, err := assemble(cfg, pool, logger)
 	if err != nil {
 		return err

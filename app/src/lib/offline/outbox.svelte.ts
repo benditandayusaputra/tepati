@@ -1,8 +1,10 @@
 import { getContext, setContext } from 'svelte';
-import { requestApi } from '#lib/features/akun/client.ts';
+import { requestApi, type ApiError } from '#lib/features/akun/client.ts';
 import { nowISO } from '#lib/domain/dates.ts';
+import { uploadImage } from '#lib/features/berkas/upload.ts';
+import { announceActionDone } from '#lib/features/pwa/pwa.svelte.ts';
 import { allRecords, deleteRecord, OUTBOX_STORE, putRecord } from './idb';
-import { pendingByPartnership, type OutboxEntry } from './order';
+import { pendingByPartnership, withUploadedPhotos, type OutboxEntry } from './order';
 
 const NETWORK_CODE = 'SERVICE_UNAVAILABLE';
 const CONTEXT = Symbol('antrean');
@@ -11,7 +13,7 @@ export type { OutboxEntry, OutboxStatus } from './order';
 
 export type NewEntry = Pick<
   OutboxEntry,
-  'id' | 'partnershipID' | 'label' | 'path' | 'body' | 'linkPrefix' | 'recordedAt'
+  'id' | 'partnershipID' | 'label' | 'path' | 'body' | 'linkPrefix' | 'recordedAt' | 'photos'
 >;
 
 export class Outbox {
@@ -58,18 +60,45 @@ export class Outbox {
   }
 
   async #send(entry: OutboxEntry): Promise<boolean> {
-    const result = await requestApi<{ id: string }>('POST', entry.path, entry.body);
+    const uploaded = await this.#uploadPhotos(entry);
+    if (uploaded === null) return false;
+    if ('code' in uploaded) return this.#fail(entry, uploaded);
+    const result = await requestApi<{ id: string }>('POST', uploaded.path, uploaded.body);
     if (!result.ok && result.error.code === NETWORK_CODE) return false;
-    const sent: OutboxEntry = result.ok
-      ? {
-          ...entry,
-          status: 'SENT',
-          sentAt: nowISO(),
-          link: entry.linkPrefix + result.value.id,
-          error: '',
-        }
-      : { ...entry, status: 'FAILED', error: result.error.message };
-    await putRecord(OUTBOX_STORE, $state.snapshot(sent));
+    if (!result.ok) return this.#fail(uploaded, result.error);
+    await putRecord(OUTBOX_STORE, {
+      ...$state.snapshot(uploaded),
+      status: 'SENT',
+      sentAt: nowISO(),
+      link: uploaded.linkPrefix + result.value.id,
+      error: '',
+    });
+    announceActionDone();
+    return true;
+  }
+
+  async #uploadPhotos(entry: OutboxEntry): Promise<OutboxEntry | ApiError | null> {
+    const photos = entry.photos ?? [];
+    if (photos.length === 0) return entry;
+    const fileIDs: string[] = [];
+    for (const photo of photos) {
+      const result = await uploadImage(photo, 'EVIDENCE', 'CAMERA');
+      if (!result.ok) return result.error.code === NETWORK_CODE ? null : result.error;
+      fileIDs.push(result.value.id);
+    }
+    const uploaded = { ...entry, photos: [], body: withUploadedPhotos(entry.body, fileIDs) };
+    await putRecord(OUTBOX_STORE, $state.snapshot(uploaded));
+    return uploaded;
+  }
+
+  async #fail(entry: OutboxEntry, error: ApiError): Promise<boolean> {
+    const failed: OutboxEntry = {
+      ...entry,
+      status: 'FAILED',
+      error: error.message,
+      errorCode: error.code,
+    };
+    await putRecord(OUTBOX_STORE, $state.snapshot(failed));
     return true;
   }
 

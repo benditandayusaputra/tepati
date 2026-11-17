@@ -4,12 +4,21 @@
   interface Props {
     label: string;
     photos: string[];
+    pending?: Blob[];
     stamp: () => string;
     max?: number;
     error?: string;
   }
 
-  let { label, photos = $bindable(), stamp, max = 3, error }: Props = $props();
+  let {
+    label,
+    photos = $bindable(),
+    pending = $bindable([]),
+    stamp,
+    max = 3,
+    error,
+  }: Props = $props();
+  let count = $derived(photos.length + pending.length);
 </script>
 
 <div class="flex flex-col gap-2">
@@ -32,13 +41,33 @@
       {/each}
     </ul>
   {/if}
-  {#if photos.length < max}
+  {#if pending.length > 0}
+    <ul class="flex flex-col gap-2">
+      {#each pending as photo, index (photo)}
+        <li
+          class="flex items-center justify-between gap-3 rounded-kontrol bg-salinan-jastip p-3 text-kecil"
+        >
+          <span
+            >Foto {photos.length + index + 1} tersimpan di HP, diunggah saat sinyal kembali.</span
+          >
+          <button
+            type="button"
+            class="min-h-11 min-w-11 rounded-kontrol bg-lembar font-bold"
+            aria-label="Hapus foto tersimpan {index + 1}"
+            onclick={() => (pending = pending.filter((item) => item !== photo))}>x</button
+          >
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  {#if count < max}
     <AmbilFoto
       {label}
       purpose="EVIDENCE"
       source="CAMERA"
       {stamp}
       onUploaded={(id) => (photos = [...photos, id])}
+      onOffline={(image) => (pending = [...pending, image])}
     />
   {/if}
   {#if error}

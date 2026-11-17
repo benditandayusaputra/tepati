@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
   import { photoStampText } from '#lib/domain/photo-stamp.ts';
-  import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import FotoBukti from '#lib/features/titip/FotoBukti.svelte';
   import { CONDITION_LABELS, optionsOf } from '#lib/features/titip/labels.ts';
+  import { ReceiptDraft } from '#lib/features/titip/receipt.svelte.ts';
+  import { useOutbox } from '#lib/offline/outbox.svelte.ts';
   import Penghitung from '#lib/ui/Penghitung.svelte';
   import Pilihan from '#lib/ui/Pilihan.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
@@ -11,19 +11,9 @@
 
   let { data }: PageProps = $props();
   let drop = $derived(data.drop);
-  const action = new ActionState();
-  let lines = $state(
-    (() =>
-      data.drop.items.map((item) => ({
-        productID: item.product_id,
-        name: item.product_name,
-        declared: item.qty_declared,
-        received: item.qty_declared,
-        condition: 'GOOD',
-      })))(),
-  );
-  let photos = $state<string[]>([]);
-  let shortfall = $derived(lines.reduce((total, line) => total + line.declared - line.received, 0));
+  const outbox = useOutbox();
+  const draft = new ReceiptDraft(() => data.drop);
+  let isSaving = $state(false);
 
   function stamp(): string {
     return photoStampText({
@@ -34,22 +24,11 @@
     });
   }
 
-  function submit(event: SubmitEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
-    void action.run({
-      method: 'POST',
-      path: `/drops/${drop.id}/receipt`,
-      body: {
-        lines: lines.map((line) => ({
-          product_id: line.productID,
-          qty_received: line.received,
-          condition: line.condition,
-        })),
-        photo_file_ids: photos,
-        in_person: false,
-      },
-      onDone: () => goto(`/app/titipan/${drop.id}`),
-    });
+    isSaving = true;
+    await draft.save(outbox, drop);
+    isSaving = false;
   }
 </script>
 
@@ -73,7 +52,7 @@
     onsubmit={submit}
   >
     <ul class="flex flex-col gap-3">
-      {#each lines as line (line.productID)}
+      {#each draft.lines as line (line.productID)}
         <li class="flex flex-col gap-3 rounded-kontrol bg-lembar p-4 shadow-lembar">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="font-bold">{line.name}, dikirim {line.declared}</span>
@@ -93,22 +72,28 @@
       {/each}
     </ul>
     <div class="flex flex-col gap-4">
-      {#if shortfall > 0}
+      {#if draft.shortfall > 0}
         <p role="status" class="rounded-kontrol bg-salinan-jastip p-3 text-kecil">
-          Diterima kurang {shortfall}. Sanggahan atas selisih akan dibuka dengan penitip sebagai
-          pihak yang menanggapi.
+          Diterima kurang {draft.shortfall}. Sanggahan atas selisih akan dibuka dengan penitip
+          sebagai pihak yang menanggapi.
         </p>
       {/if}
       <FotoBukti
         label="Ambil foto terima"
-        bind:photos
+        bind:photos={draft.photos}
+        bind:pending={draft.pendingPhotos}
         {stamp}
-        error={action.fields.photo_file_ids}
       />
-      {#if action.error}<p role="alert" class="font-semibold text-cap-merah">{action.error}</p>{/if}
-      <Tombol type="submit" isBusy={action.isBusy} disabled={photos.length === 0}
-        >Simpan bukti terima</Tombol
-      >
+      {#if draft.error}<p role="alert" class="font-semibold text-cap-merah">{draft.error}</p>{/if}
+      {#if draft.isQueued}
+        <p role="status" class="rounded-kontrol bg-salinan-jastip p-3 text-kecil">
+          Bukti terima tersimpan di antrean dan terkirim sendiri saat sinyal kembali.
+        </p>
+      {:else}
+        <Tombol type="submit" isBusy={isSaving} disabled={!draft.hasPhoto}
+          >Simpan bukti terima</Tombol
+        >
+      {/if}
     </div>
   </form>
 {/if}

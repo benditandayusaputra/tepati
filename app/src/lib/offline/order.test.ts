@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pendingByPartnership, type OutboxEntry } from './order';
+import { pendingByPartnership, withUploadedPhotos, type OutboxEntry } from './order';
 
 function entry(id: string, partnershipID: string, status: OutboxEntry['status']): OutboxEntry {
   return {
@@ -38,5 +38,16 @@ describe('BR-PWA-04 antrean berurutan per kemitraan', () => {
   it('mengirim dari yang paling lama dicatat', () => {
     const entries = [entry('baru', 'mitra-1', 'WAITING'), entry('lama', 'mitra-1', 'WAITING')];
     expect(pendingByPartnership(entries).map((item) => item.id)).toEqual(['lama', 'baru']);
+  });
+});
+
+describe('FR-PWA-06 foto luring', () => {
+  it('menambahkan berkas yang baru diunggah ke foto yang sudah ada', () => {
+    const body = withUploadedPhotos({ photo_file_ids: ['lama'], lines: [] }, ['baru']);
+    expect(body).toEqual({ photo_file_ids: ['lama', 'baru'], lines: [] });
+  });
+
+  it('membuat daftar foto bila isian belum punya', () => {
+    expect(withUploadedPhotos({}, ['satu'])).toEqual({ photo_file_ids: ['satu'] });
   });
 });

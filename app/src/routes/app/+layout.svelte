@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import { NAVIGATION } from '#lib/features/navigasi/roles.ts';
+  import AjakanPasang from '#lib/features/pwa/AjakanPasang.svelte';
   import Lonceng from '#lib/features/tugas/Lonceng.svelte';
   import { provideOutbox } from '#lib/offline/outbox.svelte.ts';
   import Merek from '#lib/ui/Merek.svelte';
@@ -43,6 +44,7 @@
   <main
     class="mx-auto max-w-[1120px] px-4 py-5 laptop:px-[clamp(16px,3vw,40px)] laptop:py-[clamp(16px,3vw,28px)]"
   >
+    <AjakanPasang />
     {@render children()}
   </main>
 </div>

@@ -2,11 +2,13 @@
   import { formatRupiah } from '#lib/domain/rupiah.ts';
   import BarisHitung from '#lib/features/titip/BarisHitung.svelte';
   import { CountDraft, linesFromSheet } from '#lib/features/titip/count.svelte.ts';
+  import { useOutbox } from '#lib/offline/outbox.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
   const draft = new CountDraft(() => linesFromSheet(data.sheet.lines));
+  const outbox = useOutbox();
 
   $effect(() => {
     draft.reseed(linesFromSheet(data.sheet.lines));
@@ -14,7 +16,10 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    void draft.submit(data.sheet.partnership_id);
+    void draft.submit(outbox, {
+      partnershipID: data.sheet.partnership_id,
+      label: `Hitung Sisa ${data.sheet.partner_name}`,
+    });
   }
 </script>
 
@@ -68,7 +73,13 @@
       {#if draft.action.error}<p role="alert" class="font-semibold text-cap-merah">
           {draft.action.error}
         </p>{/if}
-      <Tombol type="submit" isBusy={draft.action.isBusy}>Simpan Hitung Sisa</Tombol>
+      {#if draft.isQueued}
+        <p role="status" class="rounded-kontrol bg-salinan-jastip p-3 text-kecil">
+          Hitung Sisa tersimpan di antrean dan terkirim sendiri saat sinyal kembali.
+        </p>
+      {:else}
+        <Tombol type="submit" isBusy={draft.action.isBusy}>Simpan Hitung Sisa</Tombol>
+      {/if}
     </div>
   </form>
 {/if}

@@ -1,5 +1,6 @@
 import { invalidateAll } from '$app/navigation';
 import { requestApi } from '#lib/features/akun/client.ts';
+import { announceActionDone } from '#lib/features/pwa/pwa.svelte.ts';
 
 const STEP_UP_REQUIRED = 'STEP_UP_REQUIRED';
 
@@ -29,6 +30,7 @@ export class ActionState {
     this.isBusy = false;
     if (result.ok) {
       this.message = request.success ?? '';
+      announceActionDone();
       if (request.onDone) await request.onDone(result.value);
       await invalidateAll();
       return true;

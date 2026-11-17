@@ -8,9 +8,11 @@
     source?: FileSource;
     stamp?: () => string;
     onUploaded: (fileID: string) => void;
+    onOffline?: (image: Blob) => void;
   }
 
-  let { label, purpose, source = 'GALLERY', stamp, onUploaded }: Props = $props();
+  const NETWORK_CODE = 'SERVICE_UNAVAILABLE';
+  let { label, purpose, source = 'GALLERY', stamp, onUploaded, onOffline }: Props = $props();
   let error = $state('');
   let isBusy = $state(false);
   const id = $props.id();
@@ -21,9 +23,14 @@
     if (!file) return;
     isBusy = true;
     error = '';
-    const result = await uploadImage(await prepareImage(file, stamp?.()), purpose, source);
+    const image = await prepareImage(file, stamp?.());
+    const result = await uploadImage(image, purpose, source);
     isBusy = false;
     input.value = '';
+    if (!result.ok && result.error.code === NETWORK_CODE && onOffline) {
+      onOffline(image);
+      return;
+    }
     if (!result.ok) {
       error = result.error.message;
       return;

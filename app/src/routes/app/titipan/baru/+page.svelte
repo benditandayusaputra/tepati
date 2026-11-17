@@ -70,6 +70,7 @@
     <FotoBukti
       label="Ambil foto barang"
       bind:photos={draft.photos}
+      bind:pending={draft.pendingPhotos}
       {stamp}
       error={draft.action.fields.photo_file_ids}
     />

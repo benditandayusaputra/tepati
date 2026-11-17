@@ -1,7 +1,5 @@
 import { requestApi } from '#lib/features/akun/client.ts';
 
-const WORKER_URL = '/sw.js';
-
 export type PushState = 'UNSUPPORTED' | 'DENIED' | 'READY' | 'FAILED';
 
 function keyBytes(base64: string): Uint8Array<ArrayBuffer> {
@@ -19,8 +17,7 @@ export async function enablePush(): Promise<PushState> {
   if (!isPushSupported()) return 'UNSUPPORTED';
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return 'DENIED';
-  const registration = await navigator.serviceWorker.register(WORKER_URL);
-  await navigator.serviceWorker.ready;
+  const registration = await navigator.serviceWorker.ready;
   const key = await requestApi<{ public_key: string }>('GET', '/push/key');
   if (!key.ok) return 'FAILED';
   try {

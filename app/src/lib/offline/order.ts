@@ -10,8 +10,20 @@ export interface OutboxEntry {
   recordedAt: string;
   status: OutboxStatus;
   error: string;
+  errorCode?: string;
+  photos?: Blob[];
   sentAt: string | null;
   link: string | null;
+}
+
+const PHOTO_FIELD = 'photo_file_ids';
+
+export function withUploadedPhotos(
+  body: Record<string, unknown>,
+  fileIDs: string[],
+): Record<string, unknown> {
+  const existing = Array.isArray(body[PHOTO_FIELD]) ? (body[PHOTO_FIELD] as string[]) : [];
+  return { ...body, [PHOTO_FIELD]: [...existing, ...fileIDs] };
 }
 
 export function pendingByPartnership(entries: OutboxEntry[]): OutboxEntry[] {

@@ -33,6 +33,7 @@ export interface StoreTarget {
 export class DropDraft {
   lines = $state<DropLine[]>([]);
   photos = $state<string[]>([]);
+  pendingPhotos = $state<Blob[]>([]);
   deliveryMethod = $state<'SELF' | 'COURIER'>('SELF');
   courier = $state({ name: '', service: '', ref: '' });
   warning = $state('');
@@ -88,6 +89,7 @@ export class DropDraft {
       path: '/drops',
       linkPrefix: '/app/titipan/',
       recordedAt,
+      photos: [...this.pendingPhotos],
       body: {
         partnership_id: target.partnershipID,
         occurred_at: recordedAt,

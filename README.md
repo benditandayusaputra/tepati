@@ -37,7 +37,7 @@ Karya untuk Techcomfest 2027, kategori Web Application.
 | Jastiper | `jastiper@demo.tepati.id` | `coba-tepati-2026` |
 | Pemesan | `pemesan@demo.tepati.id` | `coba-tepati-2026` |
 
-Data akun contoh berisi riwayat titip jual dan pembukuan 30 hari, dan diatur ulang setiap malam. Panduan langkah per peran ada di [docs/AKUN-DEMO.md](docs/AKUN-DEMO.md). Alamat situs ditetapkan saat deploy (ADR 0001).
+Data akun contoh berisi riwayat titip jual dan pembukuan 30 hari, dan diatur ulang setiap malam. Panduan langkah per peran ada di [docs/AKUN-DEMO.md](docs/AKUN-DEMO.md). Situs: https://tepati-app.vercel.app (ADR 0001).
 
 ## Arsitektur
 

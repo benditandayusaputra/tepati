@@ -2,7 +2,7 @@
 
 | Item | Isi |
 |---|---|
-| Status | Menunggu K-02 |
+| Status | Diterima |
 | Tanggal | 16 November 2026 |
 | Rujukan | BR-AUTH-10, BR-AUTH-17, EC-113, spesifikasi 26.9 |
 
@@ -18,7 +18,7 @@ Passkey terikat pada RP ID, yaitu domain antarmuka. Bila domain berganti setelah
 
 | Lingkungan | Antarmuka (RP ID) | API |
 |---|---|---|
-| Production | Belum ditetapkan | Belum ditetapkan |
+| Production | `tepati-app.vercel.app` | `tepati.130-162-198-219.sslip.io` |
 
 ## Akibat
 

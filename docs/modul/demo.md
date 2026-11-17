@@ -8,10 +8,10 @@ Catatan ini menjelaskan `api/internal/demo`, perintah `tepati-api demo`, dan fun
 make demo-reset
 ```
 
-Di server, jalankan biner API yang sama dengan argumen `demo` dan variabel `DEMO_RESET_ALLOWED=true`. Tanpa variabel itu perintah berhenti dengan galat. Contoh jadwal malam pukul 02.00 WIB (19.00 UTC):
+Di server, jalankan biner API yang sama dengan argumen `demo` dan variabel `DEMO_RESET_ALLOWED=true`. Tanpa variabel itu perintah berhenti dengan galat. Di VPS, jadwal malam pukul 02.00 WIB ada di `/etc/cron.d/tepati-setel-ulang-demo` (zona waktu VPS Asia/Jakarta), dengan log di `/srv/tepati/log/setel-ulang-demo.log`:
 
 ```cron
-0 19 * * * docker compose -f /srv/tepati/docker-compose.yml run --rm -e DEMO_RESET_ALLOWED=true api demo
+0 2 * * * root cd /srv/tepati && docker compose run --rm -e DEMO_RESET_ALLOWED=true api demo
 ```
 
 ## Urutan

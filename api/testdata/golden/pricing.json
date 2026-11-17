@@ -1,0 +1,13 @@
+{
+  "suggested": [
+    { "name": "AK-11 komisi 20%", "unit_cost": 1291, "commission_bps": 2000, "margin_bps": 2500, "price": 2350 },
+    { "name": "AK-11 harga setor", "unit_cost": 1291, "commission_bps": 0, "margin_bps": 2500, "price": 1750 },
+    { "name": "di atas Rp10.000 kelipatan Rp500", "unit_cost": 9000, "commission_bps": 0, "margin_bps": 2500, "price": 12000 }
+  ],
+  "warnings": [
+    { "name": "harga setor Alur A tanpa peringatan", "model": "FIXED_DEPOSIT", "price": 1750, "commission_bps": 0, "unit_cost": 1291, "target_bps": 2500, "kind": "", "loss_per_unit": 0, "margin_bps": 2623 },
+    { "name": "harga setor di bawah HPP", "model": "FIXED_DEPOSIT", "price": 1200, "commission_bps": 0, "unit_cost": 1291, "target_bps": 2500, "kind": "LOSS", "loss_per_unit": 91, "margin_bps": -758 },
+    { "name": "komisi dengan margin di bawah target", "model": "COMMISSION", "price": 2000, "commission_bps": 2000, "unit_cost": 1291, "target_bps": 2500, "kind": "LOW_MARGIN", "loss_per_unit": 0, "margin_bps": 1545 },
+    { "name": "tanpa HPP tidak ada peringatan", "model": "FIXED_DEPOSIT", "price": 100, "commission_bps": 0, "unit_cost": 0, "target_bps": 2500, "kind": "", "loss_per_unit": 0, "margin_bps": 0 }
+  ]
+}

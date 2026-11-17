@@ -52,16 +52,50 @@ func (s *Service) Offer(ctx context.Context, input OfferInput) (uuid.UUID, error
 	}
 	var documentID uuid.UUID
 	err := s.Store.InTx(ctx, func(repo Repository) error {
-		offerer, err := s.signingParty(ctx, repo, input.Actor, input.OffererOrgID)
-		if err != nil {
-			return err
-		}
-		content, err := s.offerContent(ctx, repo, input, offerer, prefix)
-		if err != nil {
-			return err
-		}
-		documentID, err = s.storeOffer(ctx, repo, input, offerer, content)
+		var err error
+		documentID, err = s.offerIn(ctx, repo, input, prefix)
 		return err
+	})
+	return documentID, err
+}
+
+func (s *Service) offerIn(ctx context.Context, repo Repository, input OfferInput, prefix string) (uuid.UUID, error) {
+	offerer, err := s.signingParty(ctx, repo, input.Actor, input.OffererOrgID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	content, err := s.offerContent(ctx, repo, input, offerer, prefix)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return s.storeOffer(ctx, repo, input, offerer, content)
+}
+
+func (s *Service) Issue(ctx context.Context, input OfferInput) (uuid.UUID, error) {
+	if err := ensureCanSign(input.Actor); err != nil {
+		return uuid.Nil, err
+	}
+	prefix, found := input.Kind.NumberPrefix()
+	if !found || input.AcceptorOrgID != nil {
+		return uuid.Nil, domain.ErrUnknownKind
+	}
+	var documentID uuid.UUID
+	err := s.Store.InTx(ctx, func(repo Repository) error {
+		var err error
+		if documentID, err = s.offerIn(ctx, repo, input, prefix); err != nil {
+			return err
+		}
+		document, err := repo.Document(ctx, documentID)
+		if err != nil {
+			return err
+		}
+		now := s.Clock.Now()
+		update := EffectiveUpdate{DocumentID: documentID, DocumentHash: domain.DocumentHash(document.OfferHash, nil), EffectiveAt: now}
+		if err := repo.MarkEffective(ctx, update); err != nil {
+			return fmt.Errorf("mark document effective: %w", err)
+		}
+		document.DocumentHash, document.EffectiveAt, document.Status = update.DocumentHash, &now, domain.StatusEffective
+		return s.issuePDF(ctx, repo, input.Actor, document)
 	})
 	return documentID, err
 }

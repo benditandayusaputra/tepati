@@ -16,6 +16,8 @@ const (
 	equipmentCode  = "1503"
 	stockBatches   = 32
 	paidFromCash   = "CASH"
+	bakerCapital   = 15_000_000
+	storeCapital   = 2_000_000
 	taxpayerPerson = "INDIVIDUAL"
 )
 
@@ -42,12 +44,10 @@ var breadRecipe = []ingredient{
 }
 
 func (s *seeder) openBooks() error {
-	for _, owner := range []member{s.cast.consignor, s.cast.store} {
-		err := s.Services.Ledger.Enable(s.ctx, s.ledgerActor(owner), ledgerusecase.EnableInput{
-			StartedOn: s.Clock.Now(), TaxpayerForm: taxpayerPerson, Method: ledgerdomain.MethodStraightLine, Capitalization: capitalization,
-		})
-		if err != nil {
-			return fmt.Errorf("enable book: %w", err)
+	capitals := map[member]int64{s.cast.consignor: bakerCapital, s.cast.store: storeCapital}
+	for owner, capital := range capitals {
+		if err := s.openBook(owner, capital); err != nil {
+			return err
 		}
 	}
 	items, err := s.stockIngredients()
@@ -64,6 +64,20 @@ func (s *seeder) openBooks() error {
 	}})
 	if err != nil {
 		return fmt.Errorf("add oven: %w", err)
+	}
+	return nil
+}
+
+func (s *seeder) openBook(owner member, capital int64) error {
+	actor := s.ledgerActor(owner)
+	err := s.Services.Ledger.Enable(s.ctx, actor, ledgerusecase.EnableInput{
+		StartedOn: s.Clock.Now(), TaxpayerForm: taxpayerPerson, Method: ledgerdomain.MethodStraightLine, Capitalization: capitalization,
+	})
+	if err != nil {
+		return fmt.Errorf("enable book: %w", err)
+	}
+	if _, err := s.Services.Ledger.PostOpening(s.ctx, actor, map[string]int64{ledgerdomain.Cash: capital}); err != nil {
+		return fmt.Errorf("opening capital: %w", err)
 	}
 	return nil
 }

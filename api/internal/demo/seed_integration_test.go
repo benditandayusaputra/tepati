@@ -87,6 +87,11 @@ func TestSpec30_1_DemoSeedBuildsBalancedBooksAndOpenJastip(t *testing.T) {
 	if statements.Trial.TotalDebit != statements.Trial.TotalCredit || statements.Trial.TotalDebit == 0 {
 		t.Fatalf("AK-12 trial balance %d/%d", statements.Trial.TotalDebit, statements.Trial.TotalCredit)
 	}
+	for _, row := range statements.Trial.Rows {
+		if row.Code == "1101" && row.Debit-row.Credit <= 0 {
+			t.Fatalf("cash balance %d, want positive", row.Debit-row.Credit)
+		}
+	}
 }
 
 func TestSpec30_1_ResetRemovesDemoDataButKeepsRegions(t *testing.T) {

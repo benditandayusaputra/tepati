@@ -30,7 +30,7 @@ Di server, jalankan biner API yang sama dengan argumen `demo` dan variabel `DEMO
 | Jadwal | Warung Bu Sri dan Kantin Pak Darto buka 06.00 sampai 21.00, terima titipan 06.00 sampai 09.00, libur setiap Minggu |
 | Titip jual | Roti Manis harga setor Rp1.750 ke dua toko setiap hari kecuali Minggu, Hitung Sisa setiap malam dengan sisa dikembalikan, dan satu Titipan Masuk 30 bungkus keripik dengan komisi 20% dan setoran mingguan |
 | Setoran | Lunas tunai kecuali tiga hari terakhir. Hitungan hari terakhir belum disetujui penitip |
-| Pembukuan | Roti Mas Anton dan Warung Bu Sri aktif sejak hari pertama. Sembilan bahan, resep Roti Manis 40 buah per adonan, produksi harian, oven Rp6.000.000 garis lurus 48 bulan |
+| Pembukuan | Roti Mas Anton dan Warung Bu Sri aktif sejak hari pertama dengan modal awal kas Rp15.000.000 dan Rp2.000.000. Sembilan bahan, resep Roti Manis 40 buah per adonan, produksi harian, oven Rp6.000.000 garis lurus 48 bulan |
 | Jastip | Sesi Malang ke Jakarta dengan DP 50%, tiga barang katalog, satu pesanan Dimas yang menunggu pembayaran awal |
 
 ## Belum dikerjakan

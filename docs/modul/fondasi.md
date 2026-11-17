@@ -67,3 +67,20 @@ Memajukan jam bisnis lewat `POST /__test/clock` juga menjalankan tenggat yang ja
 | `make check` | Lint, pemeriksa komentar, gitleaks, uji unit, dan pemeriksaan biner produksi |
 | `make integration` | Uji integrasi dengan PostgreSQL sungguhan |
 | `make e2e` | Playwright dengan API bertag `testhooks` dan `vite preview` |
+
+## Deploy
+
+Setiap push ke `main` yang lulus alur `e2e` menjalankan alur `deploy`:
+
+1. Membangun citra API, lalu mengirimnya lewat SSH ke VPS. Kunci SSH-nya dibatasi `command="/srv/tepati/deploy.sh",restrict`, jadi hanya bisa memuat citra, menjalankan migrasi, menyalakan ulang API, dan memeriksa `/health`.
+2. Deploy antarmuka ke proyek Vercel `tepati-app` (root `app`, dibangun di Vercel).
+3. Menjalankan E2E-28 terhadap situs live.
+
+Di VPS, `/srv/tepati` berisi `docker-compose.yml` (PostGIS `tepati-db` dan `tepati-api`), `.env`, dan `deploy.sh`. API bergabung ke jaringan `deploy_default` milik Caddy bersama dengan nama `tepati-api`.
+
+Pengaturan GitHub di lingkungan `production`:
+
+| Jenis | Nama |
+|---|---|
+| Secret | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VERCEL_TOKEN` |
+| Variabel | `DEPLOY_ENABLED=true`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `LIVE_URL` |

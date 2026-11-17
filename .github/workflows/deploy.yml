@@ -12,45 +12,37 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && vars.DEPLOY_ENABLED == 'true' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && vars.DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - name: Bangun dan kirim citra API
+      - name: Bangun citra API
+        run: docker build -t tepati-api:latest api
+      - name: Kirim citra, migrasi, dan jalankan API di VPS
         env:
-          REGISTRY_IMAGE: ${{ vars.API_IMAGE }}
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
         run: |
-          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build -t "$REGISTRY_IMAGE:${{ github.event.workflow_run.head_sha }}" api
-          docker push "$REGISTRY_IMAGE:${{ github.event.workflow_run.head_sha }}"
-      - name: Migrasi dan jalankan API di VPS
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            cd /srv/tepati
-            export TEPATI_API_TAG=${{ github.event.workflow_run.head_sha }}
-            docker compose pull api
-            docker compose run --rm --entrypoint /app/migrate api
-            docker compose up -d api
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          docker save tepati-api:latest | gzip | ssh -i ~/.ssh/deploy -o BatchMode=yes "$VPS_TARGET"
+      - name: Deploy antarmuka ke Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Deploy antarmuka ke Vercel
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: pnpm dlx vercel@latest deploy --prod --token "$VERCEL_TOKEN" --cwd app
       - run: pnpm --dir e2e exec playwright install --with-deps chromium
       - name: E2E-28 terhadap situs live
         run: pnpm --dir e2e exec playwright test --grep @smoke --project chromium

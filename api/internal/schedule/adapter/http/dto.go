@@ -165,14 +165,15 @@ func calendarViewOf(calendar usecase.Calendar) calendarView {
 }
 
 type publicStatusView struct {
-	Name     string  `json:"name"`
-	Timezone string  `json:"timezone"`
-	Status   string  `json:"status"`
-	ReopenOn *string `json:"reopen_on"`
+	Name     string    `json:"name"`
+	Timezone string    `json:"timezone"`
+	Status   string    `json:"status"`
+	ReopenOn *string   `json:"reopen_on"`
+	Hours    []dayJSON `json:"hours"`
 }
 
 func publicStatusViewOf(store usecase.PublicStore) publicStatusView {
-	view := publicStatusView{Name: store.Name, Timezone: store.Timezone, Status: string(store.Status.Kind)}
+	view := publicStatusView{Name: store.Name, Timezone: store.Timezone, Status: string(store.Status.Kind), Hours: weekJSON(store.Week)}
 	if reopen := store.Status.ReopenOn; reopen != nil {
 		formatted := reopen.Format(dateLayout)
 		view.ReopenOn = &formatted

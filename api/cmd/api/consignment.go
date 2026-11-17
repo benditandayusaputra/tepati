@@ -72,6 +72,8 @@ func registerConsignment(app *fiber.App, k kit, deps consignmentDeps) (consignme
 	producthttp.NewHandler(products, deps.auth, k.responder, k.logger).Register(app)
 	directory := &directoryusecase.Service{Repository: directorystore.New(k.pool), Clock: k.clock}
 	directoryhttp.NewHandler(directory, deps.auth, k.responder, k.logger).Register(app)
+	profiles := &directoryusecase.Profiles{Reader: directorystore.New(k.pool)}
+	directoryhttp.NewProfileHandler(profiles, k.responder, k.logger).Register(app)
 	proposals, err := proposalstore.New(k.pool, k.ids)
 	if err != nil {
 		return consignment{}, err

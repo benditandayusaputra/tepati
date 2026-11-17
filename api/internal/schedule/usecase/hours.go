@@ -191,6 +191,7 @@ type PublicStore struct {
 	Name     string
 	Timezone string
 	Status   domain.StoreStatus
+	Week     domain.WeeklyHours
 }
 
 func (s *Service) PublicStatus(ctx context.Context, slug string) (PublicStore, error) {
@@ -213,6 +214,7 @@ func (s *Service) PublicStatus(ctx context.Context, slug string) (PublicStore, e
 		spans = append(spans, record.span())
 	}
 	today := domain.StartOfDay(now, store.Timezone)
-	status := domain.PublicStatus(now, store.Timezone, weeklyOn(versions, today).On(today.Weekday()), spans)
-	return PublicStore{Name: store.Name, Timezone: store.Timezone.String(), Status: status}, nil
+	week := weeklyOn(versions, today)
+	status := domain.PublicStatus(now, store.Timezone, week.On(today.Weekday()), spans)
+	return PublicStore{Name: store.Name, Timezone: store.Timezone.String(), Status: status, Week: week}, nil
 }

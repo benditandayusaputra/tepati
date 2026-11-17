@@ -241,7 +241,7 @@ func (s *Service) publicOf(ctx context.Context, repo Repository, session Session
 
 func (s *Service) SessionDetail(ctx context.Context, actor Actor, sessionID uuid.UUID) (PublicSession, []OrderSummary, error) {
 	repo := s.Store.Reader()
-	org, err := s.ownJastiper(ctx, repo, actor)
+	org, err := repo.OwnedOrganization(ctx, actor.UserID)
 	if err != nil {
 		return PublicSession{}, nil, err
 	}

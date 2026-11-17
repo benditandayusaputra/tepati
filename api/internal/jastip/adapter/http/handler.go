@@ -30,7 +30,9 @@ func NewHandler(service *usecase.Service, auth *authhttp.Handler, responder http
 }
 
 func (h *Handler) Register(router fiber.Router) {
+	router.Get("/public/jastip", h.openSessions)
 	router.Get("/public/jastip/:code", h.public)
+	router.Get("/public/jastipers/:slug", h.jastiper)
 	group := router.Group("/jastip", h.auth.RequireSession)
 	group.Get("/dashboard", h.dashboard)
 	group.Get("/my-orders", h.myOrders)

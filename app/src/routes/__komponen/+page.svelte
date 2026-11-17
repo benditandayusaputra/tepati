@@ -118,4 +118,4 @@
   </section>
 </div>
 
-<NavAplikasi label="Contoh navigasi toko" items={NAVIGATION.toko} pathname="/app" />
+<NavAplikasi label="Contoh navigasi toko" items={NAVIGATION.toko.primary} currentHref="/app" />

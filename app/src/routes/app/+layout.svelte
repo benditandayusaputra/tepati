@@ -1,16 +1,23 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
-  import { NAVIGATION } from '#lib/features/navigasi/roles.ts';
+  import BilahSamping from '#lib/features/navigasi/BilahSamping.svelte';
+  import KepalaAplikasi from '#lib/features/navigasi/KepalaAplikasi.svelte';
+  import LembarLainnya from '#lib/features/navigasi/LembarLainnya.svelte';
+  import { currentPlace, NAVIGATION, ROLE_LABEL } from '#lib/features/navigasi/roles.ts';
   import AjakanPasang from '#lib/features/pwa/AjakanPasang.svelte';
-  import Lonceng from '#lib/features/tugas/Lonceng.svelte';
   import { provideOutbox } from '#lib/offline/outbox.svelte.ts';
-  import Merek from '#lib/ui/Merek.svelte';
   import NavAplikasi from '#lib/ui/NavAplikasi.svelte';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
   const outbox = provideOutbox();
+  let isMoreOpen = $state(false);
+
+  let navigation = $derived(NAVIGATION[data.role]);
+  let place = $derived(currentPlace(navigation.groups, page.url.pathname));
+  let workspaceName = $derived(data.organization?.name ?? data.user.fullName);
+  let workspaceHref = $derived(data.organization ? '/app/usaha' : '/app/usaha/baru');
 
   $effect(() => {
     void outbox.load().then(() => outbox.flush());
@@ -20,32 +27,33 @@
   });
 </script>
 
-<div class="min-h-dvh pb-24 laptop:pb-0 laptop:pl-60">
-  <header
-    class="flex items-center justify-between gap-4 px-4 pt-5 laptop:px-[clamp(16px,3vw,40px)] laptop:pt-7"
-  >
-    <Merek href="/app" />
-    <nav aria-label="Pintasan" class="flex items-center gap-1">
-      {#if outbox.waiting > 0}
-        <a
-          href="/app/antrean"
-          class="inline-flex min-h-11 items-center rounded-kontrol px-3 text-kecil font-semibold no-underline hover:bg-karbon-lembut"
-          >Antrean {outbox.waiting}</a
-        >
-      {/if}
-      <a
-        href="/app/tugas"
-        class="inline-flex min-h-11 items-center rounded-kontrol px-3 text-kecil font-semibold no-underline hover:bg-karbon-lembut"
-        >Tugas</a
-      >
-      <Lonceng />
-    </nav>
-  </header>
+<BilahSamping
+  groups={navigation.groups}
+  currentHref={place?.item.href}
+  {workspaceName}
+  {workspaceHref}
+  roleLabel={ROLE_LABEL[data.role]}
+/>
+<div class="min-h-dvh pb-28 laptop:pb-0 laptop:pl-[264px]">
+  <KepalaAplikasi
+    {place}
+    waiting={outbox.waiting}
+    fullName={data.user.fullName}
+    email={data.user.email}
+    {workspaceName}
+    {workspaceHref}
+  />
   <main
-    class="mx-auto max-w-[1120px] px-4 py-5 laptop:px-[clamp(16px,3vw,40px)] laptop:py-[clamp(16px,3vw,28px)]"
+    class="mx-auto max-w-[1200px] px-4 py-5 laptop:px-[clamp(24px,3vw,40px)] laptop:py-[clamp(20px,3vw,32px)]"
   >
     <AjakanPasang />
     {@render children()}
   </main>
 </div>
-<NavAplikasi label="Navigasi utama" items={NAVIGATION[data.role]} pathname={page.url.pathname} />
+<NavAplikasi
+  label="Navigasi utama"
+  items={navigation.primary}
+  currentHref={place?.item.href}
+  onMore={() => (isMoreOpen = true)}
+/>
+<LembarLainnya groups={navigation.groups} currentHref={place?.item.href} bind:isOpen={isMoreOpen} />

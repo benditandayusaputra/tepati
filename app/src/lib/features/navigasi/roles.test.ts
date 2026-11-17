@@ -1,21 +1,64 @@
 import { describe, expect, it } from 'vitest';
-import { NAVIGATION, isCurrentItem, roleOf } from './roles';
+import { NAVIGATION, currentPlace, roleOf, type Role } from './roles';
 
-describe('29.7 navigasi bawah per peran', () => {
-  it.each([
-    ['penitip', ['Beranda', 'Mitra', 'Antar', 'Buku', 'Akun']],
-    ['toko', ['Beranda', 'Catat', 'Mitra', 'Buku', 'Akun']],
-    ['jastiper', ['Beranda', 'Sesi', 'Belanja', 'Uang', 'Akun']],
-    ['pemesan', ['Jastip', 'Pesanan', 'Tugas', 'Pindai', 'Akun']],
-  ] as const)('%s punya lima butir', (role, labels) => {
-    expect(NAVIGATION[role].map((item) => item.label)).toEqual(labels);
+const ROLES: Role[] = ['penitip', 'toko', 'jastiper', 'pemesan'];
+const EXISTING_ROUTES = [
+  '/app',
+  '/app/tugas',
+  '/app/mitra',
+  '/app/antar',
+  '/app/setoran',
+  '/app/sanggahan',
+  '/app/produk',
+  '/app/stok',
+  '/app/ajuan',
+  '/app/dokumen',
+  '/app/catat',
+  '/app/jadwal',
+  '/app/jastip',
+  '/app/jastip/sesi/baru',
+  '/app/buku',
+  '/app/buku/laporan',
+  '/app/buku/jurnal',
+  '/app/buku/neraca-saldo',
+  '/app/pemberitahuan',
+  '/app/pindai',
+  '/app/usaha',
+  '/app/usaha/baru',
+  '/app/pengaturan',
+  '/cari/toko',
+  '/jastip',
+];
+
+describe('29.7 navigasi per peran', () => {
+  it.each(ROLES)('%s hanya menaut ke halaman yang ada', (role) => {
+    const hrefs = NAVIGATION[role].groups.flatMap((group) => group.items.map((item) => item.href));
+    for (const href of hrefs) expect(EXISTING_ROUTES, href).toContain(href);
   });
 
-  it('beranda hanya aktif di /app persis', () => {
-    const home = NAVIGATION.penitip[0]!;
-    expect(isCurrentItem(home, '/app')).toBe(true);
-    expect(isCurrentItem(home, '/app/mitra')).toBe(false);
-    expect(isCurrentItem(NAVIGATION.penitip[1]!, '/app/mitra/123')).toBe(true);
+  it.each(ROLES)('%s punya empat butir utama di HP yang juga ada di menu', (role) => {
+    const { primary, groups } = NAVIGATION[role];
+    const hrefs = groups.flatMap((group) => group.items.map((item) => item.href));
+    expect(primary).toHaveLength(4);
+    for (const item of primary) expect(hrefs).toContain(item.href);
+  });
+
+  it('beranda hanya aktif di /app persis, butir terpanjang yang menang', () => {
+    const groups = NAVIGATION.penitip.groups;
+    expect(currentPlace(groups, '/app')?.item.label).toBe('Beranda');
+    expect(currentPlace(groups, '/app/mitra/123')?.item.label).toBe('Mitra');
+    expect(currentPlace(groups, '/app/buku/laporan')?.item.label).toBe('Laporan keuangan');
+    expect(currentPlace(groups, '/app/buku/aset')?.item.label).toBe('Ringkasan buku');
+    expect(currentPlace(groups, '/app/buku/aset')?.group).toBe('Buku');
+  });
+
+  it('jastiper dan pemesan tidak lagi menaut ke halaman yang tidak ada', () => {
+    const hrefs = [...NAVIGATION.jastiper.primary, ...NAVIGATION.pemesan.primary].map(
+      (i) => i.href,
+    );
+    expect(hrefs).not.toContain('/app/sesi');
+    expect(hrefs).not.toContain('/app/belanja');
+    expect(hrefs).not.toContain('/app/pesanan');
   });
 
   it('peran mengikuti tipe usaha, tanpa usaha berarti pemesan', () => {

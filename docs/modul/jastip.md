@@ -39,11 +39,12 @@ Port `Journal` diteruskan ke modul pembukuan: pembayaran pemesan kas / 2104, pen
 
 - Domain: `jastip/domain/money_test.go` (J1 sampai J7, BR-JST-19, EC-34, validasi sesi), `ledger/domain/jastip_test.go` (AK-5, AK-6).
 - Integrasi: `jastip/usecase/*_integration_test.go` (Alur F dengan jurnal AK-5, Alur G sampai beku dan dicairkan, EC-33 balapan kuota, EC-34, isolasi pesanan dan sesi).
-- E2E: `tests/jastip/e2e-17-alur-f`, `e2e-18-alur-g`, `e2e-19-batas-dana`.
+- Integrasi publik: `TestFR_PUB_04_JastiperProfileShowsTrustLimitAndOpenSessions`, `TestFR_PUB_06_OpenSessionListDropsSessionsPastDeadline`, `TestBR_AUTHZ_02_SessionDetailIsNotFoundForOtherBusinesses`.
+- E2E: `tests/jastip/e2e-17-alur-f`, `e2e-18-alur-g`, `e2e-19-batas-dana`, `tests/keamanan/e2e-24-isolasi`.
 
 ## Belum dikerjakan
 
 - Penawaran manual, barang di luar katalog, aturan ganti selain tidak tersedia, Perubahan Pesanan (BR-JST-11), pembatalan dan wanprestasi lewat layar (rumusnya ada di domain), laporan masalah barang, balasan ulasan.
-- Satu metode serah terima dan satu skema bayar per sesi di layar, ketemuan tanpa Konfirmasi Langsung, Cari Jastip, perhitungan ulang tingkat, batas jumlah sesi berjalan (BR-JST-09).
+- Satu metode serah terima dan satu skema bayar per sesi di layar, ketemuan tanpa Konfirmasi Langsung, penyaring Cari Jastip (daftar `/jastip` sudah ada), perhitungan ulang tingkat, batas jumlah sesi berjalan (BR-JST-09).
 - Pembayaran dianggap diterima 72 jam dan pengingat (BR-JST-31), tujuan rekening pengembalian, cara bayar diambil dari daftar jastiper.
 - Perjanjian Pesanan belum terbit sebagai PDF terpisah. Penandatanganan pemesan dicatat lewat konfirmasi identitas.

@@ -29,7 +29,7 @@ Catatan ini menjelaskan `api/internal/kernel/inperson.go`, `api/internal/klg`, p
 - Konfirmasi Langsung untuk Hitung Sisa, bukti terima, dan pembayaran tunai. Algoritma dan antrean sudah umum, tetapi baru dipasang di Titipan Masuk.
 - Kode tantangan 10 karakter untuk diketik (FR-KLG-01) dan pemindaian kamera langsung. Saat ini QR dibaca dari foto.
 - Batas lima kode salah per dokumen (BR-KLG-04), karena belum ada jalur mengulang kode untuk titipan yang sudah tersimpan.
-- Peringatan selisih jam HP (BR-KLG-08), foto luring di antrean (BR-PWA-10), dan service worker.
+- Peringatan selisih jam HP (BR-KLG-08). Foto luring, antrean Hitung Sisa dan bukti terima, serta service worker sudah ada, lihat `publik.md`.
 
 ## Uji
 

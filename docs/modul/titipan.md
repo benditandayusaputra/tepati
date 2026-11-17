@@ -21,7 +21,8 @@ Catatan ini menjelaskan kode di `api/internal/drop`, `api/internal/stock`, serta
 - Setiap penerimaan membuat batch dengan tanggal kedaluwarsa dari umur simpan produk. Pergerakan stok ditulis ke `stock_movements` yang hanya-tambah.
 - Pengurangan selalu FEFO lewat `kernel.AllocateFEFO`: batch yang kedaluwarsa paling awal dipakai lebih dulu (BR-STK-02, contoh bagian 12).
 - Status batch (aman, segera habis masa, kedaluwarsa) mengikuti ambang BR-STK-04.
-- `GET /stock`, `/stock/partnerships/:id`, dan `/stock/partnerships/:id/products/:product` hanya membaca.
+- `GET /stock`, `/stock/partnerships/:id`, dan `/stock/partnerships/:id/products/:product` hanya membaca. Usaha yang bukan pihak kemitraan mendapat 404 (BR-AUTHZ-02).
+- Bukti terima disimpan lewat antrean luring bersama fotonya, sama seperti Titipan Masuk (lihat `publik.md`).
 
 ## Belum dikerjakan
 
@@ -32,4 +33,5 @@ Catatan ini menjelaskan kode di `api/internal/drop`, `api/internal/stock`, serta
 
 - Domain: `TestBR_DRP_15_DeemedWindowSkipsClosedDays`, `TestBR_DRP_21_EC_84_WaybillTooEarly`, `TestBR_DRP_19_ShortfallReason`, `TestBR_STK_02_FEFOExampleSection12`, `TestBR_STK_04_BatchStatusThresholds`.
 - Integrasi: `TestFR_DRP_01_StoreRecordsTwentyAndStockRises`, `TestBR_DRP_07_SameKeyCreatesOneDrop`, `TestBR_DRP_08_StoreRecordDeemedAfterFortyEightHours`, `TestE2E_09_EC_82_WaybillShortfallOpensDispute`, `TestEC_80_WaybillNeverArrivesCancelledAfterSeventyTwoHours`, `TestEC_83_GalleryPhotoRejectedForDispatch`, `TestEC_84_WaybillSixHoursBeforeReceivingRejected`, `TestEC_85_InPersonReceiptConfirmsShortfallWithoutDispute`, `TestBR_DRP_01_RulesAndIsolation`.
-- E2E: `e2e/tests/titipan/e2e-09-alur-j.spec.ts`.
+- Integrasi stok: `TestBR_AUTHZ_02_OutsiderGetsNotFoundForPartnershipStock`.
+- E2E: `e2e/tests/titipan/e2e-09-alur-j.spec.ts`, `e2e/tests/pwa/e2e-22-luring.spec.ts`, `e2e/tests/keamanan/e2e-24-isolasi.spec.ts`.

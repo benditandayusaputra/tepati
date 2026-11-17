@@ -13,6 +13,11 @@ Catatan ini menjelaskan kode di `api/internal/product`, `api/internal/directory`
 
 Foto produk diunggah sebagai berkas `PRODUCT_PHOTO` yang publik. Produk yang diarsipkan tidak bisa dipakai di ajuan atau titipan baru (`PRODUCT_ARCHIVED`).
 
+## Halaman produk publik
+
+- `GET /public/products/:slug/:sku` menampilkan toko di "Dijual di" hanya bila kemitraannya aktif, sakelar tampil publik menyala, dan stok produk di kemitraan itu lebih dari 0 (BR-PUB-01).
+- Profil penitip publik `/u/<slug>` dan profil toko `/t/<slug>` dijelaskan di `publik.md`.
+
 ## Direktori toko
 
 - `GET /public/directory/stores` mengurutkan toko dari yang terdekat ke titik asal usaha penitip (FR-DIR-03). Pengunjung tanpa sesi tidak mendapat jarak dan pencarian teks (BR-DIR-04).
@@ -25,4 +30,4 @@ Foto produk diunggah sebagai berkas `PRODUCT_PHOTO` yang publik. Produk yang dia
 - Domain: `TestBR_PRD_01_SKUFromName`, `TestBR_PRD_05_PerishableFoodWithShortShelfLife`, `TestFR_DIR_09_MatchScoreRequiredCase77`, `TestBR_DIR_03_WiderRadiusSteps`.
 - Integrasi: `TestFR_PRD_02_AutomaticSKUAndPerishableFlag`, `TestFR_PRD_07_QRCodeOpensPublicProduct`, `TestFR_DIR_03_StoresOrderedNearestFirst`, `TestBR_DIR_03_FewResultsWidenRadius`.
 - Pembelajaran: `platform/qrcode` `TestEncoderProducesScaledPNG`.
-- E2E: `e2e/tests/ajuan/e2e-03-alur-a.spec.ts` bagian cari toko.
+- E2E: `e2e/tests/ajuan/e2e-03-alur-a.spec.ts` bagian cari toko, `e2e/tests/publik/e2e-20-alur-h.spec.ts` halaman produk dari QR.

@@ -115,3 +115,42 @@ func TestFormatRupiahAndLabels(t *testing.T) {
 		}
 	}
 }
+
+func TestDSP_15_3_ToleranceTwoUnitsOrTenPercent(t *testing.T) {
+	cases := []struct {
+		name                 string
+		difference, recorded int
+		want                 bool
+	}{
+		{"selisih dua unit pada catatan kecil", 2, 5, true},
+		{"selisih tiga unit pada catatan kecil", -3, 5, false},
+		{"sepuluh persen dari 50", 5, 50, true},
+		{"lebih dari sepuluh persen dari 50", 6, 50, false},
+	}
+	for _, tc := range cases {
+		if got := kernel.IsWithinTolerance(tc.difference, tc.recorded); got != tc.want {
+			t.Errorf("%s: got %v want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestBR_DRP_14_DistanceBuckets(t *testing.T) {
+	store := &kernel.Point{Latitude: -7.9666, Longitude: 112.6326}
+	cases := []struct {
+		name string
+		at   *kernel.Point
+		want string
+	}{
+		{"di depan toko", &kernel.Point{Latitude: -7.9667, Longitude: 112.6327}, kernel.BucketNear},
+		{"sekitar 300 meter", &kernel.Point{Latitude: -7.9693, Longitude: 112.6326}, kernel.BucketMid},
+		{"dua kilometer", &kernel.Point{Latitude: -7.9846, Longitude: 112.6326}, kernel.BucketFar},
+		{"tanpa lokasi", nil, kernel.BucketUnknown},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := kernel.DistanceBucket(tc.at, store); got != tc.want {
+				t.Fatalf("bucket = %s, want %s", got, tc.want)
+			}
+		})
+	}
+}

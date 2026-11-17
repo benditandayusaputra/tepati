@@ -1,0 +1,40 @@
+{
+  "master": "master-konfirmasi-langsung-uji-32-karakter",
+  "payload": {
+    "v": 1,
+    "type": "DROP",
+    "client_id": "titipan-uji-0001",
+    "partnership_id": "01936b2a-0000-7000-8000-0000000000aa",
+    "lines": [{ "product_id": "01936b2a-0000-7000-8000-0000000000b1", "qty": 20 }]
+  },
+  "hash_hex": "3ae8abab11a785454bb84a067240dc9ded76be757058fedc66a20d1774782e03",
+  "cases": [
+    {
+      "name": "kunci versi 1 pada langkah waktu catat",
+      "user_id": "01936b2a-0000-7000-8000-000000000001",
+      "version": 1,
+      "recorded_at": "2026-12-02T01:15:00Z",
+      "key_hex": "5ea7262b176e63b9ee291b894f197f4506007b015e0b3753894b9b5e4c5de47d",
+      "step": 2993623,
+      "code": "16741134"
+    },
+    {
+      "name": "kunci versi 1 pada langkah berikutnya",
+      "user_id": "01936b2a-0000-7000-8000-000000000001",
+      "version": 1,
+      "recorded_at": "2026-12-02T01:25:00Z",
+      "key_hex": "5ea7262b176e63b9ee291b894f197f4506007b015e0b3753894b9b5e4c5de47d",
+      "step": 2993624,
+      "code": "23519334"
+    },
+    {
+      "name": "kunci versi 2 setelah dicabut",
+      "user_id": "01936b2a-0000-7000-8000-000000000001",
+      "version": 2,
+      "recorded_at": "2026-12-02T01:15:00Z",
+      "key_hex": "b0f49573d4cbc5494f5b8902153f66b1a1cfeb540c917a35d7ff87e6c3a6666e",
+      "step": 2993623,
+      "code": "71564957"
+    }
+  ]
+}

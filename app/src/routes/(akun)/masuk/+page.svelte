@@ -2,7 +2,9 @@
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
   import Captcha from '#lib/features/akun/Captcha.svelte';
+  import { DEMO_PASSWORD, demoAccountOf } from '#lib/features/akun/demo.ts';
   import { PasskeyLoginState } from '#lib/features/akun/login.svelte.ts';
+  import { forgetOfflineReads } from '#lib/features/pwa/pwa.svelte.ts';
   import { forgetConfirmationKey } from '#lib/offline/keys.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
   import Isian from '#lib/ui/Isian.svelte';
@@ -13,10 +15,12 @@
   let captchaToken = $state('');
   let isSubmitting = $state(false);
   let registerHref = $derived(`/daftar${page.url.search}`);
+  let demo = $derived(demoAccountOf(page.url.searchParams.get('akun')));
   const passkey = new PasskeyLoginState(() => data.returnPath);
 
   $effect(() => {
     void forgetConfirmationKey();
+    void forgetOfflineReads();
   });
 
   $effect(() => {
@@ -30,6 +34,11 @@
 </svelte:head>
 
 <h1 class="text-judul font-extrabold">Masuk ke Tepati</h1>
+{#if demo}
+  <p role="status" class="mt-3 rounded-kontrol bg-karbon-lembut p-3 text-kecil">
+    Akun contoh sudah terisi. Data di akun contoh bukan data asli dan diatur ulang setiap malam.
+  </p>
+{/if}
 
 {#if passkey.isSupported}
   <Tombol class="mt-6 w-full" isBusy={passkey.isBusy} onclick={() => passkey.loginWithButton()}>
@@ -58,7 +67,7 @@
     type="email"
     autocomplete="username webauthn"
     required
-    value={form?.values?.email ?? ''}
+    value={form?.values?.email ?? demo?.email ?? ''}
     error={form?.errors?.email}
   />
   <Isian
@@ -67,6 +76,7 @@
     type="password"
     autocomplete="current-password"
     required
+    value={demo ? DEMO_PASSWORD : ''}
   />
   <Captcha bind:token={captchaToken} />
   {#if form?.message}

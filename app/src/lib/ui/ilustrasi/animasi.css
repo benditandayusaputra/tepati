@@ -1,0 +1,652 @@
+.il {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ilNota2 {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  22% {
+    transform: translate(-166px, -60px);
+  }
+  40%,
+  48% {
+    transform: translate(-330px, 8px);
+    opacity: 1;
+  }
+  66% {
+    transform: translate(-166px, -60px);
+  }
+  84% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+}
+@keyframes ilNotaCheck {
+  0%,
+  42% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  48%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ilStampA {
+  0%,
+  40% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+  46%,
+  94% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ilStampB {
+  0%,
+  82% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+  88%,
+  96% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ilFlowBack {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  40%,
+  48% {
+    stroke-dashoffset: 112;
+  }
+  84%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ilStamp {
+  0%,
+  55% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  64%,
+  92% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ilFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes ilFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes ilDraw {
+  0% {
+    stroke-dashoffset: 140;
+  }
+  45%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ilPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.75;
+  }
+}
+@keyframes ilRing {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+@keyframes ilWiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(14deg);
+  }
+  82% {
+    transform: rotate(-12deg);
+  }
+  88% {
+    transform: rotate(8deg);
+  }
+  94% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes ilFlash {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+@keyframes ilPress {
+  0%,
+  25%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(0.85);
+  }
+}
+@keyframes ilGrow {
+  0% {
+    transform: scaleY(0.15);
+  }
+  45%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+@keyframes ilSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ilSway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes ilWave {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0);
+  }
+  65% {
+    transform: rotate(-16deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+  85% {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes ilSteam {
+  0% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+@keyframes ilTwinkle {
+  0%,
+  100% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes ilLeaf {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes ilRoad {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-80px);
+  }
+}
+@keyframes ilTrees {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-160px);
+  }
+}
+@keyframes ilBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes ilSpeed {
+  0% {
+    transform: translateX(10px);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-14px);
+    opacity: 0;
+  }
+}
+@keyframes ilShake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes ilBubble {
+  0%,
+  12% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  24%,
+  86% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes ilNumA {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  34%,
+  96% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes ilNumB {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  34%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ilLift {
+  0%,
+  20% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  45% {
+    transform: translate(28px, -44px);
+    opacity: 1;
+  }
+  60%,
+  88% {
+    transform: translate(36px, -60px);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+}
+@keyframes ilSweep {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(56px);
+  }
+}
+@keyframes ilPop {
+  0%,
+  8% {
+    transform: translateY(12px) scale(0.6);
+    opacity: 0;
+  }
+  22%,
+  86% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes ilCoin {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(60px, -40px);
+  }
+  80% {
+    transform: translate(110px, 32px);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translate(112px, 40px);
+    opacity: 0;
+  }
+}
+@keyframes ilRoute {
+  0% {
+    transform: translate(0, 0);
+  }
+  22% {
+    transform: translate(66px, -14px);
+  }
+  46% {
+    transform: translate(122px, -8px);
+  }
+  70% {
+    transform: translate(186px, -22px);
+  }
+  86%,
+  100% {
+    transform: translate(238px, -18px);
+  }
+}
+@keyframes ilDrop {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(92px);
+    opacity: 1;
+  }
+  80%,
+  100% {
+    transform: translateY(98px);
+    opacity: 0;
+  }
+}
+@keyframes ilBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes ilScan {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(64px);
+  }
+}
+.a-nota2 {
+  animation: ilNota2 7s ease-in-out infinite;
+}
+.a-notacheck {
+  animation: ilNotaCheck 7s ease-in-out infinite;
+}
+.a-stampA {
+  animation: ilStampA 7s ease-out infinite;
+}
+.a-stampB {
+  animation: ilStampB 7s ease-out infinite;
+}
+.a-flowback {
+  animation: ilFlowBack 7s ease-in-out infinite;
+}
+.a-stamp {
+  animation: ilStamp 5s ease-out infinite;
+}
+.a-float {
+  animation: ilFloat 4s ease-in-out infinite;
+}
+.a-float2 {
+  animation: ilFloat 4s ease-in-out 1.2s infinite;
+}
+.a-flow {
+  animation: ilFlow 1.2s linear infinite;
+}
+.a-draw {
+  stroke-dasharray: 140;
+  animation: ilDraw 4s ease-in-out infinite;
+}
+.a-pulse {
+  animation: ilPulse 2.4s ease-in-out infinite;
+}
+.a-ring {
+  animation: ilRing 2s ease-out infinite;
+}
+.a-wiggle {
+  transform-origin: 50% 0;
+  animation: ilWiggle 3s ease-in-out infinite;
+}
+.a-flash {
+  animation: ilFlash 2.6s ease-out infinite;
+}
+.a-press {
+  animation: ilPress 3.6s ease-in-out infinite;
+}
+.a-grow {
+  transform-origin: 50% 100%;
+  animation: ilGrow 4s ease-out infinite;
+}
+.a-grow2 {
+  transform-origin: 50% 100%;
+  animation: ilGrow 4s ease-out 0.3s infinite;
+}
+.a-grow3 {
+  transform-origin: 50% 100%;
+  animation: ilGrow 4s ease-out 0.6s infinite;
+}
+.a-roll {
+  transform-origin: 50% 0;
+  animation: ilGrow 4s ease-out infinite;
+}
+.a-spin {
+  animation: ilSpin 24s linear infinite;
+}
+.a-sway {
+  transform-origin: 50% 0;
+  animation: ilSway 3s ease-in-out infinite;
+}
+.a-wave {
+  transform-origin: 0 100%;
+  animation: ilWave 3.5s ease-in-out infinite;
+}
+.a-steam {
+  animation: ilSteam 2.4s ease-out infinite;
+}
+.a-steam2 {
+  animation: ilSteam 2.4s ease-out 0.8s infinite;
+}
+.a-steam3 {
+  animation: ilSteam 2.4s ease-out 1.6s infinite;
+}
+.a-twinkle {
+  animation: ilTwinkle 2.2s ease-in-out infinite;
+}
+.a-twinkle2 {
+  animation: ilTwinkle 2.2s ease-in-out 0.7s infinite;
+}
+.a-twinkle3 {
+  animation: ilTwinkle 2.2s ease-in-out 1.4s infinite;
+}
+.a-leaf {
+  transform-origin: 50% 100%;
+  animation: ilLeaf 3s ease-in-out infinite;
+}
+.a-road {
+  animation: ilRoad 0.9s linear infinite;
+}
+.a-trees {
+  animation: ilTrees 3.6s linear infinite;
+}
+.a-bob {
+  animation: ilBob 0.5s ease-in-out infinite;
+}
+.a-wheel {
+  animation: ilSpin 0.5s linear infinite;
+}
+.a-speed {
+  animation: ilSpeed 0.8s linear infinite;
+}
+.a-shake {
+  animation: ilShake 1.2s ease-in-out infinite;
+}
+.a-bubble {
+  transform-origin: 50% 100%;
+  animation: ilBubble 4s ease-out infinite;
+}
+.a-bubble2 {
+  transform-origin: 50% 100%;
+  animation: ilBubble 4s ease-out 1.3s infinite;
+}
+.a-bubble3 {
+  transform-origin: 50% 100%;
+  animation: ilBubble 4s ease-out 2.6s infinite;
+}
+.a-numA {
+  opacity: 0;
+}
+.a-numB {
+  animation: ilNumB 3.6s steps(1) infinite;
+}
+.a-lift {
+  animation: ilLift 3.6s ease-in-out infinite;
+}
+.a-sweep {
+  animation: ilSweep 4s ease-in-out infinite;
+}
+.a-pop {
+  animation: ilPop 4s ease-out infinite;
+}
+.a-pop2 {
+  animation: ilPop 4s ease-out 0.5s infinite;
+}
+.a-pop3 {
+  animation: ilPop 4s ease-out 1s infinite;
+}
+.a-coin {
+  animation: ilCoin 2.4s ease-in-out infinite;
+}
+.a-coin2 {
+  animation: ilCoin 2.4s ease-in-out 1.2s infinite;
+}
+.a-route {
+  animation: ilRoute 5s ease-in-out infinite;
+}
+.a-drop {
+  animation: ilDrop 2.4s ease-in infinite;
+}
+.a-drop2 {
+  animation: ilDrop 2.4s ease-in 1.2s infinite;
+}
+.a-bounce {
+  animation: ilBounce 2s ease-in-out infinite;
+}
+.a-scan {
+  animation: ilScan 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .il {
+    animation: none !important;
+  }
+  .a-numA {
+    opacity: 0;
+  }
+}

@@ -11,8 +11,16 @@ function readEnvFile(relativePath: string): Record<string, string> {
   );
 }
 
-export const apiTestEnv = readEnvFile('../../api/.env.test');
-export const appTestEnv = readEnvFile('../../app/.env.test');
+const apiAddressOverride = process.env.E2E_API_ADDR;
+
+export const apiTestEnv: Record<string, string> = {
+  ...readEnvFile('../../api/.env.test'),
+  ...(apiAddressOverride ? { HTTP_ADDR: apiAddressOverride } : {}),
+};
+export const appTestEnv: Record<string, string> = {
+  ...readEnvFile('../../app/.env.test'),
+  ...(apiAddressOverride ? { API_URL: `http://${apiAddressOverride}` } : {}),
+};
 export const API_URL = `http://${apiTestEnv.HTTP_ADDR}`;
 export const APP_URL =
   process.env.E2E_BASE_URL ?? apiTestEnv.APP_BASE_URL ?? 'http://localhost:4173';

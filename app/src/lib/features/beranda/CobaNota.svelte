@@ -17,7 +17,9 @@
     class="grid grid-cols-[minmax(0,1fr)] items-start gap-7 hp:grid-cols-2 desktop:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)]"
   >
     <div class="hp:col-span-2 desktop:col-span-1">
-      <h2 id="judul-coba" class="text-judul-bagian font-extrabold">Coba nota rangkapnya</h2>
+      <h2 id="judul-coba" class="text-judul-bagian font-extrabold">
+        Satu nota, dua lembar yang selalu sama
+      </h2>
       <p class="mt-2.5 text-[17px] leading-[26px] text-tinta-redup">
         Ubah sisa roti di lembar toko, kirim, lalu setujui dari salinan penitip. Angka di dua HP
         selalu sama.

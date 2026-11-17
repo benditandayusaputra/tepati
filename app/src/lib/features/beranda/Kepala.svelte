@@ -4,7 +4,7 @@
 
   const SECTIONS = [
     { href: '#alur', label: 'Alur' },
-    { href: '#coba', label: 'Coba nota' },
+    { href: '#coba', label: 'Nota rangkap' },
     { href: '#percaya', label: 'Keamanan' },
     { href: '#siapa', label: 'Untuk siapa' },
   ];
@@ -19,6 +19,6 @@
       </a>
     {/each}
     <a href="/masuk" class="text-tinta no-underline">Masuk</a>
-    <Tombol href="/daftar">Daftar gratis</Tombol>
+    <Tombol href="/daftar">Daftar</Tombol>
   </nav>
 </header>

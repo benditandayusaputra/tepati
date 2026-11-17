@@ -70,17 +70,18 @@ Memajukan jam bisnis lewat `POST /__test/clock` juga menjalankan tenggat yang ja
 
 ## Deploy
 
-Setiap push ke `main` yang lulus alur `e2e` menjalankan alur `deploy`:
+- **Antarmuka**: proyek Vercel `tepati-app` terhubung ke repo (root `app`, dibangun di Vercel). Setiap push ke `main` otomatis menjadi deploy produksi, cabang lain menjadi pratinjau.
+- **API**: citra dibangun di luar VPS, lalu dikirim lewat SSH ke `/srv/tepati/deploy.sh`. Skrip itu memuat citra, lalu `jalankan-api.sh` menjalankan migrasi, menyalakan ulang API, dan memeriksa `/health`.
+  - Dari laptop: `TEPATI_VPS=ubuntu@<host> TEPATI_VPS_KEY=<path kunci> make deploy-api`.
+  - Dari GitHub Actions: alur `.github/workflows/deploy.yml` setelah alur `e2e` lulus di `main`, bila variabel `DEPLOY_ENABLED=true`. Kunci SSH-nya dibatasi `command="/srv/tepati/deploy.sh",restrict`. Setelah API terpasang, alur itu menjalankan E2E-28 terhadap situs live.
 
-1. Membangun citra API, lalu mengirimnya lewat SSH ke VPS. Kunci SSH-nya dibatasi `command="/srv/tepati/deploy.sh",restrict`, jadi hanya bisa memuat citra, menjalankan migrasi, menyalakan ulang API, dan memeriksa `/health`.
-2. Deploy antarmuka ke proyek Vercel `tepati-app` (root `app`, dibangun di Vercel).
-3. Menjalankan E2E-28 terhadap situs live.
+Jangan membangun citra API di VPS. VPS hanya punya 1 GB RAM dan dipakai bersama layanan lain. Percobaan build di sana pada 17 November 2026 membuat VPS kehabisan memori dan layanan lain ikut lambat.
 
-Di VPS, `/srv/tepati` berisi `docker-compose.yml` (PostGIS `tepati-db` dan `tepati-api`), `.env`, dan `deploy.sh`. API bergabung ke jaringan `deploy_default` milik Caddy bersama dengan nama `tepati-api`.
+Antarmuka dan API ter-deploy terpisah, jadi perubahan kontrak API harus tetap cocok dengan versi antarmuka sebelumnya sampai keduanya terpasang.
 
-Pengaturan GitHub di lingkungan `production`:
+Salinan berkas VPS ada di `scripts/vps/`: `docker-compose.yml` (PostGIS `tepati-db` dan `tepati-api`, bergabung ke jaringan `deploy_default` milik Caddy bersama dengan nama `tepati-api`), `deploy.sh`, `jalankan-api.sh`, `kirim-api.sh`, dan cron setel ulang demo. `.env` hanya ada di VPS.
 
 | Jenis | Nama |
 |---|---|
-| Secret | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VERCEL_TOKEN` |
-| Variabel | `DEPLOY_ENABLED=true`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `LIVE_URL` |
+| Secret | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` |
+| Variabel | `DEPLOY_ENABLED=true`, `LIVE_URL` |

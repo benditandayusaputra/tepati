@@ -31,12 +31,6 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           docker save tepati-api:latest | gzip | ssh -i ~/.ssh/deploy -o BatchMode=yes "$VPS_TARGET"
-      - name: Deploy antarmuka ke Vercel
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:

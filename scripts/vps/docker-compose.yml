@@ -1,0 +1,47 @@
+name: tepati
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40", "-c", "work_mem=2MB"]
+    environment:
+      POSTGRES_USER: tepati
+      POSTGRES_DB: tepati
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      default:
+        aliases: [tepati-db]
+    mem_limit: 320m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tepati"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    image: tepati-api:${TEPATI_API_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HTTP_ADDR: 0.0.0.0:8081
+      FILES_DIR: /data/files
+    volumes:
+      - ./data:/data
+    mem_limit: 256m
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default:
+      deploy_default:
+        aliases: [tepati-api]
+
+volumes:
+  db-data:
+
+networks:
+  deploy_default:
+    external: true

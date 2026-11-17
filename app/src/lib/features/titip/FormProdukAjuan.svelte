@@ -1,5 +1,6 @@
 <script lang="ts">
   import { moneyOf } from '#lib/domain/consignment.ts';
+  import { checkPrice, marginLabel } from '#lib/domain/pricing.ts';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
   import Isian from '#lib/ui/Isian.svelte';
   import IsianRupiah from '#lib/ui/IsianRupiah.svelte';
@@ -11,9 +12,32 @@
     items: ItemDraft[];
     isLocked?: boolean;
     errors: Record<string, string>;
+    unitCosts?: Record<string, number>;
+    targetBps?: number;
   }
 
-  let { items = $bindable(), isLocked = false, errors }: Props = $props();
+  const BPS_PER_PERCENT = 100;
+
+  let {
+    items = $bindable(),
+    isLocked = false,
+    errors,
+    unitCosts = {},
+    targetBps = 0,
+  }: Props = $props();
+
+  function warningOf(item: ItemDraft): string {
+    const unitCost = unitCosts[item.productID] ?? 0;
+    const commissionBps = Math.round((item.commissionPercent ?? 0) * BPS_PER_PERCENT);
+    const isCommission = item.model === 'COMMISSION';
+    const price = (isCommission ? item.retailPrice : item.depositPrice) ?? 0;
+    const warning = checkPrice({ model: item.model, price, commissionBps, unitCost, targetBps });
+    if (warning.kind === 'LOSS') return `Rugi ${formatRupiah(warning.lossPerUnit)} per unit`;
+    if (warning.kind === 'LOW_MARGIN') {
+      return `Margin ${marginLabel(warning.marginBps)}, di bawah target ${marginLabel(targetBps)}`;
+    }
+    return '';
+  }
 
   function perUnit(item: ItemDraft): string {
     const money = moneyOf(
@@ -84,6 +108,9 @@
           {/if}
         </div>
         <p class="text-kecil text-tinta-redup">{perUnit(item)}</p>
+        {#if warningOf(item)}
+          <p class="text-kecil font-semibold text-cap-merah">{warningOf(item)}</p>
+        {/if}
       {/if}
     </div>
   {/each}

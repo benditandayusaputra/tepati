@@ -37,7 +37,12 @@
     onsubmit={submit}
   >
     <div class="flex flex-col gap-6">
-      <FormProdukAjuan bind:items={form.items} errors={form.action.fields} />
+      <FormProdukAjuan
+        bind:items={form.items}
+        errors={form.action.fields}
+        unitCosts={data.unitCosts}
+        targetBps={data.targetBps}
+      />
       <FormSyarat bind:terms={form.terms} errors={form.action.fields} />
       <IsianPanjang
         label="Pesan pengantar"

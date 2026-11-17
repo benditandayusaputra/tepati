@@ -4,6 +4,12 @@ const ZONE_LABELS: Record<string, string> = {
   'Asia/Jayapura': 'WIT',
 };
 
+const ZONE_OFFSETS: Record<string, string> = {
+  'Asia/Jakarta': '+07:00',
+  'Asia/Makassar': '+08:00',
+  'Asia/Jayapura': '+09:00',
+};
+
 const DEFAULT_ZONE = 'Asia/Jakarta';
 const DEFAULT_LABEL = 'WIB';
 
@@ -48,4 +54,8 @@ export function clockToMinutes(clock: string): number | null {
   if (!match) return null;
   const minutes = Number(match[1]) * 60 + Number(match[2]);
   return minutes <= 24 * 60 ? minutes : null;
+}
+
+export function localToISO(local: string, timezone: string): string {
+  return `${local}:00${ZONE_OFFSETS[zoneOf(timezone)] ?? ZONE_OFFSETS[DEFAULT_ZONE]}`;
 }

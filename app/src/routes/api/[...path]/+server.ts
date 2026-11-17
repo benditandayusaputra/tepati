@@ -21,6 +21,13 @@ const ALLOWED_PREFIXES = [
   '/stock',
   '/notifications',
   '/tasks',
+  '/disputes',
+  '/delivery-plans',
+  '/failed-deliveries',
+  '/push',
+  '/in-person',
+  '/ledger',
+  '/jastip',
 ];
 const PASSED_HEADERS = [
   'content-type',

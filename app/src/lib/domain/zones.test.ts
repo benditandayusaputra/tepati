@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { clockToMinutes, formatDateTimeInZone, minutesToClock, zoneLabel } from './zones';
+import {
+  clockToMinutes,
+  formatDateTimeInZone,
+  localToISO,
+  minutesToClock,
+  zoneLabel,
+} from './zones';
 
 describe('BR-ORG-08 waktu ditampilkan dalam zona usaha', () => {
   it('menampilkan WIB, WITA, dan WIT untuk saat yang sama', () => {
@@ -24,5 +30,12 @@ describe('FR-JDW-01 jam buka sebagai menit', () => {
   it('menolak jam yang tidak sah', () => {
     expect(clockToMinutes('25:00')).toBeNull();
     expect(clockToMinutes('jam lima')).toBeNull();
+  });
+});
+
+describe('localToISO', () => {
+  it('menambahkan selisih zona usaha', () => {
+    expect(localToISO('2026-12-18T09:30', 'Asia/Makassar')).toBe('2026-12-18T09:30:00+08:00');
+    expect(localToISO('2026-12-18T09:30', 'Eropa/Lain')).toBe('2026-12-18T09:30:00+07:00');
   });
 });

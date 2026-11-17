@@ -19,7 +19,6 @@ export class RegisterScreen {
     await this.page.getByLabel('Email').fill(registration.email);
     await this.page.getByLabel('Kata sandi').fill(registration.password);
     await this.page.getByLabel('Nomor WhatsApp').fill(registration.whatsApp);
-    await this.page.getByLabel('Saya berusia 18 tahun ke atas.').check();
     await this.page.getByLabel(/Saya menyetujui/).check();
     const submit = this.page.getByRole('button', { name: 'Daftar' });
     await expect(submit).toBeEnabled();

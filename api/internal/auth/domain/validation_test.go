@@ -11,7 +11,6 @@ func validRegistration() Registration {
 		Email:        "Anton@Contoh.id",
 		Password:     "roti-manis-pagi-2026",
 		WhatsApp:     "0812-3456-7890",
-		IsAdult:      true,
 		AcceptsTerms: true,
 	}
 }
@@ -34,7 +33,6 @@ func TestFR_AUTH_01_RegistrationValidation(t *testing.T) {
 		{"kata sandi terumum", func(r *Registration) { r.Password = "1234567890" }, "password", CodePasswordCommon},
 		{"whatsapp terlalu pendek", func(r *Registration) { r.WhatsApp = "0812" }, "whatsapp", CodeWhatsAppInvalid},
 		{"whatsapp luar negeri", func(r *Registration) { r.WhatsApp = "+1 202 555 0100" }, "whatsapp", CodeWhatsAppInvalid},
-		{"EC-70 di bawah 18 tahun", func(r *Registration) { r.IsAdult = false }, "is_adult", CodeAgeNotConfirmed},
 		{"tanpa persetujuan ketentuan", func(r *Registration) { r.AcceptsTerms = false }, "accepts_terms", CodeTermsNotAccepted},
 	}
 	for _, tc := range cases {

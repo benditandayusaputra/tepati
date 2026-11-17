@@ -33,7 +33,6 @@ const (
 	CodePasswordIsEmail   = "PASSWORD_IS_EMAIL"
 	CodePasswordCommon    = "PASSWORD_COMMON"
 	CodeWhatsAppInvalid   = "WHATSAPP_INVALID"
-	CodeAgeNotConfirmed   = "AGE_NOT_CONFIRMED"
 	CodeTermsNotAccepted  = "TERMS_NOT_ACCEPTED"
 	CodePasskeyNameLength = "PASSKEY_NAME_LENGTH"
 )
@@ -56,7 +55,6 @@ type Registration struct {
 	Email        string
 	Password     string
 	WhatsApp     string
-	IsAdult      bool
 	AcceptsTerms bool
 }
 
@@ -66,7 +64,6 @@ func ValidateRegistration(input Registration) []FieldError {
 	errors = appendIf(errors, !IsValidEmail(input.Email), "email", CodeEmailInvalid)
 	errors = append(errors, ValidatePassword(input.Password, input.Email)...)
 	errors = appendIf(errors, NormalizeWhatsApp(input.WhatsApp) == "", "whatsapp", CodeWhatsAppInvalid)
-	errors = appendIf(errors, !input.IsAdult, "is_adult", CodeAgeNotConfirmed)
 	errors = appendIf(errors, !input.AcceptsTerms, "accepts_terms", CodeTermsNotAccepted)
 	return errors
 }

@@ -18,7 +18,6 @@ export const actions: Actions = {
     const result = await postJson(event, '/auth/register', {
       ...values,
       password: text(form, 'password'),
-      is_adult: form.get('is_adult') === 'on',
       accepts_terms: form.get('accepts_terms') === 'on',
       captcha_token: text(form, 'captcha_token'),
     });

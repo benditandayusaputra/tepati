@@ -25,7 +25,7 @@ func TestFR_AUTH_01_DuplicateEmailRejected(t *testing.T) {
 	h := newHarness(t)
 	h.register("anton@contoh.id")
 	_, err := h.service.Register(h.ctx, usecase.RegisterInput{
-		Registration: domain.Registration{FullName: "Anton", Email: "ANTON@contoh.id", Password: testPassword, WhatsApp: "081234567890", IsAdult: true, AcceptsTerms: true},
+		Registration: domain.Registration{FullName: "Anton", Email: "ANTON@contoh.id", Password: testPassword, WhatsApp: "081234567890", AcceptsTerms: true},
 		CaptchaToken: "token", ClientIP: testIP,
 	})
 	expectError(t, err, domain.ErrEmailTaken)

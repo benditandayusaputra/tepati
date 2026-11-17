@@ -16,7 +16,6 @@ type registerRequest struct {
 	Email        string `json:"email"`
 	Password     string `json:"password"`
 	WhatsApp     string `json:"whatsapp"`
-	IsAdult      bool   `json:"is_adult"`
 	AcceptsTerms bool   `json:"accepts_terms"`
 	CaptchaToken string `json:"captcha_token"`
 }
@@ -65,7 +64,7 @@ func (h *Handler) register(c fiber.Ctx) error {
 	result, err := h.service.Register(c.Context(), usecase.RegisterInput{
 		Registration: domain.Registration{
 			FullName: request.FullName, Email: request.Email, Password: request.Password,
-			WhatsApp: request.WhatsApp, IsAdult: request.IsAdult, AcceptsTerms: request.AcceptsTerms,
+			WhatsApp: request.WhatsApp, AcceptsTerms: request.AcceptsTerms,
 		},
 		CaptchaToken: request.CaptchaToken,
 		ClientIP:     proxysign.ClientIP(c),

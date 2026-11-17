@@ -103,7 +103,7 @@ func (h *harness) register(email string) usecase.LoginResult {
 	result, err := h.service.Register(h.ctx, usecase.RegisterInput{
 		Registration: domain.Registration{
 			FullName: "Anton Wijaya", Email: email, Password: testPassword, WhatsApp: "081234567890",
-			IsAdult: true, AcceptsTerms: true,
+			AcceptsTerms: true,
 		},
 		CaptchaToken: "token", ClientIP: testIP, UserAgent: browserUA,
 	})

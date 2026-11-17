@@ -68,7 +68,6 @@ var fieldCatalog = map[string]string{
 	"PASSWORD_IS_EMAIL":           "Kata sandi tidak boleh sama dengan email.",
 	"PASSWORD_COMMON":             "Kata sandi ini terlalu umum. Pilih yang lebih sulit ditebak.",
 	"WHATSAPP_INVALID":            "Tulis nomor WhatsApp Indonesia, misalnya 0812 3456 7890.",
-	"AGE_NOT_CONFIRMED":           "Tepati hanya untuk pengguna berusia 18 tahun ke atas.",
 	"TERMS_NOT_ACCEPTED":          "Setujui Ketentuan dan Kebijakan Privasi untuk mendaftar.",
 	"PASSKEY_NAME_LENGTH":         "Nama passkey 1 sampai 40 karakter.",
 	"FILE_TOO_LARGE":              "Ukuran berkas paling besar 1 MB.",

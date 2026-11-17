@@ -15,6 +15,8 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 | github.com/signintech/gopdf | 0.38.4 | MIT | PDF resmi dokumen (ADR 0004) |
 | rsc.io/qr | 0.2.0 | BSD-3-Clause | Kode QR di PDF menuju `/cek` |
 | golang.org/x/text | 0.44.0 | BSD-3-Clause | Normalisasi NFC untuk JSON kanonik (BR-DOC-01) |
+| github.com/SherClockHolmes/webpush-go | 1.4.0 | MIT | Mengirim pemberitahuan dorong Web Push dengan VAPID (FR-NTF-08) |
+| github.com/golang-jwt/jwt/v5 | 5.3.1 | MIT | Dependensi tidak langsung webpush-go untuk tanda tangan VAPID |
 
 ## Antarmuka dan uji (JavaScript)
 
@@ -31,6 +33,8 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 | postcss | MIT | Pemeriksa komentar CSS |
 | @playwright/test | Apache-2.0 | Uji ujung ke ujung |
 | @axe-core/playwright | MPL-2.0 | Pemeriksaan aksesibilitas di uji |
+| uqr | MIT | Membuat matriks QR di peramban untuk Konfirmasi Langsung tanpa sinyal |
+| jsqr | Apache-2.0 | Membaca QR dari kamera atau foto untuk Konfirmasi Langsung |
 
 ## Alat
 

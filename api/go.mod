@@ -3,6 +3,7 @@ module github.com/benditandayusaputra/tepati/api
 go 1.26.0
 
 require (
+	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/gofiber/fiber/v3 v3.7.0
 	github.com/google/uuid v1.6.0

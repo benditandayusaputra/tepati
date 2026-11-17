@@ -27,4 +27,5 @@ regexes = [
   '''^(c2VlZC11amktc2VnZWwtdGVwYXRpLTMyLWJ5dGUhISE=|c2VlZC1kZXYtc2VnZWwtdGVwYXRpLTMyLWJ5dGVzISE=)$''',
   '''^(a3VuY2ktdWppLXJla2VuaW5nLXRlcGF0aS0zMmJ5dGU=|a3VuY2ktZGV2LXJla2VuaW5nLXRlcGF0aS0zMmJ5dGU=)$''',
   '''^kunci-(uji|dev)-rekening-tepati-32byte$''',
+  '''^(5ea7262b176e63b9ee291b894f197f4506007b015e0b3753894b9b5e4c5de47d|b0f49573d4cbc5494f5b8902153f66b1a1cfeb540c917a35d7ff87e6c3a6666e)$''',
 ]

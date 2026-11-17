@@ -14,11 +14,12 @@ import (
 )
 
 type Repository struct {
+	pool    *pgxpool.Pool
 	queries *notifydb.Queries
 }
 
 func New(pool *pgxpool.Pool) Repository {
-	return Repository{queries: notifydb.New(pool)}
+	return Repository{pool: pool, queries: notifydb.New(pool)}
 }
 
 func (r Repository) List(ctx context.Context, userID uuid.UUID) ([]usecase.Notification, error) {

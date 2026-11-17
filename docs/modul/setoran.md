@@ -18,6 +18,13 @@ Catatan ini menjelaskan kode di `api/internal/count`, `api/internal/settlement`,
 - Penitip mengonfirmasi atau menolak pembayaran (BR-STL-12). Pembayaran yang tidak ditanggapi dianggap diterima lewat mesin tenggat. Kredit tidak pernah membuat tagihan negatif (BR-STL-05).
 - Jatuh tempo mengikuti hari bayar di Kesepakatan, lewat itu berstatus terlambat (FR-STL-03).
 
+## Setoran pengganti dan susulan
+
+- `REPLACEMENT` dibuat saat sanggahan toko menahan alokasi atau mengurangi nilai. Setoran lama `REPLACED`, atau `VOID` bila tidak ada alokasi tersisa. Pembayaran yang masih menunggu ikut pindah dan potongan kredit dikembalikan sebagai saldo.
+- `SUPPLEMENTARY` dibuat untuk koreksi yang menambah hak penitip dan untuk alokasi yang dilepas setelah sanggahan selesai.
+- Setoran `DISPUTED` tidak bisa dibayar. Jatuh tempo diperpanjang sebanyak hari disanggah (BR-STL-21).
+- Rincian di `sanggahan.md`.
+
 ## Belum dikerjakan
 
 - Kompensasi dan biaya tambahan masih 0. Tabel `settlement_charges` dan `settlement_adjustments` sudah ada.

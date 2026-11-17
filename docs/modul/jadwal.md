@@ -37,12 +37,9 @@ Mengubah pengumuman membuat nomor baru yang menggantikan yang lama. Bila perubah
 - `/app/jadwal/toko/[id]` kalender 14 hari untuk penitip mitra. Pihak lain mendapat 404.
 - `/t/[slug]` status publik "Buka", "Tutup hari ini", atau "Tutup sementara sampai ...".
 
-## Belum dikerjakan di kartu ini
+## Pengikut pengumuman
 
-- Pemberitahuan ke penitip (aplikasi, dorong, email) menunggu K-20 dan K-26.
-- Pembatalan rencana antar yang terdampak (BR-JDW-06) menunggu K-25.
-- Penyaringan batch mudah basi (BR-JDW-07) belum dihubungkan ke modul produk.
-- Tabel kemitraan dan Kesepakatan dilengkapi di migrasi `00012` (lihat `kemitraan.md`).
+`Service.Followers` dipanggil di transaksi pengumuman. Modul antar membatalkan rencana yang terdampak dan mengirim pemberitahuan mendesak ke semua penitip aktif (lihat `antar.md`). Toko melihat tanda terkirim dan dibaca kabar tutup di `/app/jadwal` dari `GET /notifications/receipts/closures`.
 
 `usecase.Service.StoreDays` dipakai modul titipan untuk menghitung batas 48 jam yang melewati hari tutup toko (BR-DRP-15).
 
@@ -50,4 +47,4 @@ Mengubah pengumuman membuat nomor baru yang menggantikan yang lama. Bila perubah
 
 - Domain: `schedule/domain/*_test.go`.
 - Integrasi: `schedule/usecase/schedule_integration_test.go`, termasuk `TestBR_JDW_03_TimelinessAtZoneBoundaries` di batas WIB, WITA, dan WIT, `TestBR_JDW_10_ClosureIsNumberedAndSealed`, dan isolasi `TestFR_JDW_06_PartnerSeesCalendarStrangerGetsNotFound`.
-- E2E: `e2e/tests/jadwal/e2e-08-umumkan-tutup.spec.ts` (bagian pengumuman. Spanduk dan rencana antar menyusul).
+- E2E: `e2e-08-umumkan-tutup` (Alur I dengan spanduk mendesak dan rencana batal), `e2e-11-tenggat-libur`, `e2e-12-basi-saat-tutup`.

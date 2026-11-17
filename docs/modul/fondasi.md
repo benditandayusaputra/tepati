@@ -29,6 +29,11 @@ Catatan ini menjelaskan kerangka yang dipakai semua modul: `api/internal/platfor
 | `POST /__test/factory/user` | Buat akun uji, terverifikasi atau belum |
 | `GET /__test/mailbox?to=` | Baca email di antrean untuk alamat itu |
 | `POST /__test/factory/listing`, `product`, `terms`, `store-hours` | Lokasi dan profil usaha di direktori, produk, Kesepakatan dengan butir produk, dan jam buka toko |
+| `POST /__test/factory/stock`, `count` | Titipan Masuk yang sudah dikonfirmasi penitip, dan Hitung Sisa oleh toko atau penitip, lewat usecase yang sama |
+
+Skenario yang memajukan jam server diberi tag `@jam` dan berjalan di proyek `chromium-jam` satu per satu setelah proyek lain selesai, karena jam bisnis berlaku untuk semua skenario.
+
+`internal/assembly` merakit modul titipan, Hitung Sisa, Setoran, dan sanggahan beserta port lintas modulnya. `cmd/api` dan `testkit.NewOperations` memakai perakitan yang sama.
 
 Memajukan jam bisnis lewat `POST /__test/clock` juga menjalankan tenggat yang jatuh tempo.
 

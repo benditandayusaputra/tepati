@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export interface Registration {
   fullName: string;
@@ -21,7 +21,9 @@ export class RegisterScreen {
     await this.page.getByLabel('Nomor WhatsApp').fill(registration.whatsApp);
     await this.page.getByLabel('Saya berusia 18 tahun ke atas.').check();
     await this.page.getByLabel(/Saya menyetujui/).check();
-    await this.page.getByRole('button', { name: 'Daftar' }).click();
+    const submit = this.page.getByRole('button', { name: 'Daftar' });
+    await expect(submit).toBeEnabled();
+    await submit.press('Enter');
   }
 }
 

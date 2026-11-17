@@ -23,6 +23,7 @@ export default defineConfig({
     baseURL: APP_URL,
     locale: 'id-ID',
     timezoneId: 'Asia/Jakarta',
+    serviceWorkers: 'block',
     trace: 'on-first-retry',
     video: 'retain-on-failure',
     screenshot: 'only-on-failure',

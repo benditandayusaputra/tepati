@@ -6,6 +6,8 @@ interface Inbox {
   data: { items: { id: string; type: string; title: string; link: string }[] };
 }
 
+test.use({ serviceWorkers: 'allow' });
+
 test(
   'E2E-23 pemberitahuan dorong aktif, uji kirim sampai, kabar tutup tercatat terkirim',
   {

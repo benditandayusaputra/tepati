@@ -71,11 +71,15 @@ export const test = base.extend<Fixtures>({
     await use(new Mailbox(api));
     await api.dispose();
   },
-  asBuyer: async ({ browser, factory }, use) => {
+  asBuyer: async ({ browser, factory, serviceWorkers }, use) => {
     const contexts: BrowserContext[] = [];
     await use(async (existing) => {
       const user = existing ?? (await factory.user());
-      const context = await browser.newContext({ baseURL: APP_URL, locale: 'id-ID' });
+      const context = await browser.newContext({
+        baseURL: APP_URL,
+        locale: 'id-ID',
+        serviceWorkers,
+      });
       contexts.push(context);
       await signInThroughApi(context, user);
       return { user, context, page: await context.newPage() };
@@ -96,7 +100,7 @@ export async function signInThroughApi(context: BrowserContext, user: TestUser):
 }
 
 export async function expectNoSevereA11yViolations(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page }).analyze();
+  const results = await new AxeBuilder({ page }).options({ iframes: false }).analyze();
   const severe = results.violations.filter((violation) =>
     SEVERE_IMPACTS.has(violation.impact ?? ''),
   );

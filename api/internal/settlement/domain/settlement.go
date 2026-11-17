@@ -12,8 +12,12 @@ const (
 	StatusPartiallyPaid = "PARTIALLY_PAID"
 	StatusPaid          = "PAID"
 	StatusDisputed      = "DISPUTED"
+	StatusReplaced      = "REPLACED"
+	StatusVoid          = "VOID"
 
-	KindRegular = "REGULAR"
+	KindRegular       = "REGULAR"
+	KindReplacement   = "REPLACEMENT"
+	KindSupplementary = "SUPPLEMENTARY"
 
 	ScheduleOnCount = "ON_COUNT"
 	ScheduleWeekly  = "WEEKLY"
@@ -31,6 +35,8 @@ const (
 	daysPerWeek        = 7
 	maxRejectionNote   = 500
 	minRejectionLength = 0
+	minDisputeNote     = 20
+	maxDisputeNote     = 1000
 )
 
 var (
@@ -39,6 +45,10 @@ var (
 	ErrNotPayable       = kernel.Rule("PAYMENT_NOT_ALLOWED")
 	ErrWriteOffTooLarge = kernel.Rule("WRITE_OFF_TOO_LARGE")
 	ErrAlreadyDecided   = kernel.Rule("ALREADY_DECIDED")
+	ErrNotDisputable    = kernel.Rule("SETTLEMENT_NOT_DISPUTABLE")
+
+	storeDisputeReasons     = []string{"AMOUNT_TOO_HIGH"}
+	consignorDisputeReasons = []string{"TERMS_WRONG", "OTHER"}
 
 	rejectionReasons = []string{"AMOUNT_WRONG", "NOT_RECEIVED", "WRONG_ACCOUNT", "PROOF_UNREADABLE", "OTHER"}
 )
@@ -168,4 +178,19 @@ func IsOverdue(status string, dueDate, now time.Time, zone *time.Location) bool 
 	local := now.In(zone)
 	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
 	return today.After(dueDate)
+}
+
+func ValidateValueDispute(isStore bool, reason, note string) []kernel.FieldError {
+	reasons := consignorDisputeReasons
+	if isStore {
+		reasons = storeDisputeReasons
+	}
+	errors := []kernel.FieldError{}
+	if !slices.Contains(reasons, reason) {
+		errors = append(errors, kernel.FieldError{Field: "reason", Code: "OPTION_UNKNOWN"})
+	}
+	if length := len([]rune(note)); length < minDisputeNote || length > maxDisputeNote {
+		errors = append(errors, kernel.FieldError{Field: "note", Code: "NOTE_LENGTH"})
+	}
+	return errors
 }

@@ -59,6 +59,9 @@ func (s *Service) confirmPayment(ctx context.Context, repo Repository, open open
 	if err := s.applyPayment(ctx, repo, open.settlement, payment); err != nil {
 		return err
 	}
+	if err := s.journal().PaymentConfirmed(ctx, payment.ID); err != nil {
+		return err
+	}
 	title := "Pembayaran " + kernel.FormatRupiah(payment.Amount) + " untuk " + open.settlement.Number + " diterima"
 	if method == confirmAuto {
 		title = "Pembayaran " + kernel.FormatRupiah(payment.Amount) + " untuk " + open.settlement.Number + " dianggap diterima"

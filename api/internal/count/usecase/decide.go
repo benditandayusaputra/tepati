@@ -65,6 +65,9 @@ func (s *Service) confirm(ctx context.Context, repo Repository, count CountRecor
 	if err != nil {
 		return err
 	}
+	if err := s.journal().CountConfirmed(ctx, count.ID); err != nil {
+		return err
+	}
 	if err := repo.CancelDeadlines(ctx, count.ID, now); err != nil {
 		return err
 	}
@@ -74,9 +77,10 @@ func (s *Service) confirm(ctx context.Context, repo Repository, count CountRecor
 }
 
 type RejectInput struct {
-	Reason   string
-	Note     string
-	Proposal map[string]int
+	Reason          string
+	Note            string
+	Proposal        map[string]int64
+	EvidenceFileIDs []uuid.UUID
 }
 
 func (s *Service) Reject(ctx context.Context, actor Actor, countID uuid.UUID, input RejectInput) error {
@@ -88,44 +92,80 @@ func (s *Service) Reject(ctx context.Context, actor Actor, countID uuid.UUID, in
 		if err != nil {
 			return err
 		}
-		now := s.Clock.Now()
-		if err := s.openDispute(ctx, repo, open, disputeRequest{actor: actor, input: input, at: now}); err != nil {
+		if err := ensureNotPaid(ctx, repo, countID); err != nil {
 			return err
 		}
+		disputeID, err := s.openDispute(ctx, repo, open, disputeRequest{actor: actor, input: input})
+		if err != nil {
+			return err
+		}
+		if err := s.holdForStore(ctx, repo, open, disputeID); err != nil {
+			return err
+		}
+		now := s.Clock.Now()
 		if err := repo.UpdateStatus(ctx, StatusChange{CountID: countID, Status: domain.StatusDisputed, At: now}); err != nil {
 			return err
 		}
-		if err := repo.CancelDeadlines(ctx, countID, now); err != nil {
-			return err
-		}
-		return repo.Notify(ctx, open.partner(), Notice{
-			Type: "COUNT_DISPUTED", Title: open.own.Name + " menolak Hitung Sisa " + open.count.Number, Link: countLink + countID.String(), At: now,
-		})
+		return repo.CancelDeadlines(ctx, countID, now)
 	})
+}
+
+func ensureNotPaid(ctx context.Context, repo Repository, countID uuid.UUID) error {
+	settlement, err := repo.SettlementOf(ctx, countID)
+	if err != nil {
+		return err
+	}
+	if settlement != nil && settlement.HasConfirmedPayment {
+		return domain.ErrLockedByPayment
+	}
+	return nil
 }
 
 type disputeRequest struct {
 	actor Actor
 	input RejectInput
-	at    time.Time
 }
 
-func (s *Service) openDispute(ctx context.Context, repo Repository, open openCount, request disputeRequest) error {
-	proposal := map[string]any{}
-	for product, qty := range request.input.Proposal {
-		proposal[product] = qty
-	}
-	disputeID, err := repo.OpenDispute(ctx, Dispute{
-		SubjectID: open.count.ID, PartnershipID: open.count.PartnershipID, ClaimantSide: open.side(), RespondentSide: open.count.RecorderSide,
-		Reason: request.input.Reason, Note: request.input.Note, Proposal: proposal, OpenedBy: request.actor.UserID, At: request.at,
-	})
+func (s *Service) openDispute(ctx context.Context, repo Repository, open openCount, request disputeRequest) (uuid.UUID, error) {
+	lines, err := repo.Lines(ctx, open.count.ID)
 	if err != nil {
-		return err
+		return uuid.Nil, err
 	}
+	isBounded, err := domain.ClassifyRejection(request.input.Reason, rejectionLines(lines), request.input.Proposal)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return s.Disputes.Open(ctx, DisputeRequest{
+		SubjectID: open.count.ID, SubjectNumber: open.count.Number, PartnershipID: open.count.PartnershipID, ClaimantSide: open.side(),
+		Reason: request.input.Reason, Note: request.input.Note, Proposal: request.input.Proposal, IsBounded: isBounded,
+		EvidenceFileIDs: request.input.EvidenceFileIDs, OpenedBy: request.actor.UserID,
+	})
+}
+
+func rejectionLines(lines []LineView) []domain.RejectionLine {
+	converted := make([]domain.RejectionLine, 0, len(lines))
+	for _, line := range lines {
+		converted = append(converted, domain.RejectionLine{
+			ProductKey: line.ProductID.String(), Recorded: line.Recorded, Remaining: line.Remaining, Returned: line.Returned,
+		})
+	}
+	return converted
+}
+
+func (s *Service) holdForStore(ctx context.Context, repo Repository, open openCount, disputeID uuid.UUID) error {
 	if open.side() != domain.SideStore {
 		return nil
 	}
-	return repo.HoldAllocations(ctx, open.count.ID, disputeID)
+	settlementIDs, err := repo.HoldAllocations(ctx, open.count.ID, disputeID)
+	if err != nil {
+		return err
+	}
+	for _, settlementID := range settlementIDs {
+		if err := s.Settlements.Rebuild(ctx, settlementID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) ConfirmByDeadline(ctx context.Context, countID uuid.UUID) error {
@@ -156,6 +196,7 @@ type SheetLine struct {
 	Recorded    int
 	Terms       domain.Terms
 	Batches     []Batch
+	StoreFault  string
 }
 
 type Sheet struct {
@@ -185,6 +226,13 @@ func (s *Service) Sheet(ctx context.Context, actor Actor, partnershipID uuid.UUI
 		return Sheet{}, err
 	}
 	sheet.Lines = sheetLines(batches)
+	faults, err := repo.StoreFaultClosures(ctx, partnershipID)
+	if err != nil {
+		return Sheet{}, err
+	}
+	for index := range sheet.Lines {
+		sheet.Lines[index].StoreFault = faults[sheet.Lines[index].ProductID]
+	}
 	return sheet, nil
 }
 

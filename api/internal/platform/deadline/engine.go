@@ -111,7 +111,7 @@ func (e *Engine) settle(ctx context.Context, queries *deadlinedb.Queries, id uui
 	now := e.clock.Now()
 	handlerErr := e.handle(ctx, due)
 	if handlerErr == nil {
-		return queries.CompleteDeadline(ctx, deadlinedb.CompleteDeadlineParams{At: &now, ID: id})
+		return queries.CompleteDeadline(ctx, deadlinedb.CompleteDeadlineParams{At: &now, ID: id, ClaimedDueAt: due.DueAt})
 	}
 	e.logger.Error("deadline handler failed", slog.String("kind", due.Kind), slog.String("error", handlerErr.Error()))
 	message := handlerErr.Error()

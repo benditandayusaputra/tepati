@@ -72,27 +72,6 @@ func TestBR_DRP_15_DeemedWindowSkipsClosedDays(t *testing.T) {
 	}
 }
 
-func TestBR_DRP_14_DistanceBuckets(t *testing.T) {
-	store := &Point{Latitude: -7.9666, Longitude: 112.6326}
-	cases := []struct {
-		name string
-		at   *Point
-		want string
-	}{
-		{"di depan toko", &Point{Latitude: -7.9667, Longitude: 112.6327}, BucketNear},
-		{"sekitar 300 meter", &Point{Latitude: -7.9693, Longitude: 112.6326}, BucketMid},
-		{"dua kilometer", &Point{Latitude: -7.9846, Longitude: 112.6326}, BucketFar},
-		{"tanpa lokasi", nil, BucketUnknown},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := DistanceBucket(tc.at, store); got != tc.want {
-				t.Fatalf("bucket = %s, want %s", got, tc.want)
-			}
-		})
-	}
-}
-
 func TestBR_DRP_19_ShortfallReason(t *testing.T) {
 	cases := []struct {
 		name  string

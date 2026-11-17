@@ -127,7 +127,9 @@ func TestFR_CNT_08_DeemedAndRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = h.counts.Reject(h.ctx, h.store, second, usecase.RejectInput{Reason: "REMAINING_QTY_WRONG", Note: "Sisa di rak masih lima bungkus roti."})
+	err = h.counts.Reject(h.ctx, h.store, second, usecase.RejectInput{
+		Reason: "REMAINING_QTY_WRONG", Note: "Sisa di rak masih lima bungkus roti.", Proposal: map[string]int64{h.rotiID.String(): 5},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

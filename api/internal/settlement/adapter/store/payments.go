@@ -138,6 +138,7 @@ func (r repository) Settlement(ctx context.Context, settlementID, orgID uuid.UUI
 	}
 	settlement := settlementOf(settlementdb.Settlement{
 		ID: row.ID, Number: row.Number, PartnershipID: row.PartnershipID, ConsignorOrgID: row.ConsignorOrgID, Schedule: row.Schedule,
+		Kind: row.Kind, ParentID: row.ParentID, DisputedSince: row.DisputedSince, ExtendedDays: row.ExtendedDays,
 		PeriodStart: row.PeriodStart, PeriodEnd: row.PeriodEnd, Status: row.Status, GrossAmount: row.GrossAmount,
 		StoreShareAmount: row.StoreShareAmount, ConsignorShareAmount: row.ConsignorShareAmount, CreditApplied: row.CreditApplied,
 		ChargesTotal: row.ChargesTotal, AmountDue: row.AmountDue, PaidTotal: row.PaidTotal, DueDate: row.DueDate, IssuedAt: row.IssuedAt,
@@ -170,7 +171,9 @@ func (r repository) Counts(ctx context.Context, settlementID uuid.UUID) ([]useca
 	}
 	counts := make([]usecase.CountRef, 0, len(rows))
 	for _, row := range rows {
-		counts = append(counts, usecase.CountRef(row))
+		counts = append(counts, usecase.CountRef{
+			ID: row.ID, Number: row.Number, OccurredAt: row.OccurredAt, Status: row.Status, ReceivedAt: row.ReceivedAt, RecorderSide: row.RecorderSide,
+		})
 	}
 	return counts, nil
 }
@@ -199,7 +202,7 @@ func (r repository) Settlements(ctx context.Context, orgID uuid.UUID, partnershi
 			return nil, fmt.Errorf("load store zone: %w", err)
 		}
 		settlements = append(settlements, usecase.SettlementRecord{
-			ID: row.ID, Number: row.Number, Status: row.Status, Bill: domain.Bill{AmountDue: row.AmountDue}, PaidTotal: row.PaidTotal,
+			ID: row.ID, Number: row.Number, Kind: row.Kind, Status: row.Status, Bill: domain.Bill{AmountDue: row.AmountDue}, PaidTotal: row.PaidTotal,
 			DueDate: row.DueDate, IssuedAt: row.IssuedAt, PartnershipID: row.PartnershipID, StoreID: row.StoreOrgID,
 			ConsignorName: row.ConsignorName, StoreName: row.StoreName, StoreZone: zone,
 		})

@@ -121,9 +121,10 @@ func (h *Handler) confirm(c fiber.Ctx) error {
 }
 
 type rejectRequest struct {
-	Reason   string         `json:"reason"`
-	Note     string         `json:"note"`
-	Proposal map[string]int `json:"proposal"`
+	Reason          string           `json:"reason"`
+	Note            string           `json:"note"`
+	Proposal        map[string]int64 `json:"proposal"`
+	EvidenceFileIDs []uuid.UUID      `json:"evidence_file_ids"`
 }
 
 func (h *Handler) reject(c fiber.Ctx) error {
@@ -168,12 +169,13 @@ type termsView struct {
 }
 
 type sheetLineView struct {
-	ProductID   uuid.UUID `json:"product_id"`
-	ProductName string    `json:"product_name"`
-	SKU         string    `json:"sku"`
-	Unit        string    `json:"unit"`
-	Recorded    int       `json:"recorded_qty"`
-	Terms       termsView `json:"terms"`
+	ProductID         uuid.UUID `json:"product_id"`
+	ProductName       string    `json:"product_name"`
+	SKU               string    `json:"sku"`
+	Unit              string    `json:"unit"`
+	Recorded          int       `json:"recorded_qty"`
+	Terms             termsView `json:"terms"`
+	StoreFaultClosure string    `json:"store_fault_closure"`
 }
 
 type sheetView struct {
@@ -194,7 +196,7 @@ func sheetViewOf(sheet usecase.Sheet) sheetView {
 	for _, line := range sheet.Lines {
 		lines = append(lines, sheetLineView{
 			ProductID: line.ProductID, ProductName: line.ProductName, SKU: line.SKU, Unit: line.Unit, Recorded: line.Recorded,
-			Terms: termsView(line.Terms),
+			Terms: termsView(line.Terms), StoreFaultClosure: line.StoreFault,
 		})
 	}
 	return sheetView{
@@ -222,6 +224,7 @@ type detailView struct {
 	MySide           string     `json:"my_side"`
 	ConsignorName    string     `json:"consignor_name"`
 	StoreName        string     `json:"store_name"`
+	StoreTimezone    string     `json:"store_timezone"`
 	NoteKind         string     `json:"note_kind"`
 	ConfirmMethod    string     `json:"confirm_method"`
 	Lines            []lineView `json:"lines"`
@@ -241,6 +244,9 @@ func detailViewOf(detail usecase.Detail) detailView {
 		StoreName: count.StoreName, NoteKind: count.NoteKind, ConfirmMethod: count.ConfirmMethod, Lines: []lineView{},
 		Gross: detail.Total.Gross, Store: detail.Total.Store, Consignor: detail.Total.Consignor, CanDecide: detail.CanDecide,
 		DeemedAt: detail.DeemedAt,
+	}
+	if count.StoreZone != nil {
+		view.StoreTimezone = count.StoreZone.String()
 	}
 	for _, line := range detail.Lines {
 		view.Lines = append(view.Lines, lineView{

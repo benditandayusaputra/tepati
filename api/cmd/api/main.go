@@ -58,6 +58,12 @@ func run(logger *slog.Logger) error {
 	if err := server.background.settlements.EnsurePeriodicRuns(ctx); err != nil {
 		return err
 	}
+	if err := server.background.deliveries.EnsureStandingRuns(ctx); err != nil {
+		return err
+	}
+	if err := server.background.ledger.EnsureDepreciationRuns(ctx); err != nil {
+		return err
+	}
 	go server.mailWorker.Run(ctx)
 	go server.background.deadlines.Run(ctx)
 	go server.background.hub.Run(ctx)
@@ -100,6 +106,7 @@ func assemble(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (serve
 	}
 	deps := testhooks.Deps{
 		Pool: pool, Environment: cfg.Environment, Hasher: newHasher(cfg), IDs: ids, Documents: modules.documents, Deadlines: modules.deadlines,
+		Drops: modules.drops, Counts: modules.counts,
 	}
 	if err := hooks.Mount(app, deps); err != nil {
 		return server{}, err

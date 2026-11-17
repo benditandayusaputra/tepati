@@ -34,6 +34,7 @@ func (h *Handler) Register(router fiber.Router) {
 	group.Post("/:id/payments", h.recordPayment)
 	group.Post("/:id/cash", h.receiveCash)
 	group.Post("/:id/write-off", h.action(h.service.WriteOff))
+	group.Post("/:id/disputes", h.dispute)
 	payments := router.Group("/payments", h.auth.RequireSession)
 	payments.Post("/:id/confirm", h.action(h.service.ConfirmPayment))
 	payments.Post("/:id/reject", h.rejectPayment)
@@ -144,4 +145,24 @@ func (h *Handler) rejectPayment(c fiber.Ctx) error {
 		return h.responder.Error(c, h.logger, err)
 	}
 	return h.responder.Result(c, h.logger, fiber.Map{"id": id}, h.service.RejectPayment(c.Context(), actorOf(c), id, request.Reason, request.Note))
+}
+
+type disputeRequest struct {
+	Reason          string      `json:"reason"`
+	Note            string      `json:"note"`
+	Amount          int64       `json:"amount"`
+	EvidenceFileIDs []uuid.UUID `json:"evidence_file_ids"`
+}
+
+func (h *Handler) dispute(c fiber.Ctx) error {
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return h.responder.Error(c, h.logger, kernel.ErrNotFound)
+	}
+	var request disputeRequest
+	if err := httpx.DecodeStrict(c, &request); err != nil {
+		return h.responder.Error(c, h.logger, err)
+	}
+	disputeID, err := h.service.DisputeValue(c.Context(), actorOf(c), id, usecase.ValueDisputeInput(request))
+	return h.responder.Result(c, h.logger, fiber.Map{"id": disputeID}, err)
 }

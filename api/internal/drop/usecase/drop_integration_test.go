@@ -228,7 +228,8 @@ func TestBR_DRP_01_RulesAndIsolation(t *testing.T) {
 		t.Fatalf("unknown product err = %v", err)
 	}
 	if err := h.service.RejectByConsignor(h.ctx, h.consignor, id, usecase.RejectInput{
-		Rejection: domain.Rejection{Reason: domain.ReasonQtyMismatch, Note: "Saya hanya menitipkan dua bungkus roti hari ini."},
+		Rejection: domain.Rejection{Reason: domain.ReasonQtyMismatch, Note: "Saya menitipkan empat bungkus roti hari ini."},
+		Proposal:  map[string]int64{h.rotiID.String(): 4},
 	}); err != nil {
 		t.Fatal(err)
 	}

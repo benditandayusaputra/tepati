@@ -37,9 +37,9 @@ func New(pool *pgxpool.Pool, sealer seal.Writer) *Store {
 	return &Store{pool: pool, sealer: sealer}
 }
 
-func (s *Store) InTx(ctx context.Context, fn func(usecase.Repository) error) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		return fn(repository{db: tx, queries: scheduledb.New(tx), sealer: s.sealer})
+func (s *Store) InTx(ctx context.Context, fn func(context.Context, usecase.Repository) error) error {
+	return database.InTx(ctx, s.pool, func(txCtx context.Context, tx pgx.Tx) error {
+		return fn(txCtx, repository{db: tx, queries: scheduledb.New(tx), sealer: s.sealer})
 	})
 }
 

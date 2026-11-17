@@ -22,9 +22,11 @@ const (
 var Zones = []string{"Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"}
 
 type Service struct {
-	Store Store
-	Clock Clock
-	IDs   IDGenerator
+	Store    Store
+	Disputes DisputeOpener
+	Journal  Journal
+	Clock    Clock
+	IDs      IDGenerator
 }
 
 func (s *Service) IssueOnCount(ctx context.Context, partnershipID uuid.UUID, at time.Time) error {
@@ -43,29 +45,55 @@ func (s *Service) issue(ctx context.Context, repo Repository, partnership Partne
 	if err != nil || len(allocations) == 0 {
 		return err
 	}
-	lines := make([]domain.Totals, 0, len(allocations))
-	ids := make([]uuid.UUID, 0, len(allocations))
-	for _, allocation := range allocations {
+	_, err = s.issueBatch(ctx, repo, partnership, batch{
+		kind: domain.KindRegular, period: periodOf(partnership.Schedule, window, allocations), allocations: allocations,
+	})
+	return err
+}
+
+type batch struct {
+	kind        string
+	parentID    *uuid.UUID
+	period      domain.Period
+	dueDate     *time.Time
+	allocations []Allocation
+}
+
+func (s *Service) issueBatch(ctx context.Context, repo Repository, partnership Partnership, b batch) (SettlementRecord, error) {
+	lines := make([]domain.Totals, 0, len(b.allocations))
+	ids := make([]uuid.UUID, 0, len(b.allocations))
+	for _, allocation := range b.allocations {
 		lines, ids = append(lines, allocation.Totals), append(ids, allocation.ID)
 	}
 	credit, err := repo.CreditBalance(ctx, partnership.ID)
 	if err != nil {
-		return err
+		return SettlementRecord{}, err
 	}
-	settlement := s.newSettlement(partnership, domain.BillOf(domain.Sum(lines), 0, credit), periodOf(partnership.Schedule, window, allocations))
+	charges, err := repo.LockUnsettledCharges(ctx, partnership.ID)
+	if err != nil {
+		return SettlementRecord{}, err
+	}
+	settlement := s.newSettlement(partnership, domain.BillOf(domain.Sum(lines), totalOf(charges), credit), b.period)
+	settlement.Kind, settlement.ParentID = b.kind, b.parentID
+	if b.dueDate != nil {
+		settlement.DueDate = *b.dueDate
+	}
 	if settlement.Number, err = repo.NextNumber(ctx, partnership, settlement.IssuedAt); err != nil {
-		return err
+		return SettlementRecord{}, err
 	}
 	if err := repo.InsertSettlement(ctx, settlement, ids); err != nil {
-		return err
+		return SettlementRecord{}, err
+	}
+	if err := repo.LinkCharges(ctx, settlement.ID, chargeIDs(charges)); err != nil {
+		return SettlementRecord{}, err
 	}
 	if settlement.Bill.CreditApplied > 0 {
 		err := repo.AddCredit(ctx, Credit{PartnershipID: partnership.ID, Kind: creditApplied, Amount: -settlement.Bill.CreditApplied, SourceID: settlement.ID, At: settlement.IssuedAt})
 		if err != nil {
-			return err
+			return SettlementRecord{}, err
 		}
 	}
-	return s.announce(ctx, repo, settlement)
+	return settlement, s.announce(ctx, repo, settlement)
 }
 
 func periodOf(schedule string, window domain.Period, allocations []Allocation) domain.Period {
@@ -150,5 +178,39 @@ func (s *Service) EnsurePeriodicRuns(ctx context.Context) error {
 			}
 		}
 		return nil
+	})
+}
+
+func totalOf(charges []ChargeLine) int64 {
+	var total int64
+	for _, charge := range charges {
+		total += charge.Amount
+	}
+	return total
+}
+
+func chargeIDs(charges []ChargeLine) []uuid.UUID {
+	ids := make([]uuid.UUID, 0, len(charges))
+	for _, charge := range charges {
+		ids = append(ids, charge.ID)
+	}
+	return ids
+}
+
+func (s *Service) IssueChargeFallback(ctx context.Context, partnershipID uuid.UUID) error {
+	return s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
+		partnership, err := repo.LockPartnership(ctx, partnershipID)
+		if err != nil {
+			return err
+		}
+		charges, err := repo.LockUnsettledCharges(ctx, partnershipID)
+		if err != nil || len(charges) == 0 {
+			return err
+		}
+		now := s.Clock.Now()
+		_, err = s.issueBatch(ctx, repo, partnership, batch{
+			kind: domain.KindSupplementary, period: domain.Period{Start: now, End: now.Add(time.Microsecond)}, allocations: []Allocation{},
+		})
+		return err
 	})
 }

@@ -39,7 +39,6 @@ type Repository interface {
 	DropByIdempotency(ctx context.Context, recorderOrgID uuid.UUID, key string) (*uuid.UUID, error)
 	Files(ctx context.Context, ids []uuid.UUID) ([]FileRef, error)
 	NextDropNumber(ctx context.Context, partnership Partnership, at time.Time) (string, error)
-	NextDisputeNumber(ctx context.Context, at time.Time) (string, error)
 	Writer
 	Reader
 }
@@ -56,7 +55,6 @@ type Writer interface {
 	MarkArrived(ctx context.Context, arrival Arrival) error
 	SetReceived(ctx context.Context, receipt ItemRecord) error
 	HasStockMovedOut(ctx context.Context, dropID uuid.UUID) (bool, error)
-	OpenDispute(ctx context.Context, dispute Dispute) error
 	ScheduleDeadline(ctx context.Context, kind string, dropID uuid.UUID, due time.Time) error
 	CancelDeadlines(ctx context.Context, dropID uuid.UUID, at time.Time) error
 	Notify(ctx context.Context, orgID uuid.UUID, notice Notice) error
@@ -114,31 +112,32 @@ type FileRef struct {
 }
 
 type DropRecord struct {
-	ID             uuid.UUID
-	Number         string
-	PartnershipID  uuid.UUID
-	AgreementID    uuid.UUID
-	StoreID        uuid.UUID
-	ConsignorID    uuid.UUID
-	ConsignorName  string
-	StoreName      string
-	StoreZone      *time.Location
-	RecorderSide   string
-	RecorderOrgID  uuid.UUID
-	Status         string
-	DeliveryMethod string
-	Courier        Courier
-	DispatchedAt   *time.Time
-	ArrivedAt      *time.Time
-	ArrivalMethod  string
-	DistanceBucket string
-	OccurredAt     time.Time
-	ReceivedAt     time.Time
-	RecordedBy     uuid.UUID
-	ConfirmedAt    *time.Time
-	ConfirmMethod  string
-	IdempotencyKey string
-	QtyDeclared    int
+	ID              uuid.UUID
+	Number          string
+	PartnershipID   uuid.UUID
+	AgreementID     uuid.UUID
+	StoreID         uuid.UUID
+	ConsignorID     uuid.UUID
+	ConsignorName   string
+	StoreName       string
+	StoreZone       *time.Location
+	RecorderSide    string
+	RecorderOrgID   uuid.UUID
+	Status          string
+	DeliveryMethod  string
+	Courier         Courier
+	DispatchedAt    *time.Time
+	ArrivedAt       *time.Time
+	ArrivalMethod   string
+	DistanceBucket  string
+	OccurredAt      time.Time
+	ReceivedAt      time.Time
+	RecordedBy      uuid.UUID
+	ConfirmedAt     *time.Time
+	ConfirmedByName string
+	ConfirmMethod   string
+	IdempotencyKey  string
+	QtyDeclared     int
 }
 
 type Courier struct {
@@ -215,16 +214,42 @@ type Arrival struct {
 	DistanceBucket string
 }
 
-type Dispute struct {
-	SubjectID      uuid.UUID
-	PartnershipID  uuid.UUID
-	ClaimantSide   string
-	RespondentSide string
-	Reason         string
-	Note           string
-	Proposal       map[string]any
-	OpenedBy       uuid.UUID
-	At             time.Time
+type ArrivalRecorder interface {
+	RecordArrival(ctx context.Context, arrival Arrived) error
+}
+
+type Arrived struct {
+	PartnershipID uuid.UUID
+	DropID        uuid.UUID
+	At            time.Time
+}
+
+type InPersonVerifier interface {
+	ApproverOf(ctx context.Context, check InPersonCheck) (*uuid.UUID, error)
+}
+
+type InPersonCheck struct {
+	OrgID      uuid.UUID
+	Payload    map[string]any
+	Code       string
+	RecordedAt time.Time
+}
+
+type DisputeOpener interface {
+	Open(ctx context.Context, request DisputeRequest) (uuid.UUID, error)
+}
+
+type DisputeRequest struct {
+	SubjectID       uuid.UUID
+	SubjectNumber   string
+	PartnershipID   uuid.UUID
+	ClaimantSide    string
+	Reason          string
+	Note            string
+	Proposal        map[string]int64
+	IsBounded       bool
+	EvidenceFileIDs []uuid.UUID
+	OpenedBy        uuid.UUID
 }
 
 type Filter struct {

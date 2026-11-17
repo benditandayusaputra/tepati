@@ -39,12 +39,14 @@ type recordRequest struct {
 	Lines          []lineRequest `json:"lines"`
 	PhotoFileIDs   []uuid.UUID   `json:"photo_file_ids"`
 	IdempotencyKey string        `json:"idempotency_key"`
+	InPersonCode   string        `json:"in_person_code"`
 }
 
 func (r recordRequest) input() (usecase.StoreRecordInput, error) {
 	lines, err := linesOf(r.Lines)
 	return usecase.StoreRecordInput{
 		PartnershipID: r.PartnershipID, OccurredAt: r.OccurredAt, Lines: lines, PhotoFileIDs: r.PhotoFileIDs, IdempotencyKey: r.IdempotencyKey,
+		InPersonCode: r.InPersonCode,
 	}, err
 }
 
@@ -172,6 +174,9 @@ type detailView struct {
 	ArrivalMethod   string         `json:"arrival_method"`
 	DistanceBucket  string         `json:"distance_bucket"`
 	ConfirmMethod   string         `json:"confirm_method"`
+	ConfirmedAt     *time.Time     `json:"confirmed_at"`
+	ConfirmedByName string         `json:"confirmed_by_name"`
+	ReceivedAt      time.Time      `json:"received_at"`
 	Items           []itemView     `json:"items"`
 	Events          []eventView    `json:"events"`
 	Evidence        []evidenceView `json:"evidence"`
@@ -190,6 +195,7 @@ func detailViewOf(detail usecase.Detail) detailView {
 		summaryView: summaryViewOf(drop, drop.StoreID), MySide: detail.MySide, ConsignorName: drop.ConsignorName,
 		StoreName: drop.StoreName, Courier: courierRequest(drop.Courier), DispatchedAt: drop.DispatchedAt, ArrivedAt: drop.ArrivedAt,
 		ArrivalMethod: drop.ArrivalMethod, DistanceBucket: drop.DistanceBucket, ConfirmMethod: drop.ConfirmMethod,
+		ConfirmedAt: drop.ConfirmedAt, ConfirmedByName: drop.ConfirmedByName, ReceivedAt: drop.ReceivedAt,
 		CanConfirm: detail.CanConfirm, CanCancel: detail.CanCancel, CanReceive: detail.CanReceive, CanMarkArrived: detail.CanMarkArrive,
 		DeemedAt: detail.DeemedAt, TransitTaskAt: detail.TransitTaskAt, PartnerOrgCheck: drop.ConsignorID,
 		Items: []itemView{}, Events: []eventView{}, Evidence: []evidenceView{},

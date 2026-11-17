@@ -23,7 +23,7 @@ type ClosureResult struct {
 
 func (s *Service) AnnounceClosure(ctx context.Context, actor Actor, input ClosureRequest) (ClosureResult, error) {
 	var result ClosureResult
-	err := s.Store.InTx(ctx, func(repo Repository) error {
+	err := s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
 		store, err := s.ownedStore(ctx, repo, actor)
 		if err != nil {
 			return err
@@ -40,7 +40,7 @@ func (s *Service) AnnounceClosure(ctx context.Context, actor Actor, input Closur
 
 func (s *Service) ChangeClosure(ctx context.Context, actor Actor, closureID uuid.UUID, input ClosureRequest) (ClosureResult, error) {
 	var result ClosureResult
-	err := s.Store.InTx(ctx, func(repo Repository) error {
+	err := s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
 		store, original, err := s.openClosure(ctx, repo, actor, closureID)
 		if err != nil {
 			return err
@@ -62,7 +62,7 @@ func (s *Service) ChangeClosure(ctx context.Context, actor Actor, closureID uuid
 
 func (s *Service) CancelClosure(ctx context.Context, actor Actor, closureID uuid.UUID) (ClosureRecord, error) {
 	var cancellation ClosureRecord
-	err := s.Store.InTx(ctx, func(repo Repository) error {
+	err := s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
 		store, original, err := s.openClosure(ctx, repo, actor, closureID)
 		if err != nil {
 			return err
@@ -180,7 +180,21 @@ func (s *Service) publish(ctx context.Context, repo Repository, store Organizati
 	if err != nil {
 		return ClosureResult{}, fmt.Errorf("list closure statuses: %w", err)
 	}
+	if err := s.follow(ctx, store, publication); err != nil {
+		return ClosureResult{}, err
+	}
 	return ClosureResult{Closure: record, Statuses: statuses}, s.audit(ctx, repo, actor, store, publication)
+}
+
+func (s *Service) follow(ctx context.Context, store OrganizationRef, publication closurePublication) error {
+	if s.Followers == nil {
+		return nil
+	}
+	record := publication.record
+	return s.Followers.AfterClosure(ctx, ClosureEvent{
+		StoreID: store.ID, StoreName: store.Name, ClosureID: record.ID, Number: record.Number, StartsAt: record.StartsAt,
+		EndsAt: record.EndsAt, IsCancellation: publication.isCancellation,
+	})
 }
 
 func (s *Service) timelinessFor(ctx context.Context, repo Repository, store OrganizationRef, publication closurePublication, partnerships []PartnershipNotice) (map[uuid.UUID]domain.Timeliness, error) {

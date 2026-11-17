@@ -48,9 +48,34 @@ type lineView struct {
 }
 
 type countView struct {
-	ID         uuid.UUID `json:"id"`
-	Number     string    `json:"number"`
-	OccurredAt time.Time `json:"occurred_at"`
+	ID           uuid.UUID `json:"id"`
+	Number       string    `json:"number"`
+	OccurredAt   time.Time `json:"occurred_at"`
+	Status       string    `json:"status"`
+	RecorderSide string    `json:"recorder_side"`
+	DeemedAt     time.Time `json:"deemed_at"`
+	CanReject    bool      `json:"can_reject"`
+}
+
+type adjustmentView struct {
+	DisputeNumber string `json:"dispute_number"`
+	Amount        int64  `json:"amount"`
+}
+
+type chargeView struct {
+	Kind     string    `json:"kind"`
+	SourceID uuid.UUID `json:"source_id"`
+	Amount   int64     `json:"amount"`
+	At       time.Time `json:"at"`
+}
+
+type relatedView struct {
+	ID        uuid.UUID `json:"id"`
+	Number    string    `json:"number"`
+	Kind      string    `json:"kind"`
+	Status    string    `json:"status"`
+	AmountDue int64     `json:"amount_due"`
+	IsParent  bool      `json:"is_parent"`
 }
 
 type paymentView struct {
@@ -76,28 +101,36 @@ type methodView struct {
 
 type detailView struct {
 	summaryView
-	ConsignorName  string        `json:"consignor_name"`
-	StoreName      string        `json:"store_name"`
-	StoreTimezone  string        `json:"store_timezone"`
-	Schedule       string        `json:"schedule"`
-	PeriodStart    time.Time     `json:"period_start"`
-	PeriodEnd      time.Time     `json:"period_end"`
-	Gross          int64         `json:"gross_amount"`
-	Store          int64         `json:"store_amount"`
-	Consignor      int64         `json:"consignor_amount"`
-	Charges        int64         `json:"charges_total"`
-	CreditApplied  int64         `json:"credit_applied"`
-	PendingTotal   int64         `json:"pending_total"`
-	Lines          []lineView    `json:"lines"`
-	Counts         []countView   `json:"counts"`
-	Payments       []paymentView `json:"payments"`
-	Methods        []methodView  `json:"payment_methods"`
-	CanRecordPay   bool          `json:"can_record_payment"`
-	CanReceiveCash bool          `json:"can_receive_cash"`
-	CanWriteOff    bool          `json:"can_write_off"`
+	ConsignorName  string           `json:"consignor_name"`
+	StoreName      string           `json:"store_name"`
+	StoreTimezone  string           `json:"store_timezone"`
+	Schedule       string           `json:"schedule"`
+	PeriodStart    time.Time        `json:"period_start"`
+	PeriodEnd      time.Time        `json:"period_end"`
+	Gross          int64            `json:"gross_amount"`
+	Store          int64            `json:"store_amount"`
+	Consignor      int64            `json:"consignor_amount"`
+	Charges        int64            `json:"charges_total"`
+	CreditApplied  int64            `json:"credit_applied"`
+	PendingTotal   int64            `json:"pending_total"`
+	Lines          []lineView       `json:"lines"`
+	Kind           string           `json:"kind"`
+	Counts         []countView      `json:"counts"`
+	Adjustments    []adjustmentView `json:"adjustments"`
+	ChargeLines    []chargeView     `json:"charges"`
+	Related        []relatedView    `json:"related"`
+	CanDispute     bool             `json:"can_dispute"`
+	Payments       []paymentView    `json:"payments"`
+	Methods        []methodView     `json:"payment_methods"`
+	CanRecordPay   bool             `json:"can_record_payment"`
+	CanReceiveCash bool             `json:"can_receive_cash"`
+	CanWriteOff    bool             `json:"can_write_off"`
 }
 
-const paymentReviewSpan = 72 * time.Hour
+const (
+	paymentReviewSpan  = 72 * time.Hour
+	countConfirmWindow = 48 * time.Hour
+)
 
 func detailViewOf(detail usecase.Detail) detailView {
 	view := detailView{
@@ -106,7 +139,9 @@ func detailViewOf(detail usecase.Detail) detailView {
 		Store: detail.Bill.Store, Consignor: detail.Bill.Consignor, Charges: detail.Bill.Charges, CreditApplied: detail.Bill.CreditApplied,
 		PendingTotal: detail.PendingTotal, CanRecordPay: detail.CanRecordPay, CanReceiveCash: detail.CanReceiveCash,
 		CanWriteOff: detail.CanWriteOff, Lines: []lineView{}, Counts: []countView{}, Payments: []paymentView{}, Methods: []methodView{},
+		Kind: detail.Kind, CanDispute: detail.CanDispute, Adjustments: []adjustmentView{}, Related: []relatedView{},
 	}
+	attachDisputeLinks(&view, detail)
 	if detail.StoreZone != nil {
 		view.StoreTimezone = detail.StoreZone.String()
 	}
@@ -117,7 +152,10 @@ func detailViewOf(detail usecase.Detail) detailView {
 		})
 	}
 	for _, count := range detail.Counts {
-		view.Counts = append(view.Counts, countView(count))
+		view.Counts = append(view.Counts, countView{
+			ID: count.ID, Number: count.Number, OccurredAt: count.OccurredAt, Status: count.Status, RecorderSide: count.RecorderSide,
+			DeemedAt: count.ReceivedAt.Add(countConfirmWindow), CanReject: count.CanReject,
+		})
 	}
 	for _, payment := range detail.Payments {
 		view.Payments = append(view.Payments, paymentView{
@@ -130,4 +168,17 @@ func detailViewOf(detail usecase.Detail) detailView {
 		view.Methods = append(view.Methods, methodView(method))
 	}
 	return view
+}
+
+func attachDisputeLinks(view *detailView, detail usecase.Detail) {
+	view.ChargeLines = make([]chargeView, 0, len(detail.Charges))
+	for _, charge := range detail.Charges {
+		view.ChargeLines = append(view.ChargeLines, chargeView{Kind: charge.Kind, SourceID: charge.SourceID, Amount: charge.Amount, At: charge.At})
+	}
+	for _, adjustment := range detail.Adjustments {
+		view.Adjustments = append(view.Adjustments, adjustmentView(adjustment))
+	}
+	for _, related := range detail.Related {
+		view.Related = append(view.Related, relatedView(related))
+	}
 }

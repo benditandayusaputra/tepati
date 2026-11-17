@@ -58,7 +58,7 @@ func (h Hooks) Mount(app *fiber.App, deps Deps) error {
 	if deps.Environment != config.Test {
 		return ErrNotTestEnvironment
 	}
-	routes := routes{clock: h.clock, deps: deps}
+	routes := routes{clock: h.clock, deps: deps, sink: &pushSink{received: map[string]int{}}}
 	group := app.Group("/__test", onlyLoopback)
 	group.Get("/clock", routes.readClock)
 	group.Post("/clock", routes.moveClock)
@@ -70,6 +70,10 @@ func (h Hooks) Mount(app *fiber.App, deps Deps) error {
 	group.Post("/factory/product", routes.createProduct)
 	group.Post("/factory/terms", routes.createTerms)
 	group.Post("/factory/store-hours", routes.createStoreHours)
+	group.Post("/factory/stock", routes.createStock)
+	group.Post("/factory/count", routes.createCount)
+	group.Post("/push-sink/:id", routes.receivePush)
+	group.Get("/push-sink/:id", routes.pushCount)
 	group.Get("/mailbox", routes.mailbox)
 	return nil
 }
@@ -84,6 +88,7 @@ func onlyLoopback(c fiber.Ctx) error {
 type routes struct {
 	clock *ShiftClock
 	deps  Deps
+	sink  *pushSink
 }
 
 type clockRequest struct {

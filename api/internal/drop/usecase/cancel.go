@@ -45,6 +45,9 @@ func (s *Service) cancel(ctx context.Context, repo Repository, drop DropRecord, 
 	if err != nil {
 		return err
 	}
+	if err := s.journal().DropCancelled(ctx, drop.ID); err != nil {
+		return err
+	}
 	if err := repo.CancelDeadlines(ctx, drop.ID, now); err != nil {
 		return err
 	}

@@ -16,6 +16,7 @@ const (
 	maxIdleConnectionTime = 5 * time.Minute
 	uniqueViolation       = "23505"
 	checkViolation        = "23514"
+	exclusionViolation    = "23P01"
 )
 
 func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
@@ -38,6 +39,11 @@ func IsNoRows(err error) bool {
 func IsUniqueViolation(err error, constraint string) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == uniqueViolation && pgErr.ConstraintName == constraint
+}
+
+func IsExclusionViolation(err error, constraint string) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == exclusionViolation && pgErr.ConstraintName == constraint
 }
 
 func IsCheckViolation(err error) bool {

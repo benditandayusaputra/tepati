@@ -6,17 +6,29 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 
+	"github.com/benditandayusaputra/tepati/api/internal/assembly"
 	authhttp "github.com/benditandayusaputra/tepati/api/internal/auth/adapter/http"
 	counthttp "github.com/benditandayusaputra/tepati/api/internal/count/adapter/http"
-	countstore "github.com/benditandayusaputra/tepati/api/internal/count/adapter/store"
 	countusecase "github.com/benditandayusaputra/tepati/api/internal/count/usecase"
+	deliveryhttp "github.com/benditandayusaputra/tepati/api/internal/delivery/adapter/http"
+	deliveryusecase "github.com/benditandayusaputra/tepati/api/internal/delivery/usecase"
 	directoryhttp "github.com/benditandayusaputra/tepati/api/internal/directory/adapter/http"
 	directorystore "github.com/benditandayusaputra/tepati/api/internal/directory/adapter/store"
 	directoryusecase "github.com/benditandayusaputra/tepati/api/internal/directory/usecase"
+	disputehttp "github.com/benditandayusaputra/tepati/api/internal/dispute/adapter/http"
+	disputeusecase "github.com/benditandayusaputra/tepati/api/internal/dispute/usecase"
 	documentusecase "github.com/benditandayusaputra/tepati/api/internal/document/usecase"
 	drophttp "github.com/benditandayusaputra/tepati/api/internal/drop/adapter/http"
-	dropstore "github.com/benditandayusaputra/tepati/api/internal/drop/adapter/store"
 	dropusecase "github.com/benditandayusaputra/tepati/api/internal/drop/usecase"
+	jastipdocuments "github.com/benditandayusaputra/tepati/api/internal/jastip/adapter/documents"
+	jastiphttp "github.com/benditandayusaputra/tepati/api/internal/jastip/adapter/http"
+	jastipusecase "github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
+	klghttp "github.com/benditandayusaputra/tepati/api/internal/klg/adapter/http"
+	klgstore "github.com/benditandayusaputra/tepati/api/internal/klg/adapter/store"
+	klgusecase "github.com/benditandayusaputra/tepati/api/internal/klg/usecase"
+	ledgerdocuments "github.com/benditandayusaputra/tepati/api/internal/ledger/adapter/documents"
+	ledgerhttp "github.com/benditandayusaputra/tepati/api/internal/ledger/adapter/http"
+	ledgerusecase "github.com/benditandayusaputra/tepati/api/internal/ledger/usecase"
 	partnershiphttp "github.com/benditandayusaputra/tepati/api/internal/partnership/adapter/http"
 	partnershipstore "github.com/benditandayusaputra/tepati/api/internal/partnership/adapter/store"
 	partnershipusecase "github.com/benditandayusaputra/tepati/api/internal/partnership/usecase"
@@ -39,10 +51,14 @@ import (
 )
 
 type consignment struct {
+	disputes    *disputeusecase.Service
+	deliveries  *deliveryusecase.Service
 	proposals   *proposalusecase.Service
 	drops       *dropusecase.Service
 	counts      *countusecase.Service
 	settlements *settlementusecase.Service
+	ledger      *ledgerusecase.Service
+	jastip      *jastipusecase.Service
 }
 
 type consignmentDeps struct {
@@ -75,20 +91,26 @@ func registerConsignment(app *fiber.App, k kit, deps consignmentDeps) (consignme
 }
 
 func (m *consignment) registerOperations(app *fiber.App, k kit, deps consignmentDeps) error {
-	drops, err := dropstore.New(k.pool, k.sealWriter, k.ids)
+	inPerson := &klgusecase.Service{Repository: klgstore.New(k.pool), Master: k.cfg.InPersonMaster, Clock: k.clock}
+	klghttp.NewHandler(inPerson, deps.auth, k.responder, k.logger).Register(app)
+	ops, err := assembly.NewOperations(assembly.OperationsDeps{
+		Pool: k.pool, InPerson: inPerson, Sealer: k.sealWriter, Schedule: deps.schedule, Clock: k.clock, IDs: k.ids,
+	})
 	if err != nil {
 		return err
 	}
-	m.drops = &dropusecase.Service{Store: drops, Calendar: deps.schedule, Clock: k.clock, IDs: k.ids}
+	m.disputes, m.drops, m.settlements, m.counts = ops.Disputes, ops.Drops, ops.Settlements, ops.Counts
+	m.deliveries, m.ledger = ops.Deliveries, ops.Ledger
+	m.ledger.Publisher = ledgerdocuments.Publisher{Service: deps.documents}
+	m.jastip = ops.Jastip
+	m.jastip.Publisher = jastipdocuments.Publisher{Service: deps.documents}
+	jastiphttp.NewHandler(m.jastip, deps.auth, k.responder, k.logger).Register(app)
+	ledgerhttp.NewHandler(m.ledger, deps.auth, k.responder, k.logger).Register(app)
+	deliveryhttp.NewHandler(m.deliveries, deps.auth, k.responder, k.logger).Register(app)
 	drophttp.NewHandler(m.drops, deps.auth, k.responder, k.logger).Register(app)
-	m.settlements = &settlementusecase.Service{Store: settlementstore.New(k.pool, k.ids), Clock: k.clock, IDs: k.ids}
 	settlementhttp.NewHandler(m.settlements, deps.auth, k.responder, k.logger).Register(app)
-	counts, err := countstore.New(k.pool, k.ids)
-	if err != nil {
-		return err
-	}
-	m.counts = &countusecase.Service{Store: counts, Settlements: m.settlements, Clock: k.clock, IDs: k.ids}
 	counthttp.NewHandler(m.counts, deps.auth, k.responder, k.logger).Register(app)
+	disputehttp.NewHandler(m.disputes, deps.auth, k.responder, k.logger).Register(app)
 	return nil
 }
 
@@ -104,6 +126,15 @@ func (m consignment) registerDeadlines(engine *deadline.Engine) {
 	engine.Register(dropusecase.DeadlineTransit, bySubject(m.drops.CancelStaleWaybill))
 	engine.Register(countusecase.DeadlineDeemed, bySubject(m.counts.ConfirmByDeadline))
 	engine.Register(settlementusecase.DeadlinePaymentDeemed, bySubject(m.settlements.DeemPayment))
+	engine.Register(disputeusecase.DeadlineRespond, bySubject(m.disputes.RespondDeadline))
+	engine.Register(disputeusecase.DeadlineEscalation, bySubject(m.disputes.EscalationDeadline))
+	engine.Register(deliveryusecase.DeadlineAnswer, bySubject(m.deliveries.ExpireAnswer))
+	engine.Register(deliveryusecase.DeadlineProposal, bySubject(m.deliveries.ExpireProposal))
+	engine.Register(deliveryusecase.DeadlineFailedCharge, bySubject(m.deliveries.ChargeAfterWindow))
+	engine.Register(deliveryusecase.DeadlineChargeFallback, bySubject(m.settlements.IssueChargeFallback))
+	m.registerStanding(engine)
+	m.registerDepreciation(engine)
+	m.registerJastip(engine)
 	zones := map[uuid.UUID]string{}
 	for _, zone := range settlementusecase.Zones {
 		zones[settlementstore.ZoneSubject(zone)] = zone
@@ -115,4 +146,41 @@ func (m consignment) registerDeadlines(engine *deadline.Engine) {
 		}
 		return m.settlements.IssuePeriodic(ctx, zone)
 	}))
+}
+
+func (m consignment) registerStanding(engine *deadline.Engine) {
+	zones := map[uuid.UUID]string{}
+	for _, zone := range deliveryusecase.Zones {
+		zones[deliveryusecase.ZoneSubject(zone)] = zone
+	}
+	engine.Register(deliveryusecase.DeadlineStanding, deadline.HandlerFunc(func(ctx context.Context, due deadline.Due) error {
+		zone, found := zones[due.SubjectID]
+		if !found {
+			return nil
+		}
+		return m.deliveries.GenerateStanding(ctx, zone)
+	}))
+}
+
+func (m consignment) registerDepreciation(engine *deadline.Engine) {
+	zones := map[uuid.UUID]string{}
+	for _, zone := range ledgerusecase.Zones {
+		zones[ledgerusecase.ZoneSubject(zone)] = zone
+	}
+	engine.Register(ledgerusecase.DeadlineDepreciation, deadline.HandlerFunc(func(ctx context.Context, due deadline.Due) error {
+		zone, found := zones[due.SubjectID]
+		if !found {
+			return nil
+		}
+		return m.ledger.RunDepreciation(ctx, zone)
+	}))
+}
+
+func (m consignment) registerJastip(engine *deadline.Engine) {
+	engine.Register(jastipusecase.DeadlineUpfront, bySubject(m.jastip.ExpireUpfront))
+	engine.Register(jastipusecase.DeadlineApproval, bySubject(m.jastip.ExpireApproval))
+	engine.Register(jastipusecase.DeadlineBill, bySubject(m.jastip.DeemBill))
+	engine.Register(jastipusecase.DeadlineUndecided, bySubject(m.jastip.DecideUndecided))
+	engine.Register(jastipusecase.DeadlineRefund, bySubject(m.jastip.RefundDue))
+	engine.Register(jastipusecase.DeadlineFreeze, bySubject(m.jastip.FreezeOverdue))
 }

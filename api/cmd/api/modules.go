@@ -9,10 +9,14 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	countusecase "github.com/benditandayusaputra/tepati/api/internal/count/usecase"
+	deliveryusecase "github.com/benditandayusaputra/tepati/api/internal/delivery/usecase"
 	documenthttp "github.com/benditandayusaputra/tepati/api/internal/document/adapter/http"
+	dropusecase "github.com/benditandayusaputra/tepati/api/internal/drop/usecase"
 	filehttp "github.com/benditandayusaputra/tepati/api/internal/files/adapter/http"
 	filestore "github.com/benditandayusaputra/tepati/api/internal/files/adapter/store"
 	fileusecase "github.com/benditandayusaputra/tepati/api/internal/files/usecase"
+	ledgerusecase "github.com/benditandayusaputra/tepati/api/internal/ledger/usecase"
 	orghttp "github.com/benditandayusaputra/tepati/api/internal/org/adapter/http"
 	orgstore "github.com/benditandayusaputra/tepati/api/internal/org/adapter/store"
 	orgusecase "github.com/benditandayusaputra/tepati/api/internal/org/usecase"
@@ -77,6 +81,10 @@ type modules struct {
 	deadlines   *deadline.Engine
 	hub         *notify.Hub
 	settlements *settlementusecase.Service
+	drops       *dropusecase.Service
+	counts      *countusecase.Service
+	deliveries  *deliveryusecase.Service
+	ledger      *ledgerusecase.Service
 }
 
 func registerModules(app *fiber.App, k kit) (modules, error) {
@@ -108,8 +116,13 @@ func registerModules(app *fiber.App, k kit) (modules, error) {
 	engine := deadline.NewEngine(k.pool, k.clock, k.logger)
 	consigned.registerDeadlines(engine)
 	hub := notify.NewHub(k.pool, k.logger)
-	registerInbox(app, k, inboxDeps{auth: auth, hub: hub})
-	return modules{documents: documents, deadlines: engine, hub: hub, settlements: consigned.settlements}, nil
+	if err := registerInbox(app, k, inboxDeps{auth: auth, hub: hub}); err != nil {
+		return modules{}, err
+	}
+	return modules{
+		documents: documents, deadlines: engine, hub: hub, settlements: consigned.settlements, drops: consigned.drops, counts: consigned.counts,
+		deliveries: consigned.deliveries, ledger: consigned.ledger,
+	}, nil
 }
 
 func runDailySealCheck(ctx context.Context, checker seal.Checker, logger *slog.Logger) {

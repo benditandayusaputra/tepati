@@ -67,6 +67,11 @@ linters:
             - github.com/benditandayusaputra/tepati/api/internal/settlement/domain
             - github.com/benditandayusaputra/tepati/api/internal/task/domain
             - github.com/benditandayusaputra/tepati/api/internal/stock/domain
+            - github.com/benditandayusaputra/tepati/api/internal/dispute/domain
+            - github.com/benditandayusaputra/tepati/api/internal/delivery/domain
+            - github.com/benditandayusaputra/tepati/api/internal/notify/domain
+            - github.com/benditandayusaputra/tepati/api/internal/ledger/domain
+            - github.com/benditandayusaputra/tepati/api/internal/jastip/domain
           list-mode: strict
   exclusions:
     generated: strict

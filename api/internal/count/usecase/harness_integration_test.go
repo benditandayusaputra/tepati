@@ -7,20 +7,16 @@ import (
 	"testing"
 	"time"
 
+	disputeusecase "github.com/benditandayusaputra/tepati/api/internal/dispute/usecase"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/benditandayusaputra/tepati/api/internal/count/adapter/store"
 	"github.com/benditandayusaputra/tepati/api/internal/count/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/count/usecase"
-	dropstore "github.com/benditandayusaputra/tepati/api/internal/drop/adapter/store"
 	dropusecase "github.com/benditandayusaputra/tepati/api/internal/drop/usecase"
 	filesdomain "github.com/benditandayusaputra/tepati/api/internal/files/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database/dbtest"
-	"github.com/benditandayusaputra/tepati/api/internal/platform/idgen"
-	schedulestore "github.com/benditandayusaputra/tepati/api/internal/schedule/adapter/store"
-	scheduleusecase "github.com/benditandayusaputra/tepati/api/internal/schedule/usecase"
-	settlementstore "github.com/benditandayusaputra/tepati/api/internal/settlement/adapter/store"
 	settlementusecase "github.com/benditandayusaputra/tepati/api/internal/settlement/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/testkit"
 )
@@ -36,6 +32,7 @@ type countHarness struct {
 	counts        *usecase.Service
 	drops         *dropusecase.Service
 	settlements   *settlementusecase.Service
+	disputes      *disputeusecase.Service
 	store         usecase.Actor
 	consignor     usecase.Actor
 	partnershipID uuid.UUID
@@ -47,20 +44,9 @@ func newCountHarness(t *testing.T, schedule string) *countHarness {
 	t.Helper()
 	pool := dbtest.NewSchema(t)
 	clock := testkit.NewClock(countingAt)
-	writer := testkit.NewSealWriter(t)
 	h := &countHarness{t: t, ctx: context.Background(), pool: pool, clock: clock, seed: testkit.Seeder{T: t, Pool: pool, At: countingAt}}
-	h.settlements = &settlementusecase.Service{Store: settlementstore.New(pool, idgen.UUIDv7{}), Clock: clock, IDs: idgen.UUIDv7{}}
-	counts, err := store.New(pool, idgen.UUIDv7{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.counts = &usecase.Service{Store: counts, Settlements: h.settlements, Clock: clock, IDs: idgen.UUIDv7{}}
-	drops, err := dropstore.New(pool, writer, idgen.UUIDv7{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	schedule2 := &scheduleusecase.Service{Store: schedulestore.New(pool, writer), Clock: clock, IDs: idgen.UUIDv7{}}
-	h.drops = &dropusecase.Service{Store: drops, Calendar: schedule2, Clock: clock, IDs: idgen.UUIDv7{}}
+	ops := testkit.NewOperations(t, pool, clock)
+	h.settlements, h.counts, h.drops, h.disputes = ops.Settlements, ops.Counts, ops.Drops, ops.Disputes
 	h.seedPartnership(schedule)
 	return h
 }

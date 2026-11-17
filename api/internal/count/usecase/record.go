@@ -21,6 +21,8 @@ const (
 type Service struct {
 	Store       Store
 	Settlements SettlementIssuer
+	Disputes    DisputeOpener
+	Journal     Journal
 	Clock       Clock
 	IDs         IDGenerator
 }
@@ -166,6 +168,9 @@ func (s *Service) apply(ctx context.Context, repo Repository, sc scope, count Co
 		}
 		hasSale = hasSale || isSale
 	}
+	if err := s.journal().CountRecorded(ctx, count.ID); err != nil {
+		return err
+	}
 	return s.afterRecord(ctx, repo, sc, count, hasSale)
 }
 
@@ -261,6 +266,9 @@ func (s *Service) afterRecord(ctx context.Context, repo Repository, sc scope, co
 	}
 	notice := Notice{Type: "COUNT_RECORDED", Title: sc.own.Name + " mencatat Hitung Sisa " + count.Number, Link: countLink + count.ID.String(), At: now}
 	if err := repo.Notify(ctx, sc.partner(), notice); err != nil {
+		return err
+	}
+	if err := s.Disputes.SupersedeRemaining(ctx, sc.partnership.ID); err != nil {
 		return err
 	}
 	if !hasSale || sc.partnership.Schedule != scheduleOnCount {

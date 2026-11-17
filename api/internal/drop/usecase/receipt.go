@@ -75,12 +75,13 @@ func (s *Service) receive(ctx context.Context, repo Repository, open opened, req
 	if err := s.record(ctx, repo, open.drop, Event{Kind: "RECEIPT", ByUser: &request.actor.UserID, ByOrg: open.own.ID, Payload: receiptPayload(receipts)}); err != nil {
 		return err
 	}
-	return s.settleReceipt(ctx, repo, open, receiptOutcome{actor: request.actor, shortfall: shortfall, isInPerson: request.input.IsInPerson})
+	return s.settleReceipt(ctx, repo, open, receiptOutcome{actor: request.actor, shortfall: shortfall, receipts: receipts, isInPerson: request.input.IsInPerson})
 }
 
 type receiptOutcome struct {
 	actor      Actor
 	shortfall  domain.Shortfall
+	receipts   []domain.Receipt
 	isInPerson bool
 }
 
@@ -98,11 +99,24 @@ func (s *Service) settleReceipt(ctx context.Context, repo Repository, open opene
 		}
 		return s.confirm(ctx, repo, open.drop, confirmation{method: method, byUser: &outcome.actor.UserID, byOrg: open.own.ID})
 	}
-	return s.dispute(ctx, repo, open.drop, Dispute{
-		ClaimantSide: domain.SideStore, RespondentSide: domain.SideConsignor, Reason: outcome.shortfall.Reason(),
+	proposal := map[string]int64{}
+	for _, line := range outcome.receipts {
+		proposal[line.ProductKey] = int64(line.Received)
+	}
+	return s.dispute(ctx, repo, open.drop, DisputeRequest{
+		ClaimantSide: domain.SideStore, Reason: outcome.shortfall.Reason(),
 		Note:     "Diterima kurang " + strconv.Itoa(outcome.shortfall.Total) + " dari Surat Jalan " + open.drop.Number + ".",
-		Proposal: map[string]any{"shortfall": outcome.shortfall.Total}, OpenedBy: outcome.actor.UserID,
+		Proposal: proposal, IsBounded: isWithinTolerance(outcome.receipts), OpenedBy: outcome.actor.UserID,
 	})
+}
+
+func isWithinTolerance(receipts []domain.Receipt) bool {
+	for _, line := range receipts {
+		if !kernel.IsWithinTolerance(line.Received-line.Declared, line.Declared) {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Service) applyReceipt(ctx context.Context, repo Repository, drop DropRecord, input ReceiptInput) ([]ItemRecord, []domain.Receipt, error) {

@@ -153,6 +153,7 @@ func (r repository) Drop(ctx context.Context, dropID, orgID uuid.UUID) (usecase.
 		ConfirmMethod: row.ConfirmMethod, IdempotencyKey: row.IdempotencyKey,
 	})
 	drop.ConsignorID, drop.ConsignorName, drop.StoreName, drop.StoreZone = row.ConsignorOrgID, row.ConsignorName, row.StoreName, zone
+	drop.ConfirmedByName = row.ConfirmedByName
 	return drop, nil
 }
 

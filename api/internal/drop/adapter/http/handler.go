@@ -123,9 +123,10 @@ func (h *Handler) action(apply func(context.Context, usecase.Actor, uuid.UUID) e
 }
 
 type rejectRequest struct {
-	Reason   string         `json:"reason"`
-	Note     string         `json:"note"`
-	Proposal map[string]int `json:"proposal"`
+	Reason          string           `json:"reason"`
+	Note            string           `json:"note"`
+	Proposal        map[string]int64 `json:"proposal"`
+	EvidenceFileIDs []uuid.UUID      `json:"evidence_file_ids"`
 }
 
 func (h *Handler) reject(c fiber.Ctx) error {
@@ -137,7 +138,7 @@ func (h *Handler) reject(c fiber.Ctx) error {
 	if err := httpx.DecodeStrict(c, &request); err != nil {
 		return h.responder.Error(c, h.logger, err)
 	}
-	input := usecase.RejectInput{Rejection: domain.Rejection{Reason: request.Reason, Note: request.Note}, Proposal: request.Proposal}
+	input := usecase.RejectInput{Rejection: domain.Rejection{Reason: request.Reason, Note: request.Note}, Proposal: request.Proposal, EvidenceFileIDs: request.EvidenceFileIDs}
 	return h.responder.Result(c, h.logger, fiber.Map{"id": id}, h.service.RejectByConsignor(c.Context(), actorOf(c), id, input))
 }
 

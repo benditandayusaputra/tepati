@@ -13,6 +13,7 @@ const (
 	StatusRecorded  = "RECORDED"
 	StatusConfirmed = "CONFIRMED"
 	StatusDisputed  = "DISPUTED"
+	StatusResolved  = "RESOLVED"
 
 	SideStore     = "STORE"
 	SideConsignor = "CONSIGNOR"

@@ -38,9 +38,38 @@ type Repository interface {
 	AddCredit(ctx context.Context, credit Credit) error
 	LockSettlement(ctx context.Context, settlementID uuid.UUID) (SettlementRecord, error)
 	UpdatePaid(ctx context.Context, settlement SettlementRecord, at time.Time) error
+	Rebuilder
 	PaymentWriter
 	Reader
 	Effects
+}
+
+type Rebuilder interface {
+	LockFreeAllocations(ctx context.Context, ids []uuid.UUID) ([]Allocation, error)
+	LinkedAllocations(ctx context.Context, settlementID uuid.UUID) ([]Allocation, error)
+	UnlinkHeld(ctx context.Context, settlementID uuid.UUID) error
+	SettlementCovering(ctx context.Context, partnershipID uuid.UUID, at time.Time) (*uuid.UUID, error)
+	HasConfirmedPayment(ctx context.Context, settlementID uuid.UUID) (bool, error)
+	UpdateState(ctx context.Context, settlement SettlementRecord, at time.Time) error
+	MovePendingPayments(ctx context.Context, from, to uuid.UUID) error
+	InsertValueAdjustment(ctx context.Context, adjustment ValueAdjustment) (uuid.UUID, error)
+	LockUnsettledCharges(ctx context.Context, partnershipID uuid.UUID) ([]ChargeLine, error)
+	LinkCharges(ctx context.Context, settlementID uuid.UUID, chargeIDs []uuid.UUID) error
+}
+
+type ChargeLine struct {
+	ID       uuid.UUID
+	Kind     string
+	SourceID uuid.UUID
+	Amount   int64
+	At       time.Time
+}
+
+type ValueAdjustment struct {
+	PartnershipID uuid.UUID
+	DisputeID     uuid.UUID
+	Consignor     int64
+	At            time.Time
 }
 
 type PaymentWriter interface {
@@ -61,6 +90,23 @@ type Reader interface {
 	Counts(ctx context.Context, settlementID uuid.UUID) ([]CountRef, error)
 	Payments(ctx context.Context, settlementID uuid.UUID) ([]PaymentRecord, error)
 	Settlements(ctx context.Context, orgID uuid.UUID, partnershipID *uuid.UUID) ([]SettlementRecord, error)
+	Adjustments(ctx context.Context, settlementID uuid.UUID) ([]Adjustment, error)
+	Charges(ctx context.Context, settlementID uuid.UUID) ([]ChargeLine, error)
+	Related(ctx context.Context, settlementID uuid.UUID) ([]Related, error)
+}
+
+type Adjustment struct {
+	DisputeNumber string
+	Amount        int64
+}
+
+type Related struct {
+	ID        uuid.UUID
+	Number    string
+	Kind      string
+	Status    string
+	AmountDue int64
+	IsParent  bool
 }
 
 type Effects interface {
@@ -107,8 +153,12 @@ type SettlementRecord struct {
 	StoreName     string
 	StoreZone     *time.Location
 	Schedule      string
+	Kind          string
+	ParentID      *uuid.UUID
 	Period        domain.Period
 	Status        string
+	DisputedSince *time.Time
+	ExtendedDays  int
 	Bill          domain.Bill
 	PaidTotal     int64
 	DueDate       time.Time
@@ -167,9 +217,13 @@ type Line struct {
 }
 
 type CountRef struct {
-	ID         uuid.UUID
-	Number     string
-	OccurredAt time.Time
+	ID           uuid.UUID
+	Number       string
+	OccurredAt   time.Time
+	Status       string
+	ReceivedAt   time.Time
+	RecorderSide string
+	CanReject    bool
 }
 
 type Notice struct {

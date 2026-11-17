@@ -8,19 +8,15 @@ import (
 	"testing"
 	"time"
 
+	disputeusecase "github.com/benditandayusaputra/tepati/api/internal/dispute/usecase"
+
 	"github.com/google/uuid"
 
-	countstore "github.com/benditandayusaputra/tepati/api/internal/count/adapter/store"
 	countusecase "github.com/benditandayusaputra/tepati/api/internal/count/usecase"
-	dropstore "github.com/benditandayusaputra/tepati/api/internal/drop/adapter/store"
 	dropusecase "github.com/benditandayusaputra/tepati/api/internal/drop/usecase"
 	filesdomain "github.com/benditandayusaputra/tepati/api/internal/files/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database/dbtest"
-	"github.com/benditandayusaputra/tepati/api/internal/platform/idgen"
-	schedulestore "github.com/benditandayusaputra/tepati/api/internal/schedule/adapter/store"
-	scheduleusecase "github.com/benditandayusaputra/tepati/api/internal/schedule/usecase"
-	"github.com/benditandayusaputra/tepati/api/internal/settlement/adapter/store"
 	"github.com/benditandayusaputra/tepati/api/internal/settlement/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/settlement/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/testkit"
@@ -36,6 +32,7 @@ type settlementHarness struct {
 	service     *usecase.Service
 	counts      *countusecase.Service
 	drops       *dropusecase.Service
+	disputes    *disputeusecase.Service
 	store       usecase.Actor
 	consignor   usecase.Actor
 	partnership uuid.UUID
@@ -46,20 +43,10 @@ func newSettlementHarness(t *testing.T) *settlementHarness {
 	t.Helper()
 	pool := dbtest.NewSchema(t)
 	clock := testkit.NewClock(issuedAt)
-	writer := testkit.NewSealWriter(t)
 	h := &settlementHarness{t: t, ctx: context.Background(), clock: clock, seed: testkit.Seeder{T: t, Pool: pool, At: issuedAt}}
-	h.service = &usecase.Service{Store: store.New(pool, idgen.UUIDv7{}), Clock: clock, IDs: idgen.UUIDv7{}}
-	counts, err := countstore.New(pool, idgen.UUIDv7{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.counts = &countusecase.Service{Store: counts, Settlements: h.service, Clock: clock, IDs: idgen.UUIDv7{}}
-	drops, err := dropstore.New(pool, writer, idgen.UUIDv7{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	calendar := &scheduleusecase.Service{Store: schedulestore.New(pool, writer), Clock: clock, IDs: idgen.UUIDv7{}}
-	h.drops = &dropusecase.Service{Store: drops, Calendar: calendar, Clock: clock, IDs: idgen.UUIDv7{}}
+	ops := testkit.NewOperations(t, pool, clock)
+	h.service, h.counts, h.disputes = ops.Settlements, ops.Counts, ops.Disputes
+	h.drops = ops.Drops
 	h.store = usecase.Actor{UserID: h.seed.User("Dedi Kurniawan")}
 	h.consignor = usecase.Actor{UserID: h.seed.User("Rina Kartika")}
 	storeID := h.seed.Organization(testkit.Organization{Owner: h.store.UserID, Type: "STORE", Name: "Toko Pak Dedi", CityCode: testkit.CityDenpasar})

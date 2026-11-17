@@ -16,29 +16,43 @@ type StoreRecordInput struct {
 	Lines          []LineInput
 	PhotoFileIDs   []uuid.UUID
 	IdempotencyKey string
+	InPersonCode   string
 }
 
 func (s *Service) RecordByStore(ctx context.Context, actor Actor, input StoreRecordInput) (uuid.UUID, error) {
 	var dropID uuid.UUID
 	err := s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
-		scope, err := s.openPartnership(ctx, repo, actor, input.PartnershipID)
-		if err != nil {
-			return err
-		}
-		if scope.side() != domain.SideStore {
-			return kernel.ErrForbidden
-		}
-		if existing, err := repo.DropByIdempotency(ctx, scope.own.ID, input.IdempotencyKey); err != nil || existing != nil {
-			if existing != nil {
-				dropID = *existing
-			}
-			return err
-		}
-		drop, err := s.storeRecord(ctx, repo, scope, actor, input)
-		dropID = drop.ID
+		var err error
+		dropID, err = s.recordByStore(ctx, repo, actor, input)
 		return err
 	})
 	return dropID, err
+}
+
+func (s *Service) recordByStore(ctx context.Context, repo Repository, actor Actor, input StoreRecordInput) (uuid.UUID, error) {
+	scope, err := s.openPartnership(ctx, repo, actor, input.PartnershipID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if scope.side() != domain.SideStore {
+		return uuid.Nil, kernel.ErrForbidden
+	}
+	existing, err := repo.DropByIdempotency(ctx, scope.own.ID, input.IdempotencyKey)
+	if err != nil || existing != nil {
+		return valueOrNil(existing), err
+	}
+	drop, err := s.storeRecord(ctx, repo, scope, actor, input)
+	if err != nil || input.InPersonCode == "" {
+		return drop.ID, err
+	}
+	return drop.ID, s.confirmInPerson(ctx, repo, inPersonRecord{scope: scope, drop: drop, input: input})
+}
+
+func valueOrNil(id *uuid.UUID) uuid.UUID {
+	if id == nil {
+		return uuid.Nil
+	}
+	return *id
 }
 
 func (s *Service) storeRecord(ctx context.Context, repo Repository, scope scope, actor Actor, input StoreRecordInput) (DropRecord, error) {
@@ -76,10 +90,18 @@ func (s *Service) storeRecord(ctx context.Context, repo Repository, scope scope,
 	if err := s.addEvidence(ctx, repo, drop, Evidence{Stage: "RECEIPT", At: now, ByUser: actor.UserID}, photos); err != nil {
 		return DropRecord{}, err
 	}
+	return drop, s.afterStoreRecord(ctx, repo, scope, drop)
+}
+
+func (s *Service) afterStoreRecord(ctx context.Context, repo Repository, scope scope, drop DropRecord) error {
+	now := s.Clock.Now()
 	if err := repo.ScheduleDeadline(ctx, DeadlineDeemed, drop.ID, now.Add(domain.ConfirmWindow)); err != nil {
-		return DropRecord{}, err
+		return err
 	}
-	return drop, repo.Notify(ctx, scope.partner(), s.notice(drop, "DROP_RECORDED", scope.own.Name+" mencatat Titipan Masuk "+drop.Number))
+	if err := s.recordArrival(ctx, drop, now); err != nil {
+		return err
+	}
+	return repo.Notify(ctx, scope.partner(), s.notice(drop, "DROP_RECORDED", scope.own.Name+" mencatat Titipan Masuk "+drop.Number))
 }
 
 func receiveAll(items []ItemRecord, at time.Time) {
@@ -94,6 +116,11 @@ func (s *Service) occurredAt(ctx context.Context, repo Repository, partnership P
 	if requested == nil {
 		return now, nil
 	}
+	recorded := kernel.InPersonRecordedAt(*requested, now)
+	if recorded.After(now) {
+		recorded = now
+	}
+	requested = &recorded
 	lastCount, err := repo.LastCountAt(ctx, partnership.ID)
 	if err != nil {
 		return time.Time{}, err
@@ -182,6 +209,9 @@ func (s *Service) confirm(ctx context.Context, repo Repository, drop DropRecord,
 	if err != nil {
 		return err
 	}
+	if err := s.journal().DropConfirmed(ctx, drop.ID); err != nil {
+		return err
+	}
 	if err := repo.CancelDeadlines(ctx, drop.ID, now); err != nil {
 		return err
 	}
@@ -193,8 +223,9 @@ func (s *Service) confirm(ctx context.Context, repo Repository, drop DropRecord,
 }
 
 type RejectInput struct {
-	Rejection domain.Rejection
-	Proposal  map[string]int
+	Rejection       domain.Rejection
+	Proposal        map[string]int64
+	EvidenceFileIDs []uuid.UUID
 }
 
 func (s *Service) RejectByConsignor(ctx context.Context, actor Actor, dropID uuid.UUID, input RejectInput) error {
@@ -209,21 +240,21 @@ func (s *Service) RejectByConsignor(ctx context.Context, actor Actor, dropID uui
 		if open.drop.Status != domain.StatusRecorded || open.side() == open.drop.RecorderSide {
 			return domain.ErrAlreadyDecided
 		}
-		proposal := map[string]any{}
-		for product, qty := range input.Proposal {
-			proposal[product] = qty
+		isBounded, err := s.assess(ctx, repo, open.drop, input.Proposal)
+		if err != nil {
+			return err
 		}
-		return s.dispute(ctx, repo, open.drop, Dispute{
-			ClaimantSide: open.side(), RespondentSide: open.drop.RecorderSide, Reason: input.Rejection.Reason,
-			Note: input.Rejection.Note, Proposal: proposal, OpenedBy: actor.UserID,
+		return s.dispute(ctx, repo, open.drop, DisputeRequest{
+			ClaimantSide: open.side(), Reason: input.Rejection.Reason, Note: input.Rejection.Note, Proposal: input.Proposal,
+			IsBounded: isBounded, EvidenceFileIDs: input.EvidenceFileIDs, OpenedBy: actor.UserID,
 		})
 	})
 }
 
-func (s *Service) dispute(ctx context.Context, repo Repository, drop DropRecord, dispute Dispute) error {
+func (s *Service) dispute(ctx context.Context, repo Repository, drop DropRecord, request DisputeRequest) error {
 	now := s.Clock.Now()
-	dispute.SubjectID, dispute.PartnershipID, dispute.At = drop.ID, drop.PartnershipID, now
-	if err := repo.OpenDispute(ctx, dispute); err != nil {
+	request.SubjectID, request.SubjectNumber, request.PartnershipID = drop.ID, drop.Number, drop.PartnershipID
+	if _, err := s.Disputes.Open(ctx, request); err != nil {
 		return err
 	}
 	if err := repo.UpdateStatus(ctx, StatusChange{DropID: drop.ID, Status: domain.StatusDisputed, At: now}); err != nil {
@@ -232,13 +263,5 @@ func (s *Service) dispute(ctx context.Context, repo Repository, drop DropRecord,
 	if err := repo.CancelDeadlines(ctx, drop.ID, now); err != nil {
 		return err
 	}
-	event := Event{Kind: "DISPUTED", ByUser: &dispute.OpenedBy, Payload: map[string]any{"reason": dispute.Reason}}
-	if err := s.record(ctx, repo, drop, event); err != nil {
-		return err
-	}
-	respondent := drop.StoreID
-	if dispute.RespondentSide == domain.SideConsignor {
-		respondent = drop.ConsignorID
-	}
-	return repo.Notify(ctx, respondent, s.notice(drop, "DROP_DISPUTED", "Titipan "+drop.Number+" disanggah"))
+	return s.record(ctx, repo, drop, Event{Kind: "DISPUTED", ByUser: &request.OpenedBy, Payload: map[string]any{"reason": request.Reason}})
 }

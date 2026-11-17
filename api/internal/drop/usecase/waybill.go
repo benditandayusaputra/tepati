@@ -150,6 +150,9 @@ func (s *Service) dispatchEffects(ctx context.Context, repo Repository, drop Dro
 	if err := s.addEvidence(ctx, repo, drop, Evidence{Stage: stageDispatch, At: now, ByUser: drop.RecordedBy}, photos); err != nil {
 		return err
 	}
+	if err := s.journal().DropDeparted(ctx, drop.ID); err != nil {
+		return err
+	}
 	payload := map[string]any{"photos": len(photos), "method": drop.DeliveryMethod, "courier": drop.Courier.Name}
 	if err := s.record(ctx, repo, drop, Event{Kind: "DISPATCH_PHOTO", ByUser: &drop.RecordedBy, ByOrg: drop.RecorderOrgID, Payload: payload}); err != nil {
 		return err
@@ -199,7 +202,7 @@ func distanceOf(location, store *Point) string {
 	if location == nil || store == nil {
 		return domain.BucketUnknown
 	}
-	return domain.DistanceBucket(&domain.Point{Latitude: location.Latitude, Longitude: location.Longitude}, &domain.Point{Latitude: store.Latitude, Longitude: store.Longitude})
+	return kernel.DistanceBucket(&kernel.Point{Latitude: location.Latitude, Longitude: location.Longitude}, &kernel.Point{Latitude: store.Latitude, Longitude: store.Longitude})
 }
 
 func (s *Service) ensureStoreOpen(ctx context.Context, partnership Partnership) error {
@@ -232,6 +235,9 @@ func (s *Service) arrive(ctx context.Context, repo Repository, open opened, arri
 		return err
 	}
 	if err := repo.ScheduleDeadline(ctx, DeadlineDeemed, open.drop.ID, due); err != nil {
+		return err
+	}
+	if err := s.recordArrival(ctx, open.drop, now); err != nil {
 		return err
 	}
 	return repo.Notify(ctx, open.partner(), Notice{

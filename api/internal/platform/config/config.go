@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
@@ -30,6 +32,7 @@ type Config struct {
 	RateLimitScale  int
 	SealPrivateKey  string
 	PaymentDataKey  string
+	InPersonMaster  []byte
 	FilesDir        string
 	WebAuthn        WebAuthn
 	SMTP            SMTP
@@ -71,6 +74,7 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		WebAuthn:        loadWebAuthn(&reader),
 		SMTP:            loadSMTP(&reader),
 	}
+	cfg.InPersonMaster = inPersonMaster(reader.withDefault("KLG_MASTER", ""), cfg.PasswordPepper)
 	cfg.validateEnvironment(&reader)
 	if len(reader.problems) > 0 {
 		return Config{}, fmt.Errorf("config: %w", errors.Join(reader.problems...))
@@ -158,4 +162,15 @@ func (r *envReader) boolean(name string, fallback bool) bool {
 		r.problems = append(r.problems, fmt.Errorf("%s harus true atau false", name))
 	}
 	return value
+}
+
+const inPersonLabel = "tepati-klg-master"
+
+func inPersonMaster(explicit string, pepper []byte) []byte {
+	if explicit != "" {
+		return []byte(explicit)
+	}
+	mac := hmac.New(sha256.New, pepper)
+	mac.Write([]byte(inPersonLabel))
+	return mac.Sum(nil)
 }

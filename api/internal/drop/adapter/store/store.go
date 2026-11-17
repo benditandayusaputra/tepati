@@ -24,8 +24,6 @@ import (
 const (
 	dropPrefix     = "TM"
 	dropDigits     = 4
-	disputePrefix  = "SG"
-	disputeDigits  = 5
 	globalZone     = "Asia/Jakarta"
 	chainType      = "PARTNERSHIP"
 	entityDrop     = "drop"
@@ -164,10 +162,6 @@ func (r repository) NextDropNumber(ctx context.Context, partnership usecase.Part
 	return numbering.Next(ctx, r.db, numbering.Request{ScopeID: partnership.StoreID, Prefix: dropPrefix, At: at, Zone: partnership.StoreZone, Digits: dropDigits})
 }
 
-func (r repository) NextDisputeNumber(ctx context.Context, at time.Time) (string, error) {
-	return numbering.Next(ctx, r.db, numbering.Request{ScopeID: numbering.GlobalScope, Prefix: disputePrefix, At: at, Zone: r.zone, Digits: disputeDigits})
-}
-
 func (r repository) StockIn(ctx context.Context, movement usecase.Movement) error {
 	qty, err := database.Int32(movement.Qty)
 	if err != nil {
@@ -229,26 +223,6 @@ func (r repository) AddEvidence(ctx context.Context, evidence usecase.Evidence) 
 	})
 	if err != nil {
 		return fmt.Errorf("insert drop evidence: %w", err)
-	}
-	return nil
-}
-
-func (r repository) OpenDispute(ctx context.Context, dispute usecase.Dispute) error {
-	number, err := r.NextDisputeNumber(ctx, dispute.At)
-	if err != nil {
-		return err
-	}
-	proposal, err := json.Marshal(dispute.Proposal)
-	if err != nil {
-		return fmt.Errorf("encode dispute proposal: %w", err)
-	}
-	err = r.queries.InsertDispute(ctx, dropdb.InsertDisputeParams{
-		ID: r.ids.NewID(), Number: number, SubjectType: SubjectDrop, SubjectID: dispute.SubjectID, PartnershipID: dispute.PartnershipID,
-		ClaimantSide: dispute.ClaimantSide, RespondentSide: dispute.RespondentSide, Reason: dispute.Reason, Note: dispute.Note,
-		Proposal: proposal, OpenedBy: &dispute.OpenedBy, CreatedAt: dispute.At,
-	})
-	if err != nil {
-		return fmt.Errorf("insert dispute: %w", err)
 	}
 	return nil
 }

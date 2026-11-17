@@ -21,6 +21,26 @@ type IDGenerator interface {
 
 type SettlementIssuer interface {
 	IssueOnCount(ctx context.Context, partnershipID uuid.UUID, at time.Time) error
+	FollowUp(ctx context.Context, partnershipID uuid.UUID, allocationIDs []uuid.UUID) error
+	Rebuild(ctx context.Context, settlementID uuid.UUID) error
+}
+
+type DisputeOpener interface {
+	Open(ctx context.Context, request DisputeRequest) (uuid.UUID, error)
+	SupersedeRemaining(ctx context.Context, partnershipID uuid.UUID) error
+}
+
+type DisputeRequest struct {
+	SubjectID       uuid.UUID
+	SubjectNumber   string
+	PartnershipID   uuid.UUID
+	ClaimantSide    string
+	Reason          string
+	Note            string
+	Proposal        map[string]int64
+	IsBounded       bool
+	EvidenceFileIDs []uuid.UUID
+	OpenedBy        uuid.UUID
 }
 
 type Store interface {
@@ -34,6 +54,7 @@ type Repository interface {
 	PendingWaybills(ctx context.Context, partnershipID uuid.UUID) (int, error)
 	LockBatches(ctx context.Context, partnershipID uuid.UUID) ([]Batch, error)
 	Batches(ctx context.Context, partnershipID uuid.UUID) ([]Batch, error)
+	StoreFaultClosures(ctx context.Context, partnershipID uuid.UUID) (map[uuid.UUID]string, error)
 	LastDocumentAt(ctx context.Context, partnershipID uuid.UUID) (*time.Time, error)
 	CountByIdempotency(ctx context.Context, recorderOrgID uuid.UUID, key string) (*uuid.UUID, error)
 	NextCountNumber(ctx context.Context, partnership Partnership, at time.Time) (string, error)
@@ -44,8 +65,8 @@ type Repository interface {
 	CountOwners(ctx context.Context, countID uuid.UUID) (partnershipID, storeID uuid.UUID, err error)
 	LockCount(ctx context.Context, countID uuid.UUID) (CountRecord, error)
 	UpdateStatus(ctx context.Context, change StatusChange) error
-	OpenDispute(ctx context.Context, dispute Dispute) (uuid.UUID, error)
-	HoldAllocations(ctx context.Context, countID, disputeID uuid.UUID) error
+	HoldAllocations(ctx context.Context, countID, disputeID uuid.UUID) ([]uuid.UUID, error)
+	CorrectionWriter
 	ScheduleDeemed(ctx context.Context, countID uuid.UUID, due time.Time) error
 	CancelDeadlines(ctx context.Context, countID uuid.UUID, at time.Time) error
 	Notify(ctx context.Context, orgID uuid.UUID, notice Notice) error
@@ -53,6 +74,52 @@ type Repository interface {
 	Lines(ctx context.Context, countID uuid.UUID) ([]LineView, error)
 	SettlementOf(ctx context.Context, countID uuid.UUID) (*SettlementRef, error)
 	Counts(ctx context.Context, orgID uuid.UUID, partnershipID *uuid.UUID) ([]CountRecord, error)
+}
+
+type CorrectionWriter interface {
+	LineReturns(ctx context.Context, lineID uuid.UUID) ([]Portion, error)
+	LineSales(ctx context.Context, lineID uuid.UUID) ([]Portion, error)
+	InsertCorrection(ctx context.Context, correction CorrectionSale) (uuid.UUID, error)
+	InsertReturnCorrection(ctx context.Context, correction ReturnCorrection) error
+	MoveCorrectionStock(ctx context.Context, move CorrectionMove) error
+	ReleaseHeld(ctx context.Context, disputeID uuid.UUID) ([]uuid.UUID, error)
+}
+
+type Portion struct {
+	BatchID   uuid.UUID
+	ProductID uuid.UUID
+	Qty       int
+	Terms     domain.Terms
+}
+
+type CorrectionSale struct {
+	PartnershipID uuid.UUID
+	LineID        uuid.UUID
+	BatchID       uuid.UUID
+	DisputeID     uuid.UUID
+	Qty           int
+	Money         domain.Money
+	StoreFault    bool
+	At            time.Time
+}
+
+type ReturnCorrection struct {
+	LineID    uuid.UUID
+	BatchID   uuid.UUID
+	DisputeID uuid.UUID
+	Qty       int
+	Reason    string
+}
+
+type CorrectionMove struct {
+	PartnershipID uuid.UUID
+	ProductID     uuid.UUID
+	BatchID       uuid.UUID
+	Kind          string
+	Qty           int
+	DisputeID     uuid.UUID
+	DisputeNumber string
+	At            time.Time
 }
 
 type Actor struct {
@@ -151,19 +218,8 @@ type StatusChange struct {
 	At            time.Time
 }
 
-type Dispute struct {
-	SubjectID      uuid.UUID
-	PartnershipID  uuid.UUID
-	ClaimantSide   string
-	RespondentSide string
-	Reason         string
-	Note           string
-	Proposal       map[string]any
-	OpenedBy       uuid.UUID
-	At             time.Time
-}
-
 type LineView struct {
+	LineID      uuid.UUID
 	ProductID   uuid.UUID
 	ProductName string
 	SKU         string
@@ -177,8 +233,9 @@ type LineView struct {
 }
 
 type SettlementRef struct {
-	ID     uuid.UUID
-	Number string
+	ID                  uuid.UUID
+	Number              string
+	HasConfirmedPayment bool
 }
 
 type Notice struct {

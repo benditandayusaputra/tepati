@@ -16,6 +16,7 @@ const (
 	StatusConfirmed = "CONFIRMED"
 	StatusDisputed  = "DISPUTED"
 	StatusCancelled = "CANCELLED"
+	StatusResolved  = "RESOLVED"
 
 	SideStore     = "STORE"
 	SideConsignor = "CONSIGNOR"
@@ -35,6 +36,7 @@ const (
 
 	maxLines         = 50
 	maxDispatchFiles = 3
+	maxQty           = 10000
 	minNoteLength    = 20
 	maxNoteLength    = 1000
 	maxBackdate      = 3 * 24 * time.Hour
@@ -189,4 +191,33 @@ func (s Shortfall) Reason() string {
 
 func CanStoreCancel(recordedAt, now time.Time, hasStockMoved bool) bool {
 	return !hasStockMoved && now.Sub(recordedAt) <= StoreCancelSpan
+}
+
+type QtyLine struct {
+	ProductKey string
+	Recorded   int
+}
+
+func ClassifyQtyProposal(lines []QtyLine, proposal map[string]int64) (bool, error) {
+	if len(proposal) == 0 {
+		return false, nil
+	}
+	byKey := make(map[string]int, len(lines))
+	for _, line := range lines {
+		byKey[line.ProductKey] = line.Recorded
+	}
+	isBounded, hasChange := true, false
+	for key, value := range proposal {
+		recorded, found := byKey[key]
+		if !found || value < 0 || value > maxQty {
+			return false, kernel.Invalid("proposal", "PROPOSAL_INVALID")
+		}
+		difference := int(value) - recorded
+		hasChange = hasChange || difference != 0
+		isBounded = isBounded && kernel.IsWithinTolerance(difference, recorded)
+	}
+	if !hasChange {
+		return false, kernel.Invalid("proposal", "PROPOSAL_UNCHANGED")
+	}
+	return isBounded, nil
 }

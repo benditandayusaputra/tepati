@@ -1,21 +1,15 @@
 package domain
 
 import (
-	"math"
 	"time"
+
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 )
 
 const (
-	waybillLead       = 3 * time.Hour
-	nearMeters        = 150
-	midMeters         = 500
-	earthRadiusMeters = 6371000
-	BucketNear        = "NEAR"
-	BucketMid         = "MID"
-	BucketFar         = "FAR"
-	BucketUnknown     = "UNKNOWN"
-	maxWalkDays       = 60
-	degreesHalfCircle = 180
+	waybillLead   = 3 * time.Hour
+	BucketUnknown = kernel.BucketUnknown
+	maxWalkDays   = 60
 )
 
 type Day struct {
@@ -79,31 +73,4 @@ func CheckWaybill(now time.Time, today Day) WaybillCheck {
 		return WaybillCheck{EarliestAt: earliest}
 	}
 	return WaybillCheck{Allowed: true, EarliestAt: earliest, IsOutsideWin: !today.IsReceivingAt(now)}
-}
-
-type Point struct {
-	Latitude  float64
-	Longitude float64
-}
-
-func DistanceBucket(from, to *Point) string {
-	if from == nil || to == nil {
-		return BucketUnknown
-	}
-	meters := haversineMeters(*from, *to)
-	switch {
-	case meters <= nearMeters:
-		return BucketNear
-	case meters <= midMeters:
-		return BucketMid
-	}
-	return BucketFar
-}
-
-func haversineMeters(a, b Point) float64 {
-	toRadians := func(degrees float64) float64 { return degrees * math.Pi / degreesHalfCircle }
-	latitudeDelta, longitudeDelta := toRadians(b.Latitude-a.Latitude), toRadians(b.Longitude-a.Longitude)
-	sinLat, sinLng := math.Sin(latitudeDelta/2), math.Sin(longitudeDelta/2)
-	h := sinLat*sinLat + math.Cos(toRadians(a.Latitude))*math.Cos(toRadians(b.Latitude))*sinLng*sinLng
-	return 2 * earthRadiusMeters * math.Asin(math.Sqrt(h))
 }

@@ -17,9 +17,10 @@ const (
 )
 
 type Service struct {
-	Store Store
-	Clock Clock
-	IDs   IDGenerator
+	Store     Store
+	Followers ClosureFollower
+	Clock     Clock
+	IDs       IDGenerator
 }
 
 func (s *Service) ownedStore(ctx context.Context, repo Repository, actor Actor) (OrganizationRef, error) {
@@ -43,7 +44,7 @@ func (s *Service) SetWeeklyHours(ctx context.Context, actor Actor, days []domain
 	if len(fields) > 0 {
 		return domain.ValidationError{Fields: fields}
 	}
-	return s.Store.InTx(ctx, func(repo Repository) error {
+	return s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
 		store, err := s.ownedStore(ctx, repo, actor)
 		if err != nil {
 			return err

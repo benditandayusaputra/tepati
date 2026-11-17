@@ -22,10 +22,14 @@ const (
 )
 
 type Service struct {
-	Store    Store
-	Calendar StoreCalendar
-	Clock    Clock
-	IDs      IDGenerator
+	Store      Store
+	Calendar   StoreCalendar
+	Disputes   DisputeOpener
+	InPerson   InPersonVerifier
+	Deliveries ArrivalRecorder
+	Journal    Journal
+	Clock      Clock
+	IDs        IDGenerator
 }
 
 type LineInput struct {
@@ -163,7 +167,7 @@ func (s *Service) stockIn(ctx context.Context, repo Repository, drop DropRecord,
 			return fmt.Errorf("stock in %s: %w", item.ProductName, err)
 		}
 	}
-	return nil
+	return s.journal().DropStocked(ctx, drop.ID)
 }
 
 func (s *Service) record(ctx context.Context, repo Repository, drop DropRecord, event Event) error {
@@ -218,4 +222,11 @@ func (s *Service) dueSkippingClosed(ctx context.Context, drop DropRecord, start 
 
 func (s *Service) notice(drop DropRecord, kind, title string) Notice {
 	return Notice{Type: kind, Title: title, Link: dropLink + drop.ID.String(), At: s.Clock.Now()}
+}
+
+func (s *Service) recordArrival(ctx context.Context, drop DropRecord, at time.Time) error {
+	if s.Deliveries == nil {
+		return nil
+	}
+	return s.Deliveries.RecordArrival(ctx, Arrived{PartnershipID: drop.PartnershipID, DropID: drop.ID, At: at})
 }

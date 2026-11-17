@@ -20,8 +20,6 @@ import (
 const (
 	countPrefix    = "HS"
 	countDigits    = 4
-	disputePrefix  = "SG"
-	disputeDigits  = 5
 	globalZone     = "Asia/Jakarta"
 	SubjectCount   = "COUNT"
 	movementSale   = "SALE"

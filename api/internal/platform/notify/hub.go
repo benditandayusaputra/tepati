@@ -21,6 +21,11 @@ type Hub struct {
 	logger      *slog.Logger
 	mu          sync.Mutex
 	subscribers map[uuid.UUID]map[chan struct{}]struct{}
+	observers   []func(context.Context, uuid.UUID)
+}
+
+func (h *Hub) Observe(observer func(context.Context, uuid.UUID)) {
+	h.observers = append(h.observers, observer)
 }
 
 func NewHub(pool *pgxpool.Pool, logger *slog.Logger) *Hub {
@@ -88,6 +93,13 @@ func (h *Hub) listen(ctx context.Context) error {
 		}
 		if userID, err := uuid.Parse(notification.Payload); err == nil {
 			h.publish(userID)
+			h.notifyObservers(ctx, userID)
 		}
+	}
+}
+
+func (h *Hub) notifyObservers(ctx context.Context, userID uuid.UUID) {
+	for _, observer := range h.observers {
+		go observer(context.WithoutCancel(ctx), userID)
 	}
 }

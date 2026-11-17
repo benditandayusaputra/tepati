@@ -79,7 +79,7 @@ func (r repository) Lines(ctx context.Context, countID uuid.UUID) ([]usecase.Lin
 	lines := make([]usecase.LineView, 0, len(rows))
 	for _, row := range rows {
 		line := usecase.LineView{
-			ProductID: row.ProductID, ProductName: row.ProductName, SKU: row.Sku, Unit: row.Unit, Recorded: int(row.RecordedQty),
+			LineID: row.ID, ProductID: row.ProductID, ProductName: row.ProductName, SKU: row.Sku, Unit: row.Unit, Recorded: int(row.RecordedQty),
 			Remaining: int(row.RemainingQty), Returned: int(row.ReturnedQty), Sold: int(row.SoldQty),
 			Money: domain.Money{Gross: row.GrossAmount, Store: row.StoreAmount, Consignor: row.ConsignorAmount},
 		}
@@ -99,7 +99,7 @@ func (r repository) SettlementOf(ctx context.Context, countID uuid.UUID) (*useca
 	if err != nil {
 		return nil, fmt.Errorf("get count settlement: %w", err)
 	}
-	return &usecase.SettlementRef{ID: row.ID, Number: row.Number}, nil
+	return &usecase.SettlementRef{ID: row.ID, Number: row.Number, HasConfirmedPayment: row.HasConfirmedPayment}, nil
 }
 
 func (r repository) Counts(ctx context.Context, orgID uuid.UUID, partnershipID *uuid.UUID) ([]usecase.CountRecord, error) {
@@ -116,4 +116,16 @@ func (r repository) Counts(ctx context.Context, orgID uuid.UUID, partnershipID *
 		})
 	}
 	return counts, nil
+}
+
+func (r repository) StoreFaultClosures(ctx context.Context, partnershipID uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := r.queries.StoreFaultClosures(ctx, partnershipID)
+	if err != nil {
+		return nil, fmt.Errorf("list store fault closures: %w", err)
+	}
+	faults := make(map[uuid.UUID]string, len(rows))
+	for _, row := range rows {
+		faults[row.ProductID] = row.Number
+	}
+	return faults, nil
 }

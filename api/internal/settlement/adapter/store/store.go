@@ -135,7 +135,7 @@ func (r repository) InsertSettlement(ctx context.Context, settlement usecase.Set
 	bill := settlement.Bill
 	err := r.queries.InsertSettlement(ctx, settlementdb.InsertSettlementParams{
 		ID: settlement.ID, Number: settlement.Number, PartnershipID: settlement.PartnershipID, ConsignorOrgID: settlement.ConsignorID,
-		Schedule: settlement.Schedule, PeriodStart: settlement.Period.Start, PeriodEnd: settlement.Period.End, GrossAmount: bill.Gross,
+		Kind: settlement.Kind, ParentID: settlement.ParentID, Schedule: settlement.Schedule, PeriodStart: settlement.Period.Start, PeriodEnd: settlement.Period.End, GrossAmount: bill.Gross,
 		StoreShareAmount: bill.Store, ConsignorShareAmount: bill.Consignor, CreditApplied: bill.CreditApplied, ChargesTotal: bill.Charges,
 		AmountDue: bill.AmountDue, DueDate: settlement.DueDate, IssuedAt: settlement.IssuedAt,
 	})
@@ -174,6 +174,7 @@ func (r repository) LockSettlement(ctx context.Context, settlementID uuid.UUID) 
 func settlementOf(row settlementdb.Settlement) usecase.SettlementRecord {
 	return usecase.SettlementRecord{
 		ID: row.ID, Number: row.Number, PartnershipID: row.PartnershipID, ConsignorID: row.ConsignorOrgID, Schedule: row.Schedule,
+		Kind: row.Kind, ParentID: row.ParentID, DisputedSince: row.DisputedSince, ExtendedDays: int(row.ExtendedDays),
 		Period: domain.Period{Start: row.PeriodStart, End: row.PeriodEnd}, Status: row.Status, PaidTotal: row.PaidTotal,
 		DueDate: row.DueDate, IssuedAt: row.IssuedAt, PaidAt: row.PaidAt,
 		Bill: domain.Bill{

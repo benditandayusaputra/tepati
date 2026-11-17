@@ -9,18 +9,16 @@ import (
 	"testing"
 	"time"
 
+	disputeusecase "github.com/benditandayusaputra/tepati/api/internal/dispute/usecase"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/benditandayusaputra/tepati/api/internal/drop/adapter/store"
 	"github.com/benditandayusaputra/tepati/api/internal/drop/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/drop/usecase"
 	filesdomain "github.com/benditandayusaputra/tepati/api/internal/files/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database/dbtest"
-	"github.com/benditandayusaputra/tepati/api/internal/platform/idgen"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/seal"
-	schedulestore "github.com/benditandayusaputra/tepati/api/internal/schedule/adapter/store"
-	scheduleusecase "github.com/benditandayusaputra/tepati/api/internal/schedule/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/testkit"
 )
 
@@ -33,6 +31,7 @@ type dropHarness struct {
 	clock         *testkit.ManualClock
 	seed          testkit.Seeder
 	service       *usecase.Service
+	disputes      *disputeusecase.Service
 	store         usecase.Actor
 	consignor     usecase.Actor
 	storeID       uuid.UUID
@@ -45,19 +44,14 @@ func newDropHarness(t *testing.T) *dropHarness {
 	t.Helper()
 	pool := dbtest.NewSchema(t)
 	clock := testkit.NewClock(tuesdayMorning)
-	writer := testkit.NewSealWriter(t)
-	repository, err := store.New(pool, writer, idgen.UUIDv7{})
-	if err != nil {
-		t.Fatal(err)
-	}
 	keyring, err := seal.NewKeyring(testkit.SealSeed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	schedule := &scheduleusecase.Service{Store: schedulestore.New(pool, writer), Clock: clock, IDs: idgen.UUIDv7{}}
+	ops := testkit.NewOperations(t, pool, clock)
 	h := &dropHarness{
 		t: t, ctx: context.Background(), pool: pool, clock: clock, seed: testkit.Seeder{T: t, Pool: pool, At: tuesdayMorning},
-		service: &usecase.Service{Store: repository, Calendar: schedule, Clock: clock, IDs: idgen.UUIDv7{}},
+		service: ops.Drops, disputes: ops.Disputes,
 		checker: seal.NewChecker(pool, keyring.PublicKeys(), slog.New(slog.NewTextHandler(io.Discard, nil))),
 	}
 	h.seedPartnership()

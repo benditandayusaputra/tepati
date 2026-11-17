@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
 
@@ -13,7 +12,6 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/deadline"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/notify"
-	"github.com/benditandayusaputra/tepati/api/internal/platform/numbering"
 )
 
 func (r repository) RecordSale(ctx context.Context, sale usecase.SaleRecord) error {
@@ -23,7 +21,7 @@ func (r repository) RecordSale(ctx context.Context, sale usecase.SaleRecord) err
 	}
 	money := sale.Allocation.Money
 	err = r.queries.InsertSaleAllocation(ctx, countdb.InsertSaleAllocationParams{
-		ID: r.ids.NewID(), PartnershipID: sale.PartnershipID, CountLineID: sale.LineID, DropItemID: sale.BatchID, Qty: qty,
+		ID: r.ids.NewID(), PartnershipID: sale.PartnershipID, CountLineID: &sale.LineID, DropItemID: &sale.BatchID, Qty: qty,
 		GrossAmount: money.Gross, StoreShareAmount: money.Store, ConsignorShareAmount: money.Consignor, OccurredAt: sale.At,
 		StoreFault: sale.Allocation.StoreFault,
 	})
@@ -68,33 +66,6 @@ func (r repository) moveStock(ctx context.Context, move movement) error {
 	})
 	if err != nil {
 		return fmt.Errorf("insert %s movement: %w", move.kind, err)
-	}
-	return nil
-}
-
-func (r repository) OpenDispute(ctx context.Context, dispute usecase.Dispute) (uuid.UUID, error) {
-	number, err := numbering.Next(ctx, r.db, numbering.Request{ScopeID: numbering.GlobalScope, Prefix: disputePrefix, At: dispute.At, Zone: r.zone, Digits: disputeDigits})
-	if err != nil {
-		return uuid.Nil, err
-	}
-	proposal, err := json.Marshal(dispute.Proposal)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("encode proposal: %w", err)
-	}
-	id, err := r.queries.InsertDispute(ctx, countdb.InsertDisputeParams{
-		ID: r.ids.NewID(), Number: number, SubjectID: dispute.SubjectID, PartnershipID: dispute.PartnershipID,
-		ClaimantSide: dispute.ClaimantSide, RespondentSide: dispute.RespondentSide, Reason: dispute.Reason, Note: dispute.Note,
-		Proposal: proposal, OpenedBy: &dispute.OpenedBy, CreatedAt: dispute.At,
-	})
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("insert dispute: %w", err)
-	}
-	return id, nil
-}
-
-func (r repository) HoldAllocations(ctx context.Context, countID, disputeID uuid.UUID) error {
-	if err := r.queries.HoldCountAllocations(ctx, countdb.HoldCountAllocationsParams{DisputeID: &disputeID, CountID: countID}); err != nil {
-		return fmt.Errorf("hold allocations: %w", err)
 	}
 	return nil
 }

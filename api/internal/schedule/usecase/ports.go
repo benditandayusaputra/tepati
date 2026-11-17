@@ -18,7 +18,7 @@ type IDGenerator interface {
 }
 
 type Store interface {
-	InTx(ctx context.Context, fn func(Repository) error) error
+	InTx(ctx context.Context, fn func(ctx context.Context, repo Repository) error) error
 	Reader() Repository
 }
 
@@ -46,6 +46,20 @@ type ClosureRepository interface {
 	ClosureStatuses(ctx context.Context, closureID uuid.UUID) ([]PartnerTimeliness, error)
 	AppendSeal(ctx context.Context, seal SealInput) error
 	RecordAudit(ctx context.Context, entry AuditEntry) error
+}
+
+type ClosureFollower interface {
+	AfterClosure(ctx context.Context, event ClosureEvent) error
+}
+
+type ClosureEvent struct {
+	StoreID        uuid.UUID
+	StoreName      string
+	ClosureID      uuid.UUID
+	Number         string
+	StartsAt       time.Time
+	EndsAt         time.Time
+	IsCancellation bool
 }
 
 type Actor struct {

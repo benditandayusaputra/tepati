@@ -1,6 +1,7 @@
 <script lang="ts">
   import DaftarTutup from '#lib/features/jadwal/DaftarTutup.svelte';
   import JamMingguan from '#lib/features/jadwal/JamMingguan.svelte';
+  import TandaTerima from '#lib/features/jadwal/TandaTerima.svelte';
   import { zoneLabel } from '#lib/domain/zones.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
@@ -60,5 +61,6 @@
   <section aria-labelledby="pengumuman">
     <h2 id="pengumuman" class="mb-3 text-judul-kartu font-bold">Pengumuman tutup</h2>
     <DaftarTutup closures={data.closures} timezone={data.store.timezone} />
+    <TandaTerima receipts={data.receipts} timezone={data.store.timezone} />
   </section>
 </div>

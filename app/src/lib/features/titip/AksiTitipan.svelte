@@ -1,11 +1,12 @@
 <script lang="ts">
   import { photoStampText, type HandoverStage } from '#lib/domain/photo-stamp.ts';
-  import IsianPanjang from '#lib/ui/IsianPanjang.svelte';
-  import Pilihan from '#lib/ui/Pilihan.svelte';
+  import FormPenolakan from '#lib/features/sanggahan/FormPenolakan.svelte';
+  import { DROP_PROPOSAL_MEASURES } from '#lib/features/sanggahan/labels.ts';
+  import { dropDisputeLines } from '#lib/features/sanggahan/subjects.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import { ActionState } from './action.svelte';
   import FotoBukti from './FotoBukti.svelte';
-  import { DROP_REJECTION_REASONS, optionsOf } from './labels';
+  import { DROP_REJECTION_REASONS } from './labels';
   import type { DropDetail } from './records';
 
   interface Props {
@@ -15,8 +16,6 @@
   let { drop }: Props = $props();
   const action = new ActionState();
   let isRejecting = $state(false);
-  let reason = $state('QTY_MISMATCH');
-  let note = $state('');
   let arrivalPhotos = $state<string[]>([]);
   let isByCourier = $state(false);
 
@@ -32,11 +31,6 @@
 
   function post(path: string, success: string, body: unknown = {}) {
     void action.run({ method: 'POST', path: `/drops/${drop.id}${path}`, body, success });
-  }
-
-  function reject(event: SubmitEvent) {
-    event.preventDefault();
-    post('/reject', 'Titipan ditolak dan sanggahan dibuka.', { reason, note, proposal: {} });
   }
 
   function arrive() {
@@ -66,26 +60,15 @@
     >
     <Tombol variant="tolak" onclick={() => (isRejecting = true)}>Tolak</Tombol>
   {:else if isRejecting}
-    <form class="flex flex-col gap-3" onsubmit={reject}>
-      <Pilihan
-        label="Alasan"
-        name="reason"
-        options={optionsOf(DROP_REJECTION_REASONS)}
-        bind:value={reason}
-      />
-      <IsianPanjang
-        label="Catatan"
-        name="note"
-        maxlength={1000}
-        required
-        bind:value={note}
-        error={action.fields.note}
-      />
-      <div class="grid grid-cols-2 gap-3">
-        <Tombol variant="garis" onclick={() => (isRejecting = false)}>Batal</Tombol>
-        <Tombol type="submit" variant="tolak" isBusy={action.isBusy}>Kirim penolakan</Tombol>
-      </div>
-    </form>
+    <FormPenolakan
+      path="/drops/{drop.id}/reject"
+      documentNumber={drop.number}
+      timezone={drop.store_timezone}
+      reasons={DROP_REJECTION_REASONS}
+      measures={DROP_PROPOSAL_MEASURES}
+      linesFor={() => dropDisputeLines(drop)}
+      onCancel={() => (isRejecting = false)}
+    />
   {/if}
   {#if drop.can_cancel}
     <Tombol

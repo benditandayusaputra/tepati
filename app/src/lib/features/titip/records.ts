@@ -58,6 +58,9 @@ export interface DropDetail extends DropSummary {
   arrival_method: string;
   distance_bucket: string;
   confirm_method: string;
+  confirmed_at: string | null;
+  confirmed_by_name: string;
+  received_at: string;
   items: DropItem[];
   events: DropEvent[];
   evidence: DropEvidence[];
@@ -99,6 +102,7 @@ export interface CountSheetLine {
     deposit_price: number;
     commission_bps: number;
   };
+  store_fault_closure: string;
 }
 
 export interface CountSheet {
@@ -125,6 +129,7 @@ export interface CountDetail extends CountSummary {
   my_side: Side;
   consignor_name: string;
   store_name: string;
+  store_timezone: string;
   confirm_method: string;
   lines: {
     product_id: string;
@@ -197,7 +202,27 @@ export interface SettlementDetail extends SettlementSummary {
     store_amount: number;
     consignor_amount: number;
   }[];
-  counts: { id: string; number: string; occurred_at: string }[];
+  kind: string;
+  counts: {
+    id: string;
+    number: string;
+    occurred_at: string;
+    status: string;
+    recorder_side: Side;
+    deemed_at: string;
+    can_reject: boolean;
+  }[];
+  adjustments: { dispute_number: string; amount: number }[];
+  charges: { kind: string; source_id: string; amount: number; at: string }[];
+  related: {
+    id: string;
+    number: string;
+    kind: string;
+    status: string;
+    amount_due: number;
+    is_parent: boolean;
+  }[];
+  can_dispute: boolean;
   payments: Payment[];
   payment_methods: {
     method: string;

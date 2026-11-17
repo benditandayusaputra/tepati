@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import Captcha from '#lib/features/akun/Captcha.svelte';
   import { PasskeyLoginState } from '#lib/features/akun/login.svelte.ts';
+  import { forgetConfirmationKey } from '#lib/offline/keys.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
   import Isian from '#lib/ui/Isian.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
@@ -13,6 +14,10 @@
   let isSubmitting = $state(false);
   let registerHref = $derived(`/daftar${page.url.search}`);
   const passkey = new PasskeyLoginState(() => data.returnPath);
+
+  $effect(() => {
+    void forgetConfirmationKey();
+  });
 
   $effect(() => {
     void passkey.start();

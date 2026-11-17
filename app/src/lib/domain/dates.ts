@@ -20,3 +20,7 @@ export function pageHref(filters: Record<string, string>, cursor: string): strin
   query.set('cursor', cursor);
   return `?${query.toString()}`;
 }
+
+export function nowISO(): string {
+  return new Date().toISOString();
+}

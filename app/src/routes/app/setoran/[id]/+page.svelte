@@ -1,6 +1,8 @@
 <script lang="ts">
   import { formatDate } from '#lib/domain/dates.ts';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
+  import SetoranTerkait from '#lib/features/sanggahan/SetoranTerkait.svelte';
+  import TolakSetoran from '#lib/features/sanggahan/TolakSetoran.svelte';
   import DaftarPembayaran from '#lib/features/titip/DaftarPembayaran.svelte';
   import { MODEL_LABELS, SETTLEMENT_STATUS, stampOf } from '#lib/features/titip/labels.ts';
   import PanelBayar from '#lib/features/titip/PanelBayar.svelte';
@@ -106,6 +108,8 @@
   <div class="flex flex-col gap-6">
     <PanelBayar {settlement} />
     <DaftarPembayaran {settlement} />
+    <SetoranTerkait {settlement} />
+    {#if settlement.can_dispute}<TolakSetoran {settlement} />{/if}
     {#if settlement.my_side === 'CONSIGNOR' && settlement.remaining > 0}
       <a href="https://wa.me/?text={whatsappText}" class="text-kecil">Ingatkan lewat WhatsApp</a>
     {/if}

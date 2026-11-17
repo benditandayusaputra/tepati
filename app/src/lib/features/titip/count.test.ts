@@ -10,6 +10,7 @@ function roti(remaining: number, returned = 0, reason = 'UNSOLD'): CountLine {
     remaining,
     returned,
     reason,
+    storeFaultClosure: '',
     terms: {
       pricing_model: 'FIXED_DEPOSIT',
       retail_price: 2000,

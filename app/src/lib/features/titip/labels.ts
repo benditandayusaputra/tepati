@@ -85,6 +85,7 @@ export const RETURN_REASONS: Record<string, string> = {
   NEAR_EXPIRY: 'Mendekati kedaluwarsa',
   DAMAGED_PRODUCT: 'Cacat produksi atau kemasan',
   RECALL: 'Ditarik penitip',
+  EXPIRED_STORE_FAULT: 'Kedaluwarsa saat toko tutup, ditanggung toko',
   OTHER: 'Lainnya',
 };
 
@@ -123,6 +124,8 @@ export const EVENT_LABELS: Record<string, string> = {
   CONFIRMED: 'Selesai, sesuai',
   CANCELLED: 'Dibatalkan',
   FAILED: 'Gagal antar',
+  CORRECTED: 'Dikoreksi lewat sanggahan',
+  RESOLVED: 'Sanggahan selesai',
 };
 
 export const STAGE_LABELS: Record<string, string> = {

@@ -58,3 +58,10 @@ export const TIMELINESS_LABELS: Record<Timeliness, string> = {
   AFTER_START: 'Setelah toko seharusnya buka',
   NONE: 'Tanpa pemberitahuan',
 };
+
+export interface Receipt {
+  recipient_name: string;
+  sent_at: string;
+  delivered_at: string | null;
+  read_at: string | null;
+}

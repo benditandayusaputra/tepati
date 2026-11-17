@@ -16,19 +16,24 @@
       { label: 'Ajuan', href: '/app/ajuan', icon: 'perjanjian' },
       { label: 'Stok', href: '/app/stok', icon: 'hitung-sisa' },
       { label: 'Setoran', href: '/app/setoran', icon: 'dompet' },
+      { label: 'Pindai', href: '/app/pindai', icon: 'pindai' },
     ],
     STORE: [
       { label: 'Ajuan', href: '/app/ajuan', icon: 'perjanjian' },
       { label: 'Stok', href: '/app/stok', icon: 'hitung-sisa' },
       { label: 'Setoran', href: '/app/setoran', icon: 'dompet' },
       { label: 'Jadwal toko', href: '/app/jadwal', icon: 'kalender' },
+      { label: 'Pindai', href: '/app/pindai', icon: 'pindai' },
     ],
     JASTIPER: [],
   };
 </script>
 
 {#if LINKS[type].length > 0}
-  <nav aria-label="Jalan pintas" class="mt-6 grid grid-cols-2 gap-3 tablet:grid-cols-5">
+  <nav
+    aria-label="Jalan pintas"
+    class="mt-6 grid grid-cols-2 gap-3 tablet:grid-cols-3 laptop:grid-cols-6"
+  >
     {#each LINKS[type] as link (link.href)}
       <a
         href={link.href}

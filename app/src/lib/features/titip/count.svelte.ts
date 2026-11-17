@@ -14,6 +14,7 @@ export interface CountLine {
   remaining: number;
   returned: number;
   reason: string;
+  storeFaultClosure: string;
   terms: CountSheetLine['terms'];
 }
 
@@ -25,7 +26,8 @@ export function linesFromSheet(lines: CountSheetLine[]): CountLine[] {
     recorded: line.recorded_qty,
     remaining: line.recorded_qty,
     returned: 0,
-    reason: 'UNSOLD',
+    reason: line.store_fault_closure ? PAID_RETURN_REASON : 'UNSOLD',
+    storeFaultClosure: line.store_fault_closure,
     terms: line.terms,
   }));
 }

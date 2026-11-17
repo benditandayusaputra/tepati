@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PengaturanDorong from '#lib/features/dorong/PengaturanDorong.svelte';
   import Ikon from '#lib/ui/Ikon.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
@@ -24,6 +25,8 @@
     </a>
   </li>
 </ul>
+
+<div class="mt-6 max-w-xl"><PengaturanDorong /></div>
 
 <form method="POST" action="?/logout" class="mt-6">
   <Tombol type="submit" variant="garis">Keluar</Tombol>

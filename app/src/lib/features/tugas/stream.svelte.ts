@@ -1,3 +1,4 @@
+import { requestApi } from '#lib/features/akun/client.ts';
 import type { AppNotification } from '#lib/features/titip/records.ts';
 
 const STREAM_URL = '/api/notifications/stream';
@@ -30,9 +31,18 @@ export class NotificationStream {
     this.urgent = null;
   }
 
+  #acknowledged = '';
+
+  #acknowledge(latest: AppNotification | null) {
+    if (!latest || this.#acknowledged === latest.id) return;
+    this.#acknowledged = latest.id;
+    void requestApi('POST', `/notifications/${latest.id}/delivered`);
+  }
+
   #apply(snapshot: Snapshot) {
     this.unread = snapshot.unread;
     const latest = snapshot.latest;
+    this.#acknowledge(latest);
     this.urgent = latest && latest.urgency === 'URGENT' && !latest.read_at ? latest : this.urgent;
   }
 

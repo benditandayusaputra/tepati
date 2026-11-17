@@ -1,6 +1,7 @@
 <script lang="ts">
   import { formatDate } from '#lib/domain/dates.ts';
   import { formatDateTimeInZone } from '#lib/domain/zones.ts';
+  import DaftarSanggahan from '#lib/features/sanggahan/DaftarSanggahan.svelte';
   import AksiTitipan from '#lib/features/titip/AksiTitipan.svelte';
   import FotoBerdampingan from '#lib/features/titip/FotoBerdampingan.svelte';
   import { CONDITION_LABELS, DROP_STATUS, stampOf } from '#lib/features/titip/labels.ts';
@@ -26,6 +27,20 @@
       drop.deemed_at,
       drop.store_timezone,
     )}{/if}
+</p>
+{#if drop.confirm_method === 'IN_PERSON' && drop.confirmed_at}
+  <p class="mt-1 font-semibold text-cap-hijau">
+    Dikonfirmasi langsung oleh {drop.confirmed_by_name} pada {formatDateTimeInZone(
+      drop.confirmed_at,
+      drop.store_timezone,
+    )}
+  </p>
+{/if}
+<p class="mt-1 text-kecil text-tinta-redup">
+  Dicatat {formatDateTimeInZone(drop.occurred_at, drop.store_timezone)}, diterima server {formatDateTimeInZone(
+    drop.received_at,
+    drop.store_timezone,
+  )}
 </p>
 
 <div
@@ -76,6 +91,12 @@
   </div>
   <div class="flex flex-col gap-6">
     <AksiTitipan {drop} />
+    {#if data.disputes.length > 0}
+      <section aria-labelledby="sanggahan-titipan">
+        <h2 id="sanggahan-titipan" class="text-judul-kartu font-bold">Sanggahan</h2>
+        <div class="mt-3"><DaftarSanggahan disputes={data.disputes} /></div>
+      </section>
+    {/if}
     <LogPerjalanan events={drop.events} timezone={drop.store_timezone} />
   </div>
 </div>

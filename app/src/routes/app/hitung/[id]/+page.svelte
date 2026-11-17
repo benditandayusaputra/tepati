@@ -2,17 +2,18 @@
   import { formatDate } from '#lib/domain/dates.ts';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
+  import DaftarSanggahan from '#lib/features/sanggahan/DaftarSanggahan.svelte';
+  import FormPenolakan from '#lib/features/sanggahan/FormPenolakan.svelte';
+  import { COUNT_PROPOSAL_MEASURES } from '#lib/features/sanggahan/labels.ts';
+  import { countDisputeLines } from '#lib/features/sanggahan/subjects.ts';
   import {
     COUNT_REJECTION_REASONS,
     COUNT_STATUS,
     RETURN_REASONS,
-    optionsOf,
     stampOf,
   } from '#lib/features/titip/labels.ts';
   import Cap from '#lib/ui/Cap.svelte';
-  import IsianPanjang from '#lib/ui/IsianPanjang.svelte';
   import LembarNota from '#lib/ui/LembarNota.svelte';
-  import Pilihan from '#lib/ui/Pilihan.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
@@ -20,25 +21,14 @@
   let count = $derived(data.count);
   let mark = $derived(stampOf(count.status));
   const action = new ActionState();
-  let isRejecting = $state(false);
-  let reason = $state('RETURNED_QTY_WRONG');
-  let note = $state('');
+  const opensRejection = () => data.startRejecting;
+  let isRejecting = $state(opensRejection());
 
   function confirm() {
     void action.run({
       method: 'POST',
       path: `/counts/${count.id}/confirm`,
       success: 'Hitung Sisa dikonfirmasi sesuai.',
-    });
-  }
-
-  function reject(event: SubmitEvent) {
-    event.preventDefault();
-    void action.run({
-      method: 'POST',
-      path: `/counts/${count.id}/reject`,
-      body: { reason, note, proposal: {} },
-      success: 'Penolakan terkirim dan sanggahan dibuka.',
     });
   }
 </script>
@@ -121,29 +111,25 @@
     {#if count.can_decide && !isRejecting}
       <Tombol variant="setuju" isBusy={action.isBusy} onclick={confirm}>Sesuai</Tombol>
       <Tombol variant="tolak" onclick={() => (isRejecting = true)}>Tolak hitungan</Tombol>
-    {:else if isRejecting}
-      <form class="flex flex-col gap-3" onsubmit={reject}>
-        <Pilihan
-          label="Alasan"
-          name="reason"
-          options={optionsOf(COUNT_REJECTION_REASONS)}
-          bind:value={reason}
-        />
-        <IsianPanjang
-          label="Catatan"
-          name="note"
-          maxlength={1000}
-          required
-          bind:value={note}
-          error={action.fields.note}
-        />
-        <div class="grid grid-cols-2 gap-3">
-          <Tombol variant="garis" onclick={() => (isRejecting = false)}>Batal</Tombol>
-          <Tombol type="submit" variant="tolak" isBusy={action.isBusy}>Kirim penolakan</Tombol>
-        </div>
-      </form>
+    {:else if isRejecting && count.can_decide}
+      <FormPenolakan
+        path="/counts/{count.id}/reject"
+        documentNumber={count.number}
+        timezone={count.store_timezone}
+        reasons={COUNT_REJECTION_REASONS}
+        measures={COUNT_PROPOSAL_MEASURES}
+        linesFor={(reason) => countDisputeLines(count, reason)}
+        onCancel={() => (isRejecting = false)}
+      />
     {:else if !count.settlement_id}
       <p class="text-kecil text-tinta-redup">Tidak ada tindakan untuk Anda saat ini.</p>
     {/if}
   </section>
 </div>
+
+{#if data.disputes.length > 0}
+  <section aria-labelledby="sanggahan-hitung" class="mt-6">
+    <h2 id="sanggahan-hitung" class="text-judul-kartu font-bold">Sanggahan atas hitungan ini</h2>
+    <div class="mt-3"><DaftarSanggahan disputes={data.disputes} /></div>
+  </section>
+{/if}

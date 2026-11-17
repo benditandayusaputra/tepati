@@ -36,5 +36,9 @@
   },
   "imports": {
     "#lib/*": "./src/lib/*"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "uqr": "^0.1.3"
   }
 }

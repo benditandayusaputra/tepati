@@ -32,6 +32,12 @@
       bind:value={line.returned}
     />
   </div>
+  {#if line.storeFaultClosure}
+    <p class="text-kecil font-semibold text-cap-merah">
+      Barang kedaluwarsa saat toko tutup ({line.storeFaultClosure}) ditanggung toko dan tetap
+      dibayar.
+    </p>
+  {/if}
   {#if line.returned > 0}
     <Pilihan
       label="Alasan pengembalian {line.productName}"

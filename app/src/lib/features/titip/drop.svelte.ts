@@ -1,5 +1,8 @@
 import { goto } from '$app/navigation';
-import { isoDateAfterDays } from '#lib/domain/dates.ts';
+import { isoDateAfterDays, nowISO } from '#lib/domain/dates.ts';
+import { dropPayload } from '#lib/domain/inperson.ts';
+import type { Challenge } from '#lib/features/klg/challenge.ts';
+import type { Outbox } from '#lib/offline/outbox.svelte.ts';
 import { ActionState, idempotencyKey } from './action.svelte';
 import type { DropTerm } from './records';
 
@@ -19,6 +22,12 @@ export function linesFromTerms(terms: DropTerm[], today: number): DropLine[] {
     qty: 0,
     expiry: term.shelf_life_days === null ? '' : isoDateAfterDays(today, term.shelf_life_days),
   }));
+}
+
+export interface StoreTarget {
+  partnershipID: string;
+  label: string;
+  code?: string;
 }
 
 export class DropDraft {
@@ -54,18 +63,46 @@ export class DropDraft {
     }));
   }
 
-  recordAsStore(partnershipID: string) {
-    return this.action.run<{ id: string }>({
-      method: 'POST',
+  isQueued = $state(false);
+
+  challenge(partnershipID: string, recorder: string): Challenge {
+    const chosen = this.chosen;
+    return {
+      payload: dropPayload(
+        this.#key,
+        partnershipID,
+        chosen.map((line) => ({ product_id: line.productID, qty: line.qty })),
+      ),
+      names: chosen.map((line) => line.productName),
+      recorder,
+    };
+  }
+
+  async saveAsStore(outbox: Outbox, target: StoreTarget) {
+    this.action.error = '';
+    const recordedAt = nowISO();
+    const entry = await outbox.add({
+      id: this.#key,
+      partnershipID: target.partnershipID,
+      label: target.label,
       path: '/drops',
+      linkPrefix: '/app/titipan/',
+      recordedAt,
       body: {
-        partnership_id: partnershipID,
+        partnership_id: target.partnershipID,
+        occurred_at: recordedAt,
         lines: this.#payloadLines(),
-        photo_file_ids: this.photos,
+        photo_file_ids: [...this.photos],
         idempotency_key: this.#key,
+        in_person_code: target.code ?? '',
       },
-      onDone: (created) => goto(`/app/titipan/${created.id}`),
     });
+    if (entry.link) return goto(entry.link);
+    if (entry.status === 'FAILED') {
+      this.action.error = entry.error;
+      return outbox.discard(entry.id);
+    }
+    this.isQueued = true;
   }
 
   sendWaybill(partnershipID: string) {

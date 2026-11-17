@@ -3,11 +3,20 @@
   import { page } from '$app/state';
   import { NAVIGATION } from '#lib/features/navigasi/roles.ts';
   import Lonceng from '#lib/features/tugas/Lonceng.svelte';
+  import { provideOutbox } from '#lib/offline/outbox.svelte.ts';
   import Merek from '#lib/ui/Merek.svelte';
   import NavAplikasi from '#lib/ui/NavAplikasi.svelte';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
+  const outbox = provideOutbox();
+
+  $effect(() => {
+    void outbox.load().then(() => outbox.flush());
+    const flush = () => void outbox.flush();
+    window.addEventListener('online', flush);
+    return () => window.removeEventListener('online', flush);
+  });
 </script>
 
 <div class="min-h-dvh pb-24 laptop:pb-0 laptop:pl-60">
@@ -16,6 +25,13 @@
   >
     <Merek href="/app" />
     <nav aria-label="Pintasan" class="flex items-center gap-1">
+      {#if outbox.waiting > 0}
+        <a
+          href="/app/antrean"
+          class="inline-flex min-h-11 items-center rounded-kontrol px-3 text-kecil font-semibold no-underline hover:bg-karbon-lembut"
+          >Antrean {outbox.waiting}</a
+        >
+      {/if}
       <a
         href="/app/tugas"
         class="inline-flex min-h-11 items-center rounded-kontrol px-3 text-kecil font-semibold no-underline hover:bg-karbon-lembut"

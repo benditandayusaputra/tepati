@@ -1,14 +1,23 @@
 <script lang="ts">
   import { photoStampText } from '#lib/domain/photo-stamp.ts';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
+  import MintaKonfirmasi from '#lib/features/klg/MintaKonfirmasi.svelte';
   import BarisTitipan from '#lib/features/titip/BarisTitipan.svelte';
   import { DropDraft, linesFromTerms } from '#lib/features/titip/drop.svelte.ts';
   import FotoBukti from '#lib/features/titip/FotoBukti.svelte';
+  import { useOutbox } from '#lib/offline/outbox.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
   const draft = new DropDraft(() => linesFromTerms(data.form.terms, Date.now()));
+  const outbox = useOutbox();
+  let isAskingConfirmation = $state(false);
+  let isSaving = $state(false);
+  let target = $derived({
+    partnershipID: data.form.partnership_id,
+    label: `Titipan Masuk dari ${data.form.consignor_name}`,
+  });
 
   function stamp(): string {
     return photoStampText({
@@ -19,9 +28,15 @@
     });
   }
 
+  async function save(code?: string) {
+    isSaving = true;
+    await draft.saveAsStore(outbox, { ...target, code });
+    isSaving = false;
+  }
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    void draft.recordAsStore(data.form.partnership_id);
+    void save();
   }
 </script>
 
@@ -31,8 +46,16 @@
 
 <h1 class="text-judul font-extrabold">Titipan Masuk dari {data.form.consignor_name}</h1>
 <p class="mt-1 max-w-[60ch] text-tinta-redup">
-  Stok bertambah saat Anda menyimpan. Penitip punya 48 jam untuk menyetujui atau menolak.
+  Stok bertambah saat Anda menyimpan. Penitip punya 48 jam untuk menyetujui atau menolak, atau
+  langsung memberi Konfirmasi Langsung bila hadir.
 </p>
+
+{#if draft.isQueued}
+  <p role="status" class="mt-4 font-semibold text-cap-hijau">
+    Tersimpan di antrean. Titipan terkirim sendiri saat sinyal kembali.
+    <a href="/app/antrean" class="underline">Lihat antrean</a>
+  </p>
+{/if}
 
 <form
   class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 laptop:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
@@ -53,8 +76,26 @@
     {#if draft.action.error}
       <p role="alert" class="font-semibold text-cap-merah">{draft.action.error}</p>
     {/if}
-    <Tombol type="submit" isBusy={draft.action.isBusy} disabled={draft.units === 0}
-      >Simpan Titipan Masuk</Tombol
-    >
+    {#if !isAskingConfirmation}
+      <Tombol type="submit" isBusy={isSaving} disabled={draft.units === 0 || draft.isQueued}
+        >Simpan Titipan Masuk</Tombol
+      >
+      <Tombol
+        variant="garis"
+        disabled={draft.units === 0 || draft.isQueued}
+        onclick={() => (isAskingConfirmation = true)}>Minta konfirmasi langsung</Tombol
+      >
+    {/if}
   </div>
 </form>
+
+{#if isAskingConfirmation && !draft.isQueued}
+  <div class="mt-6 max-w-md">
+    <MintaKonfirmasi
+      challenge={draft.challenge(data.form.partnership_id, data.form.store_name)}
+      isBusy={isSaving}
+      onSave={(code) => void save(code)}
+      onCancel={() => (isAskingConfirmation = false)}
+    />
+  </div>
+{/if}

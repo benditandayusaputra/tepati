@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatRupiah } from '#lib/domain/rupiah.ts';
-import { dailyPoints, dayTicks, localDateLabel, periodLabel } from './series';
+import { dailyPoints, dayTicks, localDateLabel, MAX_TICKS, periodLabel } from './series';
 
 const DAY_MS = 86_400_000;
 
@@ -26,6 +26,12 @@ describe('BR-ORG-08 tanggal grafik dalam zona usaha', () => {
       [22, '10'],
       [29, '17'],
     ]);
+  });
+
+  it('FR-RPT-11 rentang 366 hari diberi paling banyak delapan label dan hari terakhir selalu berlabel', () => {
+    const ticks = dayTicks(datesFrom('2025-11-17', 366));
+    expect(ticks.filter((tick) => tick !== '').length).toBeLessThanOrEqual(MAX_TICKS);
+    expect(ticks.at(-1)).not.toBe('');
   });
 
   it('7 hari diberi label semua', () => {

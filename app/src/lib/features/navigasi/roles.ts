@@ -38,11 +38,13 @@ const RECORD: NavItem = { label: 'Catat titipan', href: '/app/catat', icon: 'cat
 const JASTIP: NavItem = { label: 'Sesi dan pesanan', href: '/app/jastip', icon: 'tas' };
 const ORDERS: NavItem = { label: 'Pesanan saya', href: '/app/jastip', icon: 'struk' };
 const FIND_JASTIP: NavItem = { label: 'Cari jastip', href: '/jastip', icon: 'keranjang' };
+const REPORTS: NavItem = { label: 'Laporan', href: '/app/laporan', icon: 'laporan' };
 
 const LEDGER: NavGroup = {
   label: 'Buku',
   items: [
     { label: 'Ringkasan buku', href: '/app/buku', icon: 'buku' },
+    REPORTS,
     { label: 'Laporan keuangan', href: '/app/buku/laporan', icon: 'pembukuan' },
     { label: 'Jurnal umum', href: '/app/buku/jurnal', icon: 'struk' },
     { label: 'Neraca saldo', href: '/app/buku/neraca-saldo', icon: 'tagihan' },
@@ -125,7 +127,10 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
   },
   pemesan: {
     groups: [
-      { label: 'Belanja', items: [HOME, FIND_JASTIP, ORDERS, TASKS] },
+      {
+        label: 'Belanja',
+        items: [HOME, FIND_JASTIP, ORDERS, { ...REPORTS, label: 'Pengeluaran' }, TASKS],
+      },
       accountGroup(OPEN_BUSINESS),
     ],
     primary: [HOME, FIND_JASTIP, { ...ORDERS, label: 'Pesanan' }, TASKS],

@@ -21,6 +21,7 @@ const EXISTING_ROUTES = [
   '/app/jastip/sesi/baru',
   '/app/buku',
   '/app/buku/laporan',
+  '/app/laporan',
   '/app/buku/jurnal',
   '/app/buku/neraca-saldo',
   '/app/pemberitahuan',
@@ -52,6 +53,25 @@ describe('29.7 navigasi per peran', () => {
     expect(currentPlace(groups, '/app/buku/laporan')?.item.label).toBe('Laporan keuangan');
     expect(currentPlace(groups, '/app/buku/aset')?.item.label).toBe('Ringkasan buku');
     expect(currentPlace(groups, '/app/buku/aset')?.group).toBe('Buku');
+  });
+});
+
+describe('29.7 BR-RPT-01 Laporan di menu', () => {
+  it.each(['penitip', 'toko', 'jastiper'] as const)('%s membuka Laporan dari grup Buku', (role) => {
+    expect(currentPlace(NAVIGATION[role].groups, '/app/laporan')).toEqual({
+      group: 'Buku',
+      item: expect.objectContaining({ label: 'Laporan' }),
+    });
+    expect(currentPlace(NAVIGATION[role].groups, '/app/buku/laporan')?.item.label).toBe(
+      'Laporan keuangan',
+    );
+  });
+
+  it('pemesan membuka Pengeluaran dari grup Belanja', () => {
+    expect(currentPlace(NAVIGATION.pemesan.groups, '/app/laporan')).toEqual({
+      group: 'Belanja',
+      item: expect.objectContaining({ label: 'Pengeluaran' }),
+    });
   });
 });
 

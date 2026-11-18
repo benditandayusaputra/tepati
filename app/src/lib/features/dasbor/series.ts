@@ -3,6 +3,7 @@ import type { DayValues, Metric, Period } from './types';
 
 export const WEEK_DAYS = 7;
 export const MONTH_DAYS = 30;
+export const MAX_TICKS = 8;
 const YEAR_LENGTH = 4;
 const LOCALE = 'id-ID';
 const ZONE = 'UTC';
@@ -42,7 +43,7 @@ export function periodLabel(period: Period): string {
 }
 
 function tickEvery(length: number): number {
-  return length <= WEEK_DAYS ? 1 : WEEK_DAYS;
+  return length <= WEEK_DAYS ? 1 : Math.max(WEEK_DAYS, Math.ceil(length / MAX_TICKS));
 }
 
 export function dayTicks(dates: string[]): string[] {

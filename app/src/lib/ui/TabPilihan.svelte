@@ -33,7 +33,7 @@
   role="tablist"
   aria-label={label}
   tabindex="-1"
-  class="flex gap-1 rounded-ikon border-[1.5px] border-garis-tipis bg-lembar p-1"
+  class="flex gap-1 overflow-x-auto rounded-ikon border-[1.5px] border-garis-tipis bg-lembar p-1.5 print:hidden"
   onkeydown={onKeydown}
 >
   {#each tabs as tab, index (tab.key)}
@@ -45,7 +45,8 @@
       aria-selected={selected === tab.key}
       aria-controls="{id}-panel"
       tabindex={selected === tab.key ? 0 : -1}
-      class="min-h-11 rounded-[9px] px-5 text-[15px] font-bold {selected === tab.key
+      class="min-h-11 shrink-0 rounded-[9px] px-5 text-[15px] font-bold whitespace-nowrap {selected ===
+      tab.key
         ? 'bg-karbon text-putih'
         : 'text-tinta-redup'}"
       onclick={() => (selected = tab.key)}

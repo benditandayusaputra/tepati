@@ -27,34 +27,40 @@
   });
 </script>
 
-<BilahSamping
-  groups={navigation.groups}
-  currentHref={place?.item.href}
-  {workspaceName}
-  {workspaceHref}
-  roleLabel={ROLE_LABEL[data.role]}
-/>
-<div class="min-h-dvh pb-28 laptop:pb-0 laptop:pl-[264px]">
-  <KepalaAplikasi
-    {place}
-    waiting={outbox.waiting}
-    fullName={data.user.fullName}
-    email={data.user.email}
+<div class="contents print:hidden">
+  <BilahSamping
+    groups={navigation.groups}
+    currentHref={place?.item.href}
     {workspaceName}
     {workspaceHref}
-    avatarFileID={data.user.avatarFileID}
+    roleLabel={ROLE_LABEL[data.role]}
   />
+</div>
+<div class="min-h-dvh pb-28 laptop:pb-0 laptop:pl-[264px] print:min-h-0 print:pb-0 print:pl-0">
+  <div class="contents print:hidden">
+    <KepalaAplikasi
+      {place}
+      waiting={outbox.waiting}
+      fullName={data.user.fullName}
+      email={data.user.email}
+      {workspaceName}
+      {workspaceHref}
+      avatarFileID={data.user.avatarFileID}
+    />
+  </div>
   <main
-    class="mx-auto max-w-[1200px] px-4 py-5 laptop:px-[clamp(24px,3vw,40px)] laptop:py-[clamp(20px,3vw,32px)]"
+    class="mx-auto max-w-[1200px] px-4 py-5 laptop:px-[clamp(24px,3vw,40px)] laptop:py-[clamp(20px,3vw,32px)] print:max-w-none print:p-0"
   >
-    <AjakanPasang />
+    <div class="contents print:hidden"><AjakanPasang /></div>
     {@render children()}
   </main>
 </div>
-<NavAplikasi
-  label="Navigasi utama"
-  items={navigation.primary}
-  currentHref={place?.item.href}
-  onMore={() => (isMoreOpen = true)}
-/>
+<div class="contents print:hidden">
+  <NavAplikasi
+    label="Navigasi utama"
+    items={navigation.primary}
+    currentHref={place?.item.href}
+    onMore={() => (isMoreOpen = true)}
+  />
+</div>
 <LembarLainnya groups={navigation.groups} currentHref={place?.item.href} bind:isOpen={isMoreOpen} />

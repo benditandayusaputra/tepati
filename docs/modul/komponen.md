@@ -15,7 +15,7 @@ Catatan ini menjelaskan komponen tampilan data di `app/src/lib/ui` dan logika mu
 
 ## Tab, keadaan kosong, dan kerangka
 
-- `TabPilihan` (`label`, `tabs`, `selected` yang bisa diikat, `panel`): tab ARIA dengan aktivasi otomatis. Panah kiri dan kanan berputar, Home dan End ke ujung (`rovingIndex`).
+- `TabPilihan` (`label`, `tabs`, `selected` yang bisa diikat, `panel`): tab ARIA dengan aktivasi otomatis. Panah kiri dan kanan berputar, Home dan End ke ujung (`rovingIndex`). Baris tab bergulir ke samping bila tidak muat (lima tab laporan toko di 390 piksel), padding menjaga garis fokus di dalam kotak gulir, dan baris tab tidak ikut tercetak.
 - `KeadaanKosong` (`message`, `icon`, `illustration`, `children`): pesan rata kiri dengan satu ajakan dari `children`.
 - `Kerangka` (`shape` teks, kpi, grafik, atau baris; `lines`; `label`): wilayah `role="status"` dengan teks tersembunyi. Satu-satunya animasi adalah `motion-safe:animate-pulse`.
 
@@ -36,6 +36,14 @@ Pola layar daftar dijelaskan lengkap di `daftar.md`. Komponennya:
 - `GrafikBatang` (peringkat): daftar bernomor dengan teks lengkap; batang hanya hiasan. Titik dengan `href` menjadi tautan. Kolom nama di tabel `GrafikBatang` dan `GrafikDonat` diurutkan menurut abjad.
 - Warna grafik hanya dari token `karbon`, `cap-*`, dan `karbon-lembut`. Warna `il-*` tidak dipakai.
 
+## Ekspor Excel dan cetak
+
+- `lib/domain/zip.ts`: zip tersimpan (metode 0) menurut PKWARE APPNOTE, ditulis baru untuk Tepati.
+- `lib/domain/xlsx.ts`: SpreadsheetML (ECMA-376) dengan sel `inlineStr` dan `<v>`, tidak pernah `<f>`. `safeText` menjalankan BR-RPT-05 di dalam penulis untuk setiap sel teks (awalan `'` bila diawali `=`, `+`, `-`, `@`, TAB, atau CR), jadi tidak ada pemanggil yang bisa melewatinya. Gaya `heading` untuk judul blok ditambahkan paling akhir sehingga indeks gaya lain tidak bergeser. `frozenRows: 0` tidak menulis `<pane>`.
+- `lib/ui/unduh.ts` (`downloadXlsx`) dan `TombolExcel` (`fileName`, `build`, `label`) mengunduh berkas di peramban.
+- `lib/domain/laporan.ts`: model laporan `ReportSheet` (judul, keterangan, kalimat pembuka, angka, blok tabel dengan baris total). `tableOf` membuat kolom dan baris `Tabel` tanpa baris total, `workbookOf` membuat satu lembar Excel (judul, Ringkasan, lalu setiap blok dengan total tebal), dan `formatValue` memformat menurut jenis (`text`, `date`, `month`, `count`, `rupiah`, `bps`, `hours`). Satu model untuk layar, Excel, dan cetak.
+- Cetak (FR-RPT-13): `features/laporan/LembarCetak.svelte` hanya tampil saat cetak (`hidden print:block`) dengan semua baris. Kerangka aplikasi, tab, dan kontrol memakai `print:hidden`. Pembungkus kerangka memakai `contents` agar kepala yang `sticky` tetap bekerja.
+
 ## Toast dan dialog
 
 - `provideToasts()` dipasang sekali di `routes/+layout.svelte` dan `Toast` dirender setelah isi halaman. Komponen lain memanggil `useToasts().show({ tone, message, action })`.
@@ -51,4 +59,5 @@ Pola layar daftar dijelaskan lengkap di `daftar.md`. Komponennya:
 - Logika murni: `grafik.test.ts`, `tabel.test.ts`, `roving.test.ts`, `toast.test.ts`, `daftar.test.ts`, `stok.test.ts`.
 - `Tabel.test.ts` memeriksa tautan baris, tanda status, dan tabel tanpa urut. `features/daftar/*.test.ts` memeriksa saringan, tautan halaman, pemeta baris, dan keadaan kosong setiap peran.
 - Komponen: `app/src/lib/ui/<Komponen>.test.ts` merender di server dengan `render` dari `svelte/server` dan memeriksa markah serta atribut ARIA. `toast.svelte.test.ts` memeriksa pewaktu dengan jam palsu.
+- `laporan.test.ts` memeriksa urutan lembar Excel, gaya per jenis, lebar kolom, serta format durasi, rentang, dan bulan. E2E-30 mengurai setiap bagian berkas unduhan dengan `DOMParser` Chromium.
 - E2E-26 (`e2e/tests/komponen/e2e-26-komponen.spec.ts`) membuka grafik sebagai tabel, dialog, dan toast, lalu menjalankan axe.

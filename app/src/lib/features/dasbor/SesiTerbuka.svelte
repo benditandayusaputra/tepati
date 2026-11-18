@@ -21,7 +21,7 @@
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 id="{id}-judul" class="text-judul-kartu font-bold">{LABELS.openSessions}</h2>
-    <a href="/jastip" class="inline-flex min-h-11 items-center text-kecil">
+    <a href="/cari/jastip" class="inline-flex min-h-11 items-center text-kecil">
       {LABELS.seeAll}<span class="sr-only">&nbsp;{LABELS.allSessions}</span>
     </a>
   </div>

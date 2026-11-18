@@ -1,6 +1,7 @@
 <script lang="ts">
   import '#lib/ui/ilustrasi/animasi.css';
   import AjakanCoba from '#lib/features/beranda/AjakanCoba.svelte';
+  import CariMitra from '#lib/features/beranda/CariMitra.svelte';
   import Alur from '#lib/features/beranda/Alur.svelte';
   import CobaNota from '#lib/features/beranda/CobaNota.svelte';
   import DaftarBerikon from '#lib/features/beranda/DaftarBerikon.svelte';
@@ -28,6 +29,7 @@
 <Kepala />
 <main data-gulir-halus>
   <Pembuka />
+  <CariMitra />
   <DaftarBerikon
     id="judul-masalah"
     variant="masalah"

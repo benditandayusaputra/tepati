@@ -87,6 +87,7 @@ export const SEARCH_SORTS: Record<string, string> = {
   deadline: 'Batas pesan terdekat',
   arrival: 'Tiba tercepat',
   tier: 'Tingkat tertinggi',
+  distance: 'Jarak terdekat',
 };
 
 export const TIER_FILTERS: Record<string, string> = {

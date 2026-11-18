@@ -8,7 +8,7 @@
       title: 'Fitur',
       links: [
         { href: '#alur', label: 'Titip jual' },
-        { href: '/jastip', label: 'Jastip' },
+        { href: '/cari/jastip', label: 'Jastip' },
         { href: '#alur', label: 'Jadwal toko dan rencana antar' },
         { href: '#alur', label: 'Surat Jalan berfoto' },
         { href: '#percaya', label: 'Pembukuan SAK EMKM' },
@@ -19,7 +19,8 @@
       links: [
         { href: '#alur', label: 'Cara kerja' },
         { href: '/cari/toko', label: 'Cari toko' },
-        { href: '/jastip', label: 'Cari sesi jastip' },
+        { href: '/cari/penitip', label: 'Cari penitip' },
+        { href: '/cari/jastip', label: 'Cari sesi jastip' },
       ],
     },
     {

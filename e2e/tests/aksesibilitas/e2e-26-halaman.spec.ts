@@ -34,7 +34,7 @@ test(
       '/masuk',
       '/daftar',
       '/cek',
-      '/jastip',
+      '/cari/jastip',
       '/luring',
       `/t/${store.organization.slug}`,
       `/u/${consignor.organization.slug}`,

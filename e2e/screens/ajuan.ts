@@ -1,27 +1,27 @@
+import { gotoReady } from './hydration';
 import type { Page } from '@playwright/test';
 
 export class StoreDirectoryScreen {
   constructor(private readonly page: Page) {}
 
   async open(): Promise<void> {
-    await this.page.goto('/cari/toko');
+    await gotoReady(this.page, '/cari/toko');
   }
 
   async search(text: string): Promise<void> {
     await this.page.getByLabel('Cari nama toko').fill(text);
-    await this.page.getByRole('button', { name: 'Terapkan' }).click();
+    await this.page.getByRole('button', { name: 'Terapkan saringan' }).click();
     await this.page.waitForURL(/[?&]q=/);
   }
 
   storeNames() {
-    return this.page
-      .getByRole('heading', { level: 2 })
-      .filter({ has: this.page.getByRole('link') });
+    return this.page.getByRole('heading', { level: 3 });
   }
 
   async proposeTo(storeName: string): Promise<void> {
-    const card = this.page.getByRole('article').filter({ hasText: storeName });
-    await card.getByRole('link', { name: 'Ajukan kerja sama' }).click();
+    await this.page.getByRole('button', { name: storeName, exact: true }).click();
+    const detail = this.page.getByRole('dialog', { name: storeName });
+    await detail.getByRole('link', { name: 'Ajukan kerja sama' }).click();
   }
 }
 

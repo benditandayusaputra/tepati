@@ -33,7 +33,8 @@ const EXISTING_ROUTES = [
   '/app/usaha/baru',
   '/app/pengaturan',
   '/cari/toko',
-  '/jastip',
+  '/cari/penitip',
+  '/cari/jastip',
 ];
 
 describe('29.7 navigasi per peran', () => {

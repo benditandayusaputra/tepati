@@ -1,17 +1,58 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { page } from '$app/state';
+  import Ikon from '#lib/ui/Ikon.svelte';
+  import type { IconName } from '#lib/ui/ikon.ts';
   import Merek from '#lib/ui/Merek.svelte';
+  import Tombol from '#lib/ui/Tombol.svelte';
+  import type { LayoutProps } from './$types';
 
-  let { children }: { children: Snippet } = $props();
+  let { data, children }: LayoutProps = $props();
+
+  const KINDS: { href: string; label: string; icon: IconName }[] = [
+    { href: '/cari/toko', label: 'Cari toko', icon: 'toko' },
+    { href: '/cari/penitip', label: 'Cari penitip', icon: 'keranjang' },
+    { href: '/cari/jastip', label: 'Cari jastip', icon: 'tas' },
+  ];
+
+  let loginHref = $derived(`/masuk?ke=${encodeURIComponent(page.url.pathname + page.url.search)}`);
 </script>
 
-<div
-  class="mx-auto flex min-h-dvh max-w-[960px] flex-col gap-6 px-4 py-6 laptop:px-[clamp(16px,3vw,40px)]"
->
-  <header>
-    <Merek href="/" />
+<div class="sticky top-0 z-20 border-b border-garis-tipis bg-kanvas">
+  <header class="wadah flex flex-wrap items-center justify-between gap-3 py-3">
+    <div class="flex items-center gap-1">
+      <a
+        href="/"
+        aria-label="Kembali ke beranda"
+        class="-ml-3 inline-grid min-h-11 min-w-11 place-items-center rounded-kontrol text-tinta no-underline"
+      >
+        <Ikon name="kembali" size={24} />
+      </a>
+      <Merek href="/" />
+    </div>
+    <nav aria-label="Akun" class="flex items-center gap-4 text-[15px] font-semibold">
+      {#if data.isSignedIn}
+        <Tombol href="/app">Buka aplikasi</Tombol>
+      {:else}
+        <a href={loginHref} class="text-tinta no-underline">Masuk</a>
+        <Tombol href="/daftar">Daftar</Tombol>
+      {/if}
+    </nav>
   </header>
-  <main>
-    {@render children()}
-  </main>
+  <nav aria-label="Jenis mitra" class="wadah flex gap-1 overflow-x-auto pb-2">
+    {#each KINDS as kind (kind.href)}
+      {@const isCurrent = page.url.pathname === kind.href}
+      <a
+        href={kind.href}
+        aria-current={isCurrent ? 'page' : undefined}
+        class="inline-flex min-h-11 flex-none items-center gap-2 rounded-kontrol px-4 text-[15px] font-bold no-underline {isCurrent
+          ? 'bg-karbon text-putih hover:text-putih'
+          : 'text-tinta-redup'}"
+      >
+        <Ikon name={kind.icon} size={18} />{kind.label}
+      </a>
+    {/each}
+  </nav>
 </div>
+<main class="wadah py-6 laptop:py-8">
+  {@render children()}
+</main>

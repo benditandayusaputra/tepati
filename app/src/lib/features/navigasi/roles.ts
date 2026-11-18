@@ -41,7 +41,7 @@ const INCOMING: NavItem = { label: 'Pesanan', href: '/app/jastip/pesanan', icon:
 const MONEY: NavItem = { label: 'Uang', href: '/app/jastip/uang', icon: 'dompet' };
 const NEW_SESSION: NavItem = { label: 'Buka sesi', href: '/app/jastip/sesi/baru', icon: 'tambah' };
 const ORDERS: NavItem = { label: 'Pesanan saya', href: '/app/jastip/pesanan', icon: 'struk' };
-const FIND_JASTIP: NavItem = { label: 'Cari jastip', href: '/jastip', icon: 'keranjang' };
+const FIND_JASTIP: NavItem = { label: 'Cari jastip', href: '/cari/jastip', icon: 'keranjang' };
 const REPORTS: NavItem = { label: 'Laporan', href: '/app/laporan', icon: 'laporan' };
 
 const LEDGER: NavGroup = {
@@ -89,6 +89,7 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
         items: [
           STOCK,
           PROPOSALS,
+          { label: 'Cari penitip', href: '/cari/penitip', icon: 'lokasi' },
           { label: 'Jadwal toko', href: '/app/jadwal', icon: 'kalender' },
           DOCUMENTS,
           SCAN,

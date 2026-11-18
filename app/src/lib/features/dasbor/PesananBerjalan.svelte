@@ -23,7 +23,7 @@
   <h2 id="{id}-judul" class="text-judul-kartu font-bold">{LABELS.runningOrders}</h2>
   {#if orders.length === 0}
     <KeadaanKosong illustration="IL-10" message={LABELS.emptyOrders}>
-      <Tombol href="/jastip">{LABELS.findSession}</Tombol>
+      <Tombol href="/cari/jastip">{LABELS.findSession}</Tombol>
     </KeadaanKosong>
   {:else}
     <ul class="flex flex-col divide-y divide-garis-tipis">

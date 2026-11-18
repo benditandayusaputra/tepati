@@ -60,6 +60,6 @@ export const DOCUMENT_EMPTY: RoleEmpty = {
   pemesan: {
     message: NO_DOCUMENT,
     illustration: 'IL-02',
-    action: { label: 'Cari jastip', href: '/jastip' },
+    action: { label: 'Cari jastip', href: '/cari/jastip' },
   },
 };

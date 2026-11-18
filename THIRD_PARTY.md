@@ -35,6 +35,8 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 | @axe-core/playwright | MPL-2.0 | Pemeriksaan aksesibilitas di uji |
 | uqr | MIT | Membuat matriks QR di peramban untuk Konfirmasi Langsung tanpa sinyal |
 | jsqr | Apache-2.0 | Membaca QR dari kamera atau foto untuk Konfirmasi Langsung |
+| leaflet | BSD-2-Clause | Peta interaktif di halaman Cari mitra |
+| @types/leaflet | MIT | Tipe Leaflet, hanya alat pengembangan |
 
 ## Alat
 
@@ -56,3 +58,13 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 | Cloudflare Turnstile | Layanan | Captcha. Uji memakai kunci uji resmi yang selalu lolos |
 | postgis/postgis (citra Docker) | GPL-2.0 (PostGIS), PostgreSQL License | Basis data pengembangan dan uji |
 | gcr.io/distroless/static-debian12 | Apache-2.0 | Citra dasar API |
+
+## Ubin peta
+
+Ubin peta dimuat langsung oleh peramban pengguna dan diberi atribusi di pojok peta.
+
+| Penyedia | Syarat | Lapisan |
+|---|---|---|
+| OpenStreetMap | Data ODbL, kebijakan pemakaian ubin OSMF | Jalan |
+| CARTO Voyager | Atribusi OpenStreetMap dan CARTO | Terang |
+| Esri World Imagery | Atribusi Esri dan penyedia citra | Satelit |

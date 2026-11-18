@@ -3,6 +3,7 @@
   import Tombol from '#lib/ui/Tombol.svelte';
 
   const SECTIONS = [
+    { href: '#cari', label: 'Cari mitra' },
     { href: '#alur', label: 'Alur' },
     { href: '#percaya', label: 'Keamanan' },
     { href: '#siapa', label: 'Untuk siapa' },

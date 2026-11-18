@@ -53,14 +53,6 @@ export interface StoreCard {
   match: { score: number; label: string; reasons: string[] } | null;
 }
 
-export interface DirectoryResult {
-  stores: StoreCard[];
-  radius_km: number;
-  is_radius_wider: boolean;
-  needs_origin: boolean;
-  next_cursor: string;
-}
-
 export interface Terms {
   settlement_schedule: string;
   settlement_cutoff_minute: number | null;

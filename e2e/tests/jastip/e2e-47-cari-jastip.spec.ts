@@ -39,7 +39,7 @@ test(
     const card = (path: string) =>
       page.getByRole('listitem').filter({ hasText: `Kode ${codeOf(path)}` });
 
-    await gotoReady(page, '/jastip');
+    await gotoReady(page, '/cari/jastip');
     await page.getByLabel('Serah terima').selectOption('MEETUP');
     await page.getByRole('button', { name: 'Terapkan saringan' }).click();
     await expect(page).toHaveURL(/handover=MEETUP/);
@@ -54,9 +54,15 @@ test(
     await expect(page.getByRole('checkbox', { name: 'Bisa bayar DP' })).toBeChecked();
     const meetupCard = card(meetupPath);
     await expect(meetupCard).toContainText('Tingkat 1');
-    await expect(meetupCard).toContainText('Sisa kuota');
-    await expect(meetupCard).toContainText('Belanja');
-    await expect(meetupCard).toContainText('Tiba');
+    await meetupCard.getByRole('button', { name: 'Jastip ketemuan Malang' }).click();
+    const detail = page.getByRole('dialog', { name: 'Jastip ketemuan Malang' });
+    await expect(detail).toContainText('Sisa kuota');
+    await expect(detail).toContainText('Belanja');
+    await expect(detail).toContainText('Tiba');
+    await expect(detail.getByRole('link', { name: 'Pesan lewat sesi ini' })).toHaveAttribute(
+      'href',
+      `/masuk?ke=${encodeURIComponent(`/jastip/${codeOf(meetupPath)}`)}`,
+    );
     await expectNoSevereA11yViolations(page);
   },
 );

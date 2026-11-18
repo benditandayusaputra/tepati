@@ -26,3 +26,10 @@ const ICONS = Object.fromEntries(
 export function iconShapes(name: IconName): IconShape[] {
   return ICONS[name];
 }
+
+const SVG_ATTRIBUTES =
+  'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+
+export function iconSvg(name: IconName, size: number): string {
+  return `<svg width="${size}" height="${size}" ${SVG_ATTRIBUTES}>${rawIcons[name]}</svg>`;
+}

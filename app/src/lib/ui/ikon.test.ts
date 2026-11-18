@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import rawIcons from './ikon.json';
-import { iconShapes, parseIconMarkup, type IconName } from './ikon';
+import { iconShapes, iconSvg, parseIconMarkup, type IconName } from './ikon';
 
 describe('ikon dari ikon.json', () => {
   it('menguraikan tag dan atribut', () => {
@@ -16,5 +16,11 @@ describe('ikon dari ikon.json', () => {
     for (const name of Object.keys(rawIcons) as IconName[]) {
       expect(iconShapes(name).length, name).toBeGreaterThan(0);
     }
+  });
+
+  it('membuat SVG utuh untuk penanda peta yang bukan komponen Svelte', () => {
+    const markup = iconSvg('toko', 20);
+    expect(markup.startsWith('<svg width="20" height="20"')).toBe(true);
+    expect(markup).toContain(rawIcons.toko);
   });
 });

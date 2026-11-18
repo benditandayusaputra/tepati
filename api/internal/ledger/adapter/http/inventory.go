@@ -13,6 +13,7 @@ func (h *Handler) registerInventory(group fiber.Router) {
 	group.Post("/materials", h.createMaterial)
 	group.Post("/materials/:id/purchases", h.purchase)
 	group.Post("/materials/:id/count", h.countMaterial)
+	group.Get("/materials/:id/movements", h.movements)
 	group.Get("/products", h.products)
 	group.Get("/products/:id/cost", h.productCost)
 	group.Put("/products/:id/recipe", h.saveRecipe)
@@ -52,6 +53,36 @@ func (h *Handler) createMaterial(c fiber.Ctx) error {
 	}
 	id, err := h.service.CreateMaterial(c.Context(), actorOf(c), usecase.Material{Name: body.Name, Unit: body.Unit, Kind: body.Kind})
 	return h.responder.Result(c, h.logger, fiber.Map{"id": id}, err)
+}
+
+type movementView struct {
+	ID           uuid.UUID  `json:"id"`
+	Date         string     `json:"date"`
+	Kind         string     `json:"kind"`
+	Qty          int64      `json:"qty"`
+	Value        int64      `json:"value"`
+	Packs        *int64     `json:"packs"`
+	PackContent  *int64     `json:"pack_content"`
+	BalanceQty   int64      `json:"balance_qty"`
+	BalanceValue int64      `json:"balance_value"`
+	EntryID      *uuid.UUID `json:"entry_id"`
+	ProductionID *uuid.UUID `json:"production_id"`
+}
+
+func (h *Handler) movements(c fiber.Ctx) error {
+	id, err := idOf(c)
+	if err != nil {
+		return h.responder.Error(c, h.logger, err)
+	}
+	material, rows, err := h.service.MaterialMovements(c.Context(), actorOf(c), id)
+	views := make([]movementView, 0, len(rows))
+	for _, row := range rows {
+		views = append(views, movementView{
+			ID: row.ID, Date: row.OccurredOn.Format(dateLayout), Kind: row.Kind, Qty: row.Qty, Value: row.Value, Packs: row.Packs,
+			PackContent: row.PackContent, BalanceQty: row.BalanceQty, BalanceValue: row.BalanceValue, EntryID: row.EntryID, ProductionID: row.ProductionID,
+		})
+	}
+	return h.responder.Result(c, h.logger, fiber.Map{"material": materialViewOf(material), "rows": views}, err)
 }
 
 type purchaseBody struct {

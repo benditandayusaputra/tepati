@@ -30,6 +30,11 @@ type Repository interface {
 	InventoryRepository
 	AssetRepository
 	ReportRepository
+	AccountRepository
+	PeriodRepository
+	AnalysisRepository
+	TaxRepository
+	MovementRepository
 }
 
 type BookRepository interface {
@@ -38,7 +43,6 @@ type BookRepository interface {
 	InsertBook(ctx context.Context, book Book, at time.Time) error
 	HasAutoEntry(ctx context.Context, orgID uuid.UUID, sourceType string, sourceID uuid.UUID) (bool, error)
 	LockedMonths(ctx context.Context, orgID uuid.UUID) ([]time.Time, error)
-	InsertPeriod(ctx context.Context, orgID uuid.UUID, month time.Time, by uuid.UUID, at time.Time) error
 	NextEntryNumber(ctx context.Context, book Book, date time.Time) (string, error)
 	InsertEntry(ctx context.Context, entry EntryRecord) error
 	ConfirmSource(ctx context.Context, sourceType string, sourceID uuid.UUID) error
@@ -71,6 +75,7 @@ type Book struct {
 	OrgID          uuid.UUID
 	Role           domain.Role
 	Name           string
+	Address        string
 	Zone           *time.Location
 	StartedOn      time.Time
 	TaxpayerForm   string

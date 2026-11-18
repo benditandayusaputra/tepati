@@ -5,7 +5,7 @@ WHERE m.user_id = @user_id AND m.role = 'OWNER' AND m.is_active;
 
 -- name: GetBook :one
 SELECT b.organization_id, b.role, b.started_on, b.taxpayer_form, b.depreciation_method, b.capitalization_threshold,
-    b.target_margin_bps, o.timezone, o.name
+    b.target_margin_bps, o.timezone, o.name, o.address
 FROM ledger_books b JOIN organizations o ON o.id = b.organization_id
 WHERE b.organization_id = @organization_id;
 
@@ -36,18 +36,17 @@ UPDATE journal_entries SET confirmation = 'COUNTERPARTY_CONFIRMED'
 WHERE source_type = @source_type AND source_id = @source_id AND confirmation = 'SELF_RECORDED';
 
 -- name: LockedMonths :many
-SELECT month FROM ledger_periods WHERE organization_id = @organization_id ORDER BY month;
-
--- name: InsertPeriod :exec
-INSERT INTO ledger_periods (organization_id, month, closed_at, closed_by) VALUES (@organization_id, @month, @closed_at, @closed_by);
+SELECT month FROM ledger_periods WHERE organization_id = @organization_id AND reopened_at IS NULL ORDER BY month;
 
 -- name: ListEntries :many
 SELECT e.id, e.number, e.entry_date, e.kind, e.source_type, e.source_number, e.confirmation, e.description, e.reverses_id,
     EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = e.id)::boolean AS is_reversed
 FROM journal_entries e
 WHERE e.organization_id = @organization_id AND e.entry_date BETWEEN @from_date AND @to_date
+    AND (@query::text = '' OR e.number ILIKE '%' || @query::text || '%'
+        OR e.description ILIKE '%' || @query::text || '%' OR e.source_number ILIKE '%' || @query::text || '%')
 ORDER BY e.entry_date DESC, e.number DESC
-LIMIT 200;
+LIMIT @page_limit OFFSET @page_offset;
 
 -- name: GetEntry :one
 SELECT e.id, e.number, e.entry_date, e.kind, e.source_type, e.source_number, e.confirmation, e.description, e.reverses_id,
@@ -79,7 +78,8 @@ WHERE e.organization_id = @organization_id AND e.entry_date BETWEEN @from_date A
 -- name: AccountLedger :many
 SELECT e.id, e.number, e.entry_date, e.description, l.debit, l.credit
 FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
-WHERE e.organization_id = @organization_id AND l.account_code = @account_code
+WHERE e.organization_id = @organization_id
+    AND (l.account_code = @account_code::text OR l.account_code LIKE @account_code::text || '.%')
     AND e.entry_date BETWEEN @from_date AND @to_date
 ORDER BY e.entry_date, e.number, l.line_no;
 
@@ -248,11 +248,6 @@ FROM fixed_assets WHERE id = @id AND organization_id = @organization_id FOR UPDA
 -- name: DisposeAsset :exec
 UPDATE fixed_assets SET disposed_on = @disposed_on, disposal_proceeds = @disposal_proceeds WHERE id = @id;
 
--- name: DepreciationPosted :one
-SELECT EXISTS (
-    SELECT 1 FROM journal_entries WHERE organization_id = @organization_id AND kind = 'DEPRECIATION' AND entry_date = @entry_date
-);
-
 -- name: BooksForDepreciation :many
 SELECT b.organization_id FROM ledger_books b JOIN organizations o ON o.id = b.organization_id WHERE o.timezone = @timezone;
 
@@ -275,3 +270,156 @@ SELECT o.id, o.number, COALESCE(o.bill_goods, 0)::bigint AS goods, COALESCE(o.bi
     COALESCE(o.bill_shipping, 0)::bigint AS shipping, s.shipping_model, s.jastiper_org_id
 FROM jastip_orders o JOIN jastip_sessions s ON s.id = o.session_id
 WHERE o.id = @id;
+
+-- name: ClosePeriod :execrows
+INSERT INTO ledger_periods (organization_id, month, closed_at, closed_by)
+VALUES (@organization_id, @month, @closed_at, @closed_by)
+ON CONFLICT (organization_id, month) DO UPDATE
+SET closed_at = EXCLUDED.closed_at, closed_by = EXCLUDED.closed_by,
+    reopened_at = NULL, reopened_by = NULL, reopen_reason = NULL
+WHERE ledger_periods.reopened_at IS NOT NULL;
+
+-- name: ListPeriods :many
+SELECT month, closed_at, reopened_at, reopen_reason FROM ledger_periods
+WHERE organization_id = @organization_id ORDER BY month DESC;
+
+-- name: ReopenPeriod :execrows
+UPDATE ledger_periods SET reopened_at = @reopened_at, reopened_by = @reopened_by, reopen_reason = @reopen_reason
+WHERE ledger_periods.organization_id = @organization_id AND ledger_periods.month = @month AND ledger_periods.reopened_at IS NULL
+    AND ledger_periods.month = (SELECT max(lp.month) FROM ledger_periods lp WHERE lp.organization_id = @organization_id AND lp.reopened_at IS NULL);
+
+-- name: OperationalWarnings :one
+SELECT
+    (SELECT count(*) FROM drops d JOIN partnerships p ON p.id = d.partnership_id
+        WHERE d.status = 'IN_TRANSIT' AND @organization_id::uuid IN (p.consignor_org_id, p.store_org_id))::bigint AS goods_in_transit,
+    (SELECT count(*) FROM disputes dp JOIN partnerships p ON p.id = dp.partnership_id
+        WHERE dp.status IN ('OPEN', 'COUNTERED', 'ESCALATED') AND @organization_id::uuid IN (p.consignor_org_id, p.store_org_id))::bigint AS open_disputes;
+
+-- name: CustomAccounts :many
+SELECT code, parent_code, name, is_active FROM ledger_accounts WHERE organization_id = @organization_id ORDER BY code;
+
+-- name: LastSubaccountSuffix :one
+SELECT COALESCE(max(split_part(code, '.', 2)::integer), 0)::integer AS last_suffix
+FROM ledger_accounts WHERE organization_id = @organization_id AND parent_code = @parent_code::text;
+
+-- name: InsertSubaccount :exec
+INSERT INTO ledger_accounts (organization_id, code, parent_code, name, is_active, created_at, updated_at)
+VALUES (@organization_id, @code, @parent_code::text, @name, true, @created_at, @created_at);
+
+-- name: SaveAccountName :exec
+INSERT INTO ledger_accounts (organization_id, code, parent_code, name, is_active, created_at, updated_at)
+VALUES (@organization_id, @code, NULL, @name, true, @updated_at, @updated_at)
+ON CONFLICT (organization_id, code) DO UPDATE SET name = EXCLUDED.name, updated_at = EXCLUDED.updated_at;
+
+-- name: DeactivateSubaccount :execrows
+UPDATE ledger_accounts SET is_active = false, updated_at = @updated_at
+WHERE organization_id = @organization_id AND code = @code AND parent_code IS NOT NULL;
+
+-- name: ActivateSubaccount :execrows
+UPDATE ledger_accounts SET is_active = true, updated_at = @updated_at
+WHERE organization_id = @organization_id AND code = @code AND parent_code IS NOT NULL;
+
+-- name: PostedDepreciation :many
+SELECT asset_id, month FROM depreciation_lines
+WHERE organization_id = @organization_id
+ORDER BY month, asset_id;
+
+-- name: InsertDepreciationLine :exec
+INSERT INTO depreciation_lines (asset_id, organization_id, month, amount, entry_id, created_at)
+VALUES (@asset_id, @organization_id, @month, @amount, @entry_id, @created_at);
+
+-- name: CountEntries :one
+SELECT count(*)::bigint FROM journal_entries e
+WHERE e.organization_id = @organization_id AND e.entry_date BETWEEN @from_date AND @to_date
+    AND (@query::text = '' OR e.number ILIKE '%' || @query::text || '%'
+        OR e.description ILIKE '%' || @query::text || '%' OR e.source_number ILIKE '%' || @query::text || '%');
+
+-- name: CashEntryLines :many
+SELECT e.id AS entry_id, e.kind, l.account_code, l.debit, l.credit
+FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+WHERE e.organization_id = @organization_id AND e.entry_date BETWEEN @from_date AND @to_date
+    AND EXISTS (
+        SELECT 1 FROM journal_lines c
+        WHERE c.entry_id = e.id AND split_part(c.account_code, '.', 1) = ANY(@cash_accounts::text[])
+    )
+ORDER BY e.entry_date, e.number, l.line_no;
+
+-- name: OpenItemLines :many
+SELECT split_part(l.account_code, '.', 1)::text AS account_code, l.partnership_id, e.source_type, e.source_number,
+    e.entry_date, l.debit, l.credit
+FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+WHERE e.organization_id = @organization_id AND e.entry_date <= @as_of
+    AND split_part(l.account_code, '.', 1) = ANY(@accounts::text[])
+ORDER BY e.entry_date, e.number, l.line_no;
+
+-- name: MonthlyAccountTotals :many
+SELECT date_trunc('month', e.entry_date)::date AS month, l.account_code,
+    COALESCE(sum(l.debit), 0)::bigint AS debit, COALESCE(sum(l.credit), 0)::bigint AS credit
+FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+WHERE e.organization_id = @organization_id AND e.entry_date BETWEEN @from_date AND @to_date
+GROUP BY 1, 2
+ORDER BY 1, 2;
+
+-- name: DepositsBySession :many
+SELECT s.code, s.title, sum(l.credit - l.debit)::bigint AS amount
+FROM journal_lines l
+JOIN journal_entries e ON e.id = l.entry_id
+JOIN jastip_orders o ON o.number = e.source_number
+JOIN jastip_sessions s ON s.id = o.session_id AND s.jastiper_org_id = e.organization_id
+WHERE e.organization_id = @organization_id AND e.entry_date <= @as_of
+    AND e.source_type LIKE 'JASTIP_%' AND split_part(l.account_code, '.', 1) = '2104'
+GROUP BY s.code, s.title
+HAVING sum(l.credit - l.debit) <> 0
+ORDER BY s.code;
+
+-- name: ConsignedGoods :many
+SELECT c.name AS consignor_name, sum(sm.qty)::bigint AS units, sum(sm.qty * di.retail_price)::bigint AS retail_value
+FROM stock_movements sm
+JOIN drop_items di ON di.id = sm.drop_item_id
+JOIN partnerships p ON p.id = sm.partnership_id
+JOIN organizations c ON c.id = p.consignor_org_id
+WHERE p.store_org_id = @organization_id AND sm.occurred_at < @before_at::timestamptz
+GROUP BY c.id, c.name
+HAVING sum(sm.qty) <> 0
+ORDER BY c.name;
+
+-- name: GetAsset :one
+SELECT id, name, account_code, acquired_on, cost, residual, useful_months, method, disposed_on, disposal_proceeds
+FROM fixed_assets WHERE id = @id AND organization_id = @organization_id;
+
+-- name: GetMaterial :one
+SELECT id, name, unit, kind, qty, value FROM materials WHERE id = @id AND organization_id = @organization_id;
+
+-- name: InsertMovement :exec
+INSERT INTO material_movements (id, organization_id, material_id, kind, qty, value, packs, pack_content, production_id,
+    entry_id, occurred_on, created_at)
+VALUES (@id, @organization_id, @material_id, @kind, @qty, @value, @packs, @pack_content, @production_id,
+    @entry_id, @occurred_on, @created_at);
+
+-- name: ListMovements :many
+SELECT id, kind, qty, value, packs, pack_content, production_id, entry_id, occurred_on
+FROM material_movements
+WHERE material_id = @material_id AND organization_id = @organization_id
+ORDER BY created_at, id;
+
+-- name: TaxRecords :many
+SELECT t.month, t.tax_amount, t.paid_on, t.paid_amount, t.ntpn,
+    EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = t.estimate_entry_id)::boolean AS is_estimate_reversed,
+    (t.payment_entry_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = t.payment_entry_id))::boolean AS is_paid
+FROM tax_estimates t
+WHERE t.organization_id = @organization_id AND t.month BETWEEN @from_month AND @to_month
+ORDER BY t.month;
+
+-- name: InsertTaxEstimate :exec
+INSERT INTO tax_estimates (organization_id, month, gross_revenue, cumulative_before, taxable_base, tax_amount,
+    estimate_entry_id, created_at)
+VALUES (@organization_id, @month, @gross_revenue, @cumulative_before, @taxable_base, @tax_amount,
+    @estimate_entry_id, @created_at);
+
+-- name: MarkTaxPaid :execrows
+UPDATE tax_estimates
+SET paid_on = @paid_on, paid_amount = @paid_amount, ntpn = @ntpn, payment_entry_id = @payment_entry_id, paid_at = @paid_at
+WHERE tax_estimates.organization_id = @organization_id AND tax_estimates.month = @month
+    AND (tax_estimates.payment_entry_id IS NULL
+        OR EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = tax_estimates.payment_entry_id));

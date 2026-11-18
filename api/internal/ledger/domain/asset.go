@@ -19,6 +19,8 @@ var (
 	ErrBelowCapitalization = kernel.Invalid("cost", "BELOW_CAPITALIZATION")
 	ErrDecliningNeedsYears = kernel.Invalid("useful_months", "DECLINING_NEEDS_WHOLE_YEARS")
 	ErrInvalidAsset        = kernel.Invalid("useful_months", "ASSET_INVALID")
+	ErrAssetBeforeStart    = kernel.Invalid("acquired_on", "ASSET_BEFORE_START")
+	ErrDisposalDate        = kernel.Invalid("disposed_on", "DISPOSAL_DATE_INVALID")
 )
 
 type Asset struct {

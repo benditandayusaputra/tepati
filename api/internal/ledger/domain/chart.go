@@ -49,6 +49,7 @@ const (
 	Drawings            = "3102"
 	RetainedEarnings    = "3201"
 	ConsignmentSales    = "4101"
+	DirectSales         = "4102"
 	CommissionRevenue   = "4103"
 	JastipFeeRevenue    = "4104"
 	FixedPriceSales     = "4105"
@@ -65,6 +66,13 @@ const (
 	DisposalGainLoss    = "7103"
 	CompensationExpense = "7201"
 	IncomeTaxExpense    = "8101"
+)
+
+const (
+	TaxpayerIndividual  = "INDIVIDUAL"
+	TaxpayerSoleCompany = "SOLE_COMPANY"
+	TaxpayerCooperative = "COOPERATIVE"
+	TaxpayerOther       = "OTHER"
 )
 
 type Account struct {
@@ -149,7 +157,7 @@ func AccountByCode(code string) (Account, bool) {
 }
 
 func IsDebitNormal(code string) bool {
-	switch code {
+	switch ParentCode(code) {
 	case AccumDepreciation:
 		return false
 	case Drawings, CompensationExpense:

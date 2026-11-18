@@ -168,6 +168,15 @@ type DeliveryPlan struct {
 	UpdatedAt      time.Time
 }
 
+type DepreciationLine struct {
+	AssetID        uuid.UUID
+	OrganizationID uuid.UUID
+	Month          time.Time
+	Amount         *int64
+	EntryID        uuid.UUID
+	CreatedAt      time.Time
+}
+
 type Dispute struct {
 	ID                  uuid.UUID
 	Number              string
@@ -548,6 +557,16 @@ type KnownDevice struct {
 	FirstSeenAt     time.Time
 }
 
+type LedgerAccount struct {
+	OrganizationID uuid.UUID
+	Code           string
+	ParentCode     *string
+	Name           string
+	IsActive       bool
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 type LedgerBatchCost struct {
 	DropItemID     uuid.UUID
 	Pool           string
@@ -572,6 +591,9 @@ type LedgerPeriod struct {
 	Month          time.Time
 	ClosedAt       time.Time
 	ClosedBy       uuid.UUID
+	ReopenedAt     *time.Time
+	ReopenedBy     *uuid.UUID
+	ReopenReason   *string
 }
 
 type LedgerProductCost struct {
@@ -590,6 +612,21 @@ type Material struct {
 	Kind           string
 	Qty            int64
 	Value          int64
+	CreatedAt      time.Time
+}
+
+type MaterialMovement struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	MaterialID     uuid.UUID
+	Kind           string
+	Qty            int64
+	Value          int64
+	Packs          *int64
+	PackContent    *int64
+	ProductionID   *uuid.UUID
+	EntryID        *uuid.UUID
+	OccurredOn     time.Time
 	CreatedAt      time.Time
 }
 
@@ -985,6 +1022,22 @@ type StoreProfile struct {
 	CommissionMaxBps      *int32
 	ConsignorRequirements string
 	UpdatedAt             time.Time
+}
+
+type TaxEstimate struct {
+	OrganizationID   uuid.UUID
+	Month            time.Time
+	GrossRevenue     int64
+	CumulativeBefore int64
+	TaxableBase      int64
+	TaxAmount        int64
+	EstimateEntryID  uuid.UUID
+	CreatedAt        time.Time
+	PaidOn           *time.Time
+	PaidAmount       *int64
+	Ntpn             *string
+	PaymentEntryID   *uuid.UUID
+	PaidAt           *time.Time
 }
 
 type User struct {

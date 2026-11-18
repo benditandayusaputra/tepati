@@ -80,10 +80,14 @@ func roundSigned(numerator, denominator int64) int64 {
 	return kernel.RoundHalfUp(numerator, denominator)
 }
 
-func FinalTaxIndividual(revenueBefore, revenueThisMonth int64) int64 {
+func IndividualTaxBase(revenueBefore, revenueThisMonth int64) int64 {
 	taxedThrough := max(0, revenueBefore+revenueThisMonth-individualThreshold)
 	taxedBefore := max(0, revenueBefore-individualThreshold)
-	return kernel.RoundHalfUp((taxedThrough-taxedBefore)*finalTaxPerMille, perMille)
+	return taxedThrough - taxedBefore
+}
+
+func FinalTaxIndividual(revenueBefore, revenueThisMonth int64) int64 {
+	return FinalTaxEntity(IndividualTaxBase(revenueBefore, revenueThisMonth))
 }
 
 func FinalTaxEntity(revenueThisMonth int64) int64 {

@@ -153,3 +153,39 @@ func expectNets(t *testing.T, got, want map[string]int64) {
 		}
 	}
 }
+
+func (h *ledgerHarness) enableAs(actor usecase.Actor, form string) {
+	h.t.Helper()
+	err := h.ledger.Enable(h.ctx, actor, usecase.EnableInput{StartedOn: bookStart, TaxpayerForm: form, Method: "STRAIGHT_LINE", Capitalization: 500_000})
+	if err != nil {
+		h.t.Fatalf("enable book: %v", err)
+	}
+}
+
+func (h *ledgerHarness) material(name string) uuid.UUID {
+	h.t.Helper()
+	materials, err := h.ledger.Materials(h.ctx, h.consignor)
+	if err != nil {
+		h.t.Fatalf("materials: %v", err)
+	}
+	for _, material := range materials {
+		if material.Name == name {
+			return material.ID
+		}
+	}
+	h.t.Fatalf("material %s not found", name)
+	return uuid.Nil
+}
+
+func stepUpSigner(actor usecase.Actor) usecase.Signer {
+	return usecase.Signer{UserID: actor.UserID, IsVerified: true, HasFreshStepUp: true, StepUpMethod: "PASSWORD", IP: "127.0.0.1"}
+}
+
+func (h *ledgerHarness) capital(actor usecase.Actor, cashAccount string, amount int64) uuid.UUID {
+	h.t.Helper()
+	id, err := h.ledger.PostQuick(h.ctx, actor, usecase.QuickInput{Type: usecase.QuickCapital, Amount: amount, Date: h.clock.Now(), Description: "Setor modal", CashAccount: cashAccount})
+	if err != nil {
+		h.t.Fatalf("capital: %v", err)
+	}
+	return id
+}

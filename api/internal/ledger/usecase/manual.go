@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -35,11 +34,11 @@ type ManualInput struct {
 func (s *Service) PostManual(ctx context.Context, actor Actor, input ManualInput) (uuid.UUID, error) {
 	var entryID uuid.UUID
 	err := s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
-		book, err := s.ownBook(ctx, repo, actor)
+		book, chart, err := s.ownChart(ctx, repo, actor)
 		if err != nil {
 			return err
 		}
-		if err := ensureAccounts(book, input.Lines); err != nil {
+		if err := chart.Ensure(input.Lines); err != nil {
 			return err
 		}
 		entryID, err = s.post(ctx, repo, book, draft{
@@ -52,16 +51,6 @@ func (s *Service) PostManual(ctx context.Context, actor Actor, input ManualInput
 		return err
 	})
 	return entryID, err
-}
-
-func ensureAccounts(book Book, lines []domain.Line) error {
-	allowed := domain.AccountsFor(book.Role)
-	for _, line := range lines {
-		if !slices.ContainsFunc(allowed, func(account domain.Account) bool { return account.Code == line.Account }) {
-			return domain.ErrUnknownAccount
-		}
-	}
-	return nil
 }
 
 type QuickInput struct {
@@ -84,8 +73,11 @@ func (s *Service) PostQuick(ctx context.Context, actor Actor, input QuickInput) 
 }
 
 func quickJournal(input QuickInput) (*domain.Builder, error) {
-	if input.Amount <= 0 || (input.CashAccount != domain.Cash && input.CashAccount != domain.Bank) {
+	if input.Amount <= 0 {
 		return nil, ErrQuickInvalid
+	}
+	if !domain.IsCashAccount(input.CashAccount) || (input.Type == QuickTransfer && !domain.IsCashAccount(input.TargetAccount)) {
+		return nil, domain.ErrCashAccount
 	}
 	tag := ""
 	if input.PartnershipID != nil {
@@ -135,13 +127,13 @@ func (s *Service) Reverse(ctx context.Context, actor Actor, entryID uuid.UUID) (
 func (s *Service) PostOpening(ctx context.Context, actor Actor, amounts map[string]int64) (uuid.UUID, error) {
 	var entryID uuid.UUID
 	err := s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
-		book, err := s.ownBook(ctx, repo, actor)
+		book, chart, err := s.ownChart(ctx, repo, actor)
 		if err != nil {
 			return err
 		}
 		journal := openingJournal(amounts)
 		lines := journal.Lines()
-		if err := ensureAccounts(book, lines); err != nil {
+		if err := chart.Ensure(lines); err != nil {
 			return err
 		}
 		entryID, err = s.post(ctx, repo, book, draft{

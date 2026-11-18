@@ -35,8 +35,9 @@ func (h *Handler) ledger(c fiber.Ctx) error {
 
 func (h *Handler) issueStatement(c fiber.Ctx) error {
 	var body struct {
-		From string `json:"from"`
-		To   string `json:"to"`
+		From  string `json:"from"`
+		To    string `json:"to"`
+		Notes string `json:"notes"`
 	}
 	if err := httpx.DecodeStrict(c, &body); err != nil {
 		return h.responder.Error(c, h.logger, err)
@@ -49,7 +50,8 @@ func (h *Handler) issueStatement(c fiber.Ctx) error {
 	if err != nil {
 		return h.responder.Error(c, h.logger, err)
 	}
-	id, err := h.service.IssueStatement(c.Context(), h.signer(c), usecase.Period{From: from, To: to})
+	input := usecase.StatementInput{Period: usecase.Period{From: from, To: to}, Notes: body.Notes}
+	id, err := h.service.IssueStatement(c.Context(), h.signer(c), input)
 	return h.responder.Result(c, h.logger, fiber.Map{"document_id": id}, err)
 }
 

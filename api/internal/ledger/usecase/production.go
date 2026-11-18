@@ -133,7 +133,7 @@ func (s *Service) produce(ctx context.Context, repo Repository, run production) 
 	if err != nil {
 		return err
 	}
-	journal, err := s.consume(ctx, repo, run.book, result)
+	movements, journal, err := s.consume(ctx, repo, run.book, result)
 	if err != nil {
 		return err
 	}
@@ -148,23 +148,32 @@ func (s *Service) produce(ctx context.Context, repo Repository, run production) 
 	if err := repo.InsertProduction(ctx, record); err != nil {
 		return err
 	}
-	return s.postOwn(ctx, repo, run.book, run.actor, ownEntry{at: input.ProducedOn, sourceType: sourceProduction, description: "Produksi", journal: journal})
+	for index := range movements {
+		movements[index].ProductionID = &run.id
+	}
+	entry := ownEntry{at: input.ProducedOn, sourceType: sourceProduction, sourceID: run.id, description: "Produksi", journal: journal, movements: movements}
+	_, err = s.postOwn(ctx, repo, run.book, run.actor, entry)
+	return err
 }
 
-func (s *Service) consume(ctx context.Context, repo Repository, book Book, result domain.ProductionResult) (*domain.Builder, error) {
+func (s *Service) consume(ctx context.Context, repo Repository, book Book, result domain.ProductionResult) ([]MovementRecord, *domain.Builder, error) {
 	journal := domain.NewBuilder()
+	movements := make([]MovementRecord, 0, len(result.Consumed))
 	for _, consumed := range result.Consumed {
 		material, err := repo.LockMaterial(ctx, book.OrgID, uuid.MustParse(consumed.Key))
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		remaining, value := material.Stock.Take(consumed.Qty)
 		if err := repo.SaveMaterialStock(ctx, material.ID, remaining); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		journal.Move(domain.FinishedGoods, materialAccount(material), value, "")
+		movements = append(movements, MovementRecord{
+			ID: s.IDs.NewID(), OrgID: book.OrgID, MaterialID: material.ID, Kind: MovementProductionUse, Qty: -consumed.Qty, Value: -value,
+		})
 	}
-	return journal, nil
+	return movements, journal, nil
 }
 
 func (s *Service) addFinished(ctx context.Context, repo Repository, book Book, input ProductionInput, total int64, journal *domain.Builder) error {

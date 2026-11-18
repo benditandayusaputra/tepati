@@ -7,14 +7,15 @@ package auditdb
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
 )
 
 const recordAudit = `-- name: RecordAudit :exec
-INSERT INTO audit_logs (id, actor_id, org_id, action, entity_type, entity_id, ip, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO audit_logs (id, actor_id, org_id, action, entity_type, entity_id, metadata, ip, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
 `
 
 type RecordAuditParams struct {
@@ -24,6 +25,7 @@ type RecordAuditParams struct {
 	Action     string
 	EntityType string
 	EntityID   *uuid.UUID
+	Metadata   json.RawMessage
 	Ip         string
 	CreatedAt  time.Time
 }
@@ -36,6 +38,7 @@ func (q *Queries) RecordAudit(ctx context.Context, arg RecordAuditParams) error 
 		arg.Action,
 		arg.EntityType,
 		arg.EntityID,
+		arg.Metadata,
 		arg.Ip,
 		arg.CreatedAt,
 	)

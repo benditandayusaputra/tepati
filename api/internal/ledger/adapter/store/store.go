@@ -89,7 +89,7 @@ func (r repository) Book(ctx context.Context, orgID uuid.UUID) (usecase.Book, bo
 		return usecase.Book{}, false, fmt.Errorf("load zone: %w", err)
 	}
 	return usecase.Book{
-		OrgID: row.OrganizationID, Role: domain.Role(row.Role), Name: row.Name, Zone: zone, StartedOn: row.StartedOn,
+		OrgID: row.OrganizationID, Role: domain.Role(row.Role), Name: row.Name, Address: row.Address, Zone: zone, StartedOn: row.StartedOn,
 		TaxpayerForm: row.TaxpayerForm, Method: row.DepreciationMethod, Capitalization: row.CapitalizationThreshold,
 		TargetBPS: int(row.TargetMarginBps),
 	}, true, nil
@@ -125,14 +125,6 @@ func (r repository) HasAutoEntry(ctx context.Context, orgID uuid.UUID, sourceTyp
 func (r repository) LockedMonths(ctx context.Context, orgID uuid.UUID) ([]time.Time, error) {
 	months, err := r.queries.LockedMonths(ctx, orgID)
 	return months, wrap(err, "list locked months")
-}
-
-func (r repository) InsertPeriod(ctx context.Context, orgID uuid.UUID, month time.Time, by uuid.UUID, at time.Time) error {
-	err := r.queries.InsertPeriod(ctx, ledgerdb.InsertPeriodParams{OrganizationID: orgID, Month: month, ClosedAt: at, ClosedBy: by})
-	if database.IsUniqueViolation(err, "ledger_periods_pkey") {
-		return kernel.Rule("PERIOD_ALREADY_CLOSED")
-	}
-	return wrap(err, "close period")
 }
 
 func (r repository) NextEntryNumber(ctx context.Context, book usecase.Book, date time.Time) (string, error) {

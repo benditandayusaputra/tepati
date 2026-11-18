@@ -18,6 +18,7 @@ const (
 	paidFromCash   = "CASH"
 	bakerCapital   = 15_000_000
 	storeCapital   = 2_000_000
+	jastipCapital  = 1_000_000
 	taxpayerPerson = "INDIVIDUAL"
 )
 
@@ -44,7 +45,7 @@ var breadRecipe = []ingredient{
 }
 
 func (s *seeder) openBooks() error {
-	capitals := map[member]int64{s.cast.consignor: bakerCapital, s.cast.store: storeCapital}
+	capitals := map[member]int64{s.cast.consignor: bakerCapital, s.cast.store: storeCapital, s.cast.jastiper: jastipCapital}
 	for owner, capital := range capitals {
 		if err := s.openBook(owner, capital); err != nil {
 			return err

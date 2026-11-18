@@ -60,8 +60,30 @@ test(
     expect(plan.status()).toBe(200);
     const planID = ((await plan.json()) as { data: { id: string } }).data.id;
     const entries = await consignor.page.request.get(`/api/ledger/entries?${WIDE_PERIOD}`);
-    const entryID = ((await entries.json()) as { data: { id: string }[] }).data[0]?.id ?? '';
+    const entryID =
+      ((await entries.json()) as { data: { entries: { id: string }[] } }).data.entries[0]?.id ?? '';
     expect(entryID).not.toBe('');
+    const material = await consignor.page.request.post('/api/ledger/materials', {
+      headers: { origin: APP_URL },
+      data: { name: 'Tepung terigu', unit: 'GRAM', kind: 'RAW' },
+    });
+    expect(material.status()).toBe(200);
+    const materialID = ((await material.json()) as { data: { id: string } }).data.id;
+    const asset = await consignor.page.request.post('/api/ledger/assets', {
+      headers: { origin: APP_URL },
+      data: {
+        name: 'Oven',
+        account: '1503',
+        acquired_on: wibLocal(await serverClock.now()).slice(0, 10),
+        cost: 6000000,
+        residual: 0,
+        useful_months: 48,
+        method: 'STRAIGHT_LINE',
+        paid_from: 'CASH',
+      },
+    });
+    expect(asset.status()).toBe(200);
+    const assetID = ((await asset.json()) as { data: { id: string } }).data.id;
 
     const jastiper = await asJastiper({ ownerName: 'Laras Pratiwi', name: 'Jastip Mbak Laras' });
     const buyer = await asBuyer();
@@ -94,6 +116,8 @@ test(
       `ledger/products/${roti}/cost?commission_bps=2000`,
       `jastip/sessions/${sessionID}`,
       `jastip/orders/${orderID}`,
+      `ledger/materials/${materialID}/movements`,
+      `ledger/assets/${assetID}/schedule`,
     ];
     for (const path of privatePaths) {
       const response = await outsider.page.request.get(`/api/${path}`);

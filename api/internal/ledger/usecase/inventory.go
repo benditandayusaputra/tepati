@@ -91,8 +91,17 @@ func (s *Service) Purchase(ctx context.Context, actor Actor, input PurchaseInput
 		if err := repo.SaveMaterialStock(ctx, material.ID, material.Stock.Put(qty, input.Price)); err != nil {
 			return err
 		}
+		movement := MovementRecord{
+			ID: s.IDs.NewID(), OrgID: book.OrgID, MaterialID: material.ID, Kind: MovementPurchase, Qty: qty, Value: input.Price,
+			Packs: &input.Packages, PackContent: &input.Content,
+		}
 		journal := domain.NewBuilder().Move(materialAccount(material), creditAccount, input.Price, "")
-		return s.postOwn(ctx, repo, book, actor, ownEntry{at: input.At, sourceType: sourcePurchase, description: "Beli " + material.Name, journal: journal})
+		entry := ownEntry{
+			at: input.At, sourceType: sourcePurchase, sourceID: movement.ID, description: "Beli " + material.Name,
+			journal: journal, movements: []MovementRecord{movement},
+		}
+		_, err = s.postOwn(ctx, repo, book, actor, entry)
+		return err
 	})
 }
 
@@ -115,20 +124,42 @@ func materialAccount(material Material) string {
 type ownEntry struct {
 	at          time.Time
 	sourceType  string
+	sourceID    uuid.UUID
 	description string
 	journal     *domain.Builder
+	movements   []MovementRecord
 }
 
-func (s *Service) postOwn(ctx context.Context, repo Repository, book Book, actor Actor, entry ownEntry) error {
+func (s *Service) postOwn(ctx context.Context, repo Repository, book Book, actor Actor, entry ownEntry) (uuid.UUID, error) {
 	at := entry.at
 	if at.IsZero() {
 		at = s.Clock.Now()
 	}
-	_, err := s.post(ctx, repo, book, draft{
-		orgID: book.OrgID, at: at, kind: domain.KindAuto, sourceType: entry.sourceType, sourceID: s.IDs.NewID(),
+	sourceID := entry.sourceID
+	if sourceID == uuid.Nil {
+		sourceID = s.IDs.NewID()
+	}
+	entryID, err := s.post(ctx, repo, book, draft{
+		orgID: book.OrgID, at: at, kind: domain.KindAuto, sourceType: entry.sourceType, sourceID: sourceID,
 		confirmation: domain.SelfRecorded, description: entry.description, createdBy: &actor.UserID, lines: entry.journal.Lines(),
 	})
-	return err
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return entryID, s.insertMovements(ctx, repo, localDate(at, book.Zone), entryID, entry.movements)
+}
+
+func (s *Service) insertMovements(ctx context.Context, repo Repository, on time.Time, entryID uuid.UUID, movements []MovementRecord) error {
+	for _, movement := range movements {
+		if entryID != uuid.Nil {
+			movement.EntryID = &entryID
+		}
+		movement.OccurredOn, movement.CreatedAt = on, s.Clock.Now()
+		if err := repo.InsertMovement(ctx, movement); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) CountMaterial(ctx context.Context, actor Actor, materialID uuid.UUID, counted int64) error {
@@ -144,7 +175,13 @@ func (s *Service) CountMaterial(ctx context.Context, actor Actor, materialID uui
 		if err := repo.SaveMaterialStock(ctx, material.ID, stock); err != nil {
 			return err
 		}
-		return s.postOwn(ctx, repo, book, actor, ownEntry{sourceType: sourceOpname, description: "Opname " + material.Name, journal: journal})
+		movement := MovementRecord{
+			ID: s.IDs.NewID(), OrgID: book.OrgID, MaterialID: material.ID, Kind: MovementStocktake,
+			Qty: stock.Qty - material.Stock.Qty, Value: stock.Value - material.Stock.Value,
+		}
+		entry := ownEntry{sourceType: sourceOpname, sourceID: movement.ID, description: "Opname " + material.Name, journal: journal, movements: []MovementRecord{movement}}
+		_, err = s.postOwn(ctx, repo, book, actor, entry)
+		return err
 	})
 }
 

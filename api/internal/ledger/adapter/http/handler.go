@@ -36,7 +36,6 @@ func (h *Handler) Register(router fiber.Router) {
 	group := router.Group("/ledger", h.auth.RequireSession)
 	group.Get("/book", h.book)
 	group.Post("/book", h.enable)
-	group.Get("/accounts", h.accounts)
 	group.Get("/entries", h.entries)
 	group.Get("/entries/:id", h.entry)
 	group.Post("/entries", h.manual)
@@ -48,10 +47,13 @@ func (h *Handler) Register(router fiber.Router) {
 	group.Get("/statements", h.statements)
 	group.Post("/statements/issue", h.issueStatement)
 	group.Get("/partners", h.partners)
-	group.Post("/periods", h.closePeriod)
 	group.Post("/price-check", h.priceCheck)
 	h.registerInventory(group)
 	h.registerAssets(group)
+	h.registerAccounts(group)
+	h.registerAnalysis(group)
+	h.registerPeriods(group)
+	h.registerTax(group)
 }
 
 func actorOf(c fiber.Ctx) usecase.Actor {
@@ -116,16 +118,11 @@ func (h *Handler) enable(c fiber.Ctx) error {
 	return h.responder.Result(c, h.logger, fiber.Map{"active": true}, h.service.Enable(c.Context(), actorOf(c), input))
 }
 
-func (h *Handler) accounts(c fiber.Ctx) error {
-	book, err := h.service.BookOf(c.Context(), actorOf(c))
-	if err != nil {
-		return h.responder.Error(c, h.logger, err)
-	}
-	views := make([]accountView, 0)
-	for _, account := range domain.AccountsFor(book.Role) {
-		views = append(views, accountView{Code: account.Code, Name: account.Name, Group: string(account.Group)})
-	}
-	return h.responder.OK(c, views)
+type entriesView struct {
+	Entries []entryView `json:"entries"`
+	Total   int         `json:"total"`
+	Page    int         `json:"page"`
+	Size    int         `json:"size"`
 }
 
 func (h *Handler) entries(c fiber.Ctx) error {
@@ -133,12 +130,13 @@ func (h *Handler) entries(c fiber.Ctx) error {
 	if err != nil {
 		return h.responder.Error(c, h.logger, err)
 	}
-	entries, err := h.service.Entries(c.Context(), actorOf(c), period)
-	views := make([]entryView, 0, len(entries))
-	for _, entry := range entries {
-		views = append(views, entryViewOf(usecase.EntryView{EntryRecord: entry}))
+	input := usecase.EntryPageInput{Period: period, Text: c.Query("q"), Page: queryInt(c, "page"), Size: queryInt(c, "size")}
+	page, err := h.service.Entries(c.Context(), actorOf(c), input)
+	view := entriesView{Entries: make([]entryView, 0, len(page.Entries)), Total: page.Total, Page: page.Page, Size: page.Size}
+	for _, entry := range page.Entries {
+		view.Entries = append(view.Entries, entryViewOf(usecase.EntryView{EntryRecord: entry}))
 	}
-	return h.responder.Result(c, h.logger, views, err)
+	return h.responder.Result(c, h.logger, view, err)
 }
 
 func (h *Handler) entry(c fiber.Ctx) error {
@@ -227,31 +225,13 @@ func (h *Handler) opening(c fiber.Ctx) error {
 	return h.responder.Result(c, h.logger, fiber.Map{"id": id}, err)
 }
 
-func (h *Handler) closePeriod(c fiber.Ctx) error {
-	var body struct {
-		Month string `json:"month"`
-	}
-	if err := httpx.DecodeStrict(c, &body); err != nil {
-		return h.responder.Error(c, h.logger, err)
-	}
-	month, err := time.Parse(monthLayout, body.Month)
-	if err != nil {
-		return h.responder.Error(c, h.logger, kernel.Invalid("month", "DATE_INVALID"))
-	}
-	return h.responder.Result(c, h.logger, fiber.Map{"month": body.Month}, h.service.ClosePeriod(c.Context(), actorOf(c), month))
-}
-
 func (h *Handler) partners(c fiber.Ctx) error {
 	period, err := periodOf(c)
 	if err != nil {
 		return h.responder.Error(c, h.logger, err)
 	}
-	profits, err := h.service.PartnerProfits(c.Context(), actorOf(c), period)
-	views := make([]partnerView, 0, len(profits))
-	for _, profit := range profits {
-		views = append(views, partnerView{PartnershipID: profit.PartnershipID, Name: profit.Name, Sales: profit.Sales, Profit: profit.Profit, MarginPermil: profit.MarginPermil})
-	}
-	return h.responder.Result(c, h.logger, views, err)
+	report, err := h.service.PartnerProfits(c.Context(), actorOf(c), period)
+	return h.responder.Result(c, h.logger, partnersViewOf(report), err)
 }
 
 func queryInt(c fiber.Ctx, name string) int {

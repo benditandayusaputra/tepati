@@ -1,6 +1,8 @@
 package http
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 
 	"github.com/benditandayusaputra/tepati/api/internal/ledger/domain"
@@ -20,6 +22,22 @@ type bookView struct {
 	Today          string `json:"today"`
 }
 
+func optionalDate(value *time.Time) *string {
+	if value == nil {
+		return nil
+	}
+	formatted := value.Format(dateLayout)
+	return &formatted
+}
+
+func optionalMonth(value *time.Time) *string {
+	if value == nil {
+		return nil
+	}
+	formatted := value.Format(monthLayout)
+	return &formatted
+}
+
 func zoneName(book usecase.Book) string {
 	if book.Zone == nil {
 		return ""
@@ -33,12 +51,6 @@ func bookViewOf(book usecase.Book) bookView {
 		TaxpayerForm: book.TaxpayerForm, Method: book.Method, Capitalization: book.Capitalization, TargetBPS: book.TargetBPS,
 		Today: book.Today.Format(dateLayout),
 	}
-}
-
-type accountView struct {
-	Code  string `json:"code"`
-	Name  string `json:"name"`
-	Group string `json:"group"`
 }
 
 type lineView struct {
@@ -63,6 +75,11 @@ type entryView struct {
 	Lines        []lineView `json:"lines"`
 }
 
+func accountName(code string) string {
+	account, _ := domain.AccountByCode(domain.ParentCode(code))
+	return account.Name
+}
+
 func entryViewOf(entry usecase.EntryView) entryView {
 	view := entryView{
 		ID: entry.ID, Number: entry.Number, Date: entry.Date.Format(dateLayout), Kind: entry.Kind, SourceType: entry.SourceType,
@@ -70,18 +87,47 @@ func entryViewOf(entry usecase.EntryView) entryView {
 		ReversesID: entry.ReversesID, IsReversed: entry.IsReversed, Lines: make([]lineView, 0, len(entry.Lines)),
 	}
 	for _, line := range entry.Lines {
-		account, _ := domain.AccountByCode(line.Account)
-		view.Lines = append(view.Lines, lineView{Account: line.Account, AccountName: account.Name, Debit: line.Debit, Credit: line.Credit, PartnershipID: line.Tag})
+		view.Lines = append(view.Lines, lineView{Account: line.Account, AccountName: accountName(line.Account), Debit: line.Debit, Credit: line.Credit, PartnershipID: line.Tag})
 	}
 	return view
+}
+
+type profitView struct {
+	Sales        int64 `json:"sales"`
+	Commission   int64 `json:"commission"`
+	COGS         int64 `json:"cogs"`
+	Unsold       int64 `json:"unsold"`
+	Shrinkage    int64 `json:"shrinkage"`
+	Compensation int64 `json:"compensation"`
+	Delivery     int64 `json:"delivery"`
+	Profit       int64 `json:"profit"`
+	MarginPermil int64 `json:"margin_permil"`
 }
 
 type partnerView struct {
 	PartnershipID uuid.UUID `json:"partnership_id"`
 	Name          string    `json:"name"`
-	Sales         int64     `json:"sales"`
-	Profit        int64     `json:"profit"`
-	MarginPermil  int64     `json:"margin_permil"`
+	profitView
+}
+
+type partnersView struct {
+	Partners []partnerView `json:"partners"`
+	Total    profitView    `json:"total"`
+}
+
+func profitViewOf(profit usecase.PartnerProfit) profitView {
+	return profitView{
+		Sales: profit.Sales, Commission: profit.Commission, COGS: profit.COGS, Unsold: profit.Unsold, Shrinkage: profit.Shrinkage,
+		Compensation: profit.Compensation, Delivery: profit.Delivery, Profit: profit.Profit, MarginPermil: profit.MarginPermil,
+	}
+}
+
+func partnersViewOf(report usecase.PartnerReport) partnersView {
+	view := partnersView{Partners: make([]partnerView, 0, len(report.Partners)), Total: profitViewOf(report.Total)}
+	for _, partner := range report.Partners {
+		view.Partners = append(view.Partners, partnerView{PartnershipID: partner.PartnershipID, Name: partner.Name, profitView: profitViewOf(partner)})
+	}
+	return view
 }
 
 type rowView struct {

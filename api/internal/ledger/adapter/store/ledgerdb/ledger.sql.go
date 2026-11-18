@@ -15,7 +15,8 @@ import (
 const accountLedger = `-- name: AccountLedger :many
 SELECT e.id, e.number, e.entry_date, e.description, l.debit, l.credit
 FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
-WHERE e.organization_id = $1 AND l.account_code = $2
+WHERE e.organization_id = $1
+    AND (l.account_code = $2::text OR l.account_code LIKE $2::text || '.%')
     AND e.entry_date BETWEEN $3 AND $4
 ORDER BY e.entry_date, e.number, l.line_no
 `
@@ -108,6 +109,25 @@ func (q *Queries) AccountTotals(ctx context.Context, arg AccountTotalsParams) ([
 	return items, nil
 }
 
+const activateSubaccount = `-- name: ActivateSubaccount :execrows
+UPDATE ledger_accounts SET is_active = true, updated_at = $1
+WHERE organization_id = $2 AND code = $3 AND parent_code IS NOT NULL
+`
+
+type ActivateSubaccountParams struct {
+	UpdatedAt      time.Time
+	OrganizationID uuid.UUID
+	Code           string
+}
+
+func (q *Queries) ActivateSubaccount(ctx context.Context, arg ActivateSubaccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, activateSubaccount, arg.UpdatedAt, arg.OrganizationID, arg.Code)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const batchProducts = `-- name: BatchProducts :many
 SELECT di.id, di.product_id FROM drop_items di WHERE di.id = ANY($1::uuid[])
 `
@@ -161,6 +181,92 @@ func (q *Queries) BooksForDepreciation(ctx context.Context, timezone string) ([]
 	return items, nil
 }
 
+const cashEntryLines = `-- name: CashEntryLines :many
+SELECT e.id AS entry_id, e.kind, l.account_code, l.debit, l.credit
+FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+WHERE e.organization_id = $1 AND e.entry_date BETWEEN $2 AND $3
+    AND EXISTS (
+        SELECT 1 FROM journal_lines c
+        WHERE c.entry_id = e.id AND split_part(c.account_code, '.', 1) = ANY($4::text[])
+    )
+ORDER BY e.entry_date, e.number, l.line_no
+`
+
+type CashEntryLinesParams struct {
+	OrganizationID uuid.UUID
+	FromDate       time.Time
+	ToDate         time.Time
+	CashAccounts   []string
+}
+
+type CashEntryLinesRow struct {
+	EntryID     uuid.UUID
+	Kind        string
+	AccountCode string
+	Debit       int64
+	Credit      int64
+}
+
+func (q *Queries) CashEntryLines(ctx context.Context, arg CashEntryLinesParams) ([]CashEntryLinesRow, error) {
+	rows, err := q.db.Query(ctx, cashEntryLines,
+		arg.OrganizationID,
+		arg.FromDate,
+		arg.ToDate,
+		arg.CashAccounts,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CashEntryLinesRow{}
+	for rows.Next() {
+		var i CashEntryLinesRow
+		if err := rows.Scan(
+			&i.EntryID,
+			&i.Kind,
+			&i.AccountCode,
+			&i.Debit,
+			&i.Credit,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const closePeriod = `-- name: ClosePeriod :execrows
+INSERT INTO ledger_periods (organization_id, month, closed_at, closed_by)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (organization_id, month) DO UPDATE
+SET closed_at = EXCLUDED.closed_at, closed_by = EXCLUDED.closed_by,
+    reopened_at = NULL, reopened_by = NULL, reopen_reason = NULL
+WHERE ledger_periods.reopened_at IS NOT NULL
+`
+
+type ClosePeriodParams struct {
+	OrganizationID uuid.UUID
+	Month          time.Time
+	ClosedAt       time.Time
+	ClosedBy       uuid.UUID
+}
+
+func (q *Queries) ClosePeriod(ctx context.Context, arg ClosePeriodParams) (int64, error) {
+	result, err := q.db.Exec(ctx, closePeriod,
+		arg.OrganizationID,
+		arg.Month,
+		arg.ClosedAt,
+		arg.ClosedBy,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const confirmSource = `-- name: ConfirmSource :exec
 UPDATE journal_entries SET confirmation = 'COUNTERPARTY_CONFIRMED'
 WHERE source_type = $1 AND source_id = $2 AND confirmation = 'SELF_RECORDED'
@@ -174,6 +280,49 @@ type ConfirmSourceParams struct {
 func (q *Queries) ConfirmSource(ctx context.Context, arg ConfirmSourceParams) error {
 	_, err := q.db.Exec(ctx, confirmSource, arg.SourceType, arg.SourceID)
 	return err
+}
+
+const consignedGoods = `-- name: ConsignedGoods :many
+SELECT c.name AS consignor_name, sum(sm.qty)::bigint AS units, sum(sm.qty * di.retail_price)::bigint AS retail_value
+FROM stock_movements sm
+JOIN drop_items di ON di.id = sm.drop_item_id
+JOIN partnerships p ON p.id = sm.partnership_id
+JOIN organizations c ON c.id = p.consignor_org_id
+WHERE p.store_org_id = $1 AND sm.occurred_at < $2::timestamptz
+GROUP BY c.id, c.name
+HAVING sum(sm.qty) <> 0
+ORDER BY c.name
+`
+
+type ConsignedGoodsParams struct {
+	OrganizationID uuid.UUID
+	BeforeAt       time.Time
+}
+
+type ConsignedGoodsRow struct {
+	ConsignorName string
+	Units         int64
+	RetailValue   int64
+}
+
+func (q *Queries) ConsignedGoods(ctx context.Context, arg ConsignedGoodsParams) ([]ConsignedGoodsRow, error) {
+	rows, err := q.db.Query(ctx, consignedGoods, arg.OrganizationID, arg.BeforeAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ConsignedGoodsRow{}
+	for rows.Next() {
+		var i ConsignedGoodsRow
+		if err := rows.Scan(&i.ConsignorName, &i.Units, &i.RetailValue); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const correctionReturns = `-- name: CorrectionReturns :many
@@ -255,6 +404,32 @@ func (q *Queries) CorrectionSales(ctx context.Context, disputeID *uuid.UUID) ([]
 		return nil, err
 	}
 	return items, nil
+}
+
+const countEntries = `-- name: CountEntries :one
+SELECT count(*)::bigint FROM journal_entries e
+WHERE e.organization_id = $1 AND e.entry_date BETWEEN $2 AND $3
+    AND ($4::text = '' OR e.number ILIKE '%' || $4::text || '%'
+        OR e.description ILIKE '%' || $4::text || '%' OR e.source_number ILIKE '%' || $4::text || '%')
+`
+
+type CountEntriesParams struct {
+	OrganizationID uuid.UUID
+	FromDate       time.Time
+	ToDate         time.Time
+	Query          string
+}
+
+func (q *Queries) CountEntries(ctx context.Context, arg CountEntriesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countEntries,
+		arg.OrganizationID,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Query,
+	)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const countForLedger = `-- name: CountForLedger :one
@@ -368,6 +543,61 @@ func (q *Queries) CountSales(ctx context.Context, countID uuid.UUID) ([]CountSal
 	return items, nil
 }
 
+const customAccounts = `-- name: CustomAccounts :many
+SELECT code, parent_code, name, is_active FROM ledger_accounts WHERE organization_id = $1 ORDER BY code
+`
+
+type CustomAccountsRow struct {
+	Code       string
+	ParentCode *string
+	Name       string
+	IsActive   bool
+}
+
+func (q *Queries) CustomAccounts(ctx context.Context, organizationID uuid.UUID) ([]CustomAccountsRow, error) {
+	rows, err := q.db.Query(ctx, customAccounts, organizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CustomAccountsRow{}
+	for rows.Next() {
+		var i CustomAccountsRow
+		if err := rows.Scan(
+			&i.Code,
+			&i.ParentCode,
+			&i.Name,
+			&i.IsActive,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const deactivateSubaccount = `-- name: DeactivateSubaccount :execrows
+UPDATE ledger_accounts SET is_active = false, updated_at = $1
+WHERE organization_id = $2 AND code = $3 AND parent_code IS NOT NULL
+`
+
+type DeactivateSubaccountParams struct {
+	UpdatedAt      time.Time
+	OrganizationID uuid.UUID
+	Code           string
+}
+
+func (q *Queries) DeactivateSubaccount(ctx context.Context, arg DeactivateSubaccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deactivateSubaccount, arg.UpdatedAt, arg.OrganizationID, arg.Code)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteRecipeItems = `-- name: DeleteRecipeItems :exec
 DELETE FROM recipe_items WHERE product_id = $1
 `
@@ -377,22 +607,48 @@ func (q *Queries) DeleteRecipeItems(ctx context.Context, productID uuid.UUID) er
 	return err
 }
 
-const depreciationPosted = `-- name: DepreciationPosted :one
-SELECT EXISTS (
-    SELECT 1 FROM journal_entries WHERE organization_id = $1 AND kind = 'DEPRECIATION' AND entry_date = $2
-)
+const depositsBySession = `-- name: DepositsBySession :many
+SELECT s.code, s.title, sum(l.credit - l.debit)::bigint AS amount
+FROM journal_lines l
+JOIN journal_entries e ON e.id = l.entry_id
+JOIN jastip_orders o ON o.number = e.source_number
+JOIN jastip_sessions s ON s.id = o.session_id AND s.jastiper_org_id = e.organization_id
+WHERE e.organization_id = $1 AND e.entry_date <= $2
+    AND e.source_type LIKE 'JASTIP_%' AND split_part(l.account_code, '.', 1) = '2104'
+GROUP BY s.code, s.title
+HAVING sum(l.credit - l.debit) <> 0
+ORDER BY s.code
 `
 
-type DepreciationPostedParams struct {
+type DepositsBySessionParams struct {
 	OrganizationID uuid.UUID
-	EntryDate      time.Time
+	AsOf           time.Time
 }
 
-func (q *Queries) DepreciationPosted(ctx context.Context, arg DepreciationPostedParams) (bool, error) {
-	row := q.db.QueryRow(ctx, depreciationPosted, arg.OrganizationID, arg.EntryDate)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+type DepositsBySessionRow struct {
+	Code   string
+	Title  string
+	Amount int64
+}
+
+func (q *Queries) DepositsBySession(ctx context.Context, arg DepositsBySessionParams) ([]DepositsBySessionRow, error) {
+	rows, err := q.db.Query(ctx, depositsBySession, arg.OrganizationID, arg.AsOf)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DepositsBySessionRow{}
+	for rows.Next() {
+		var i DepositsBySessionRow
+		if err := rows.Scan(&i.Code, &i.Title, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const disposeAsset = `-- name: DisposeAsset :exec
@@ -581,9 +837,50 @@ func (q *Queries) FailedChargeForLedger(ctx context.Context, id uuid.UUID) (Fail
 	return i, err
 }
 
+const getAsset = `-- name: GetAsset :one
+SELECT id, name, account_code, acquired_on, cost, residual, useful_months, method, disposed_on, disposal_proceeds
+FROM fixed_assets WHERE id = $1 AND organization_id = $2
+`
+
+type GetAssetParams struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+}
+
+type GetAssetRow struct {
+	ID               uuid.UUID
+	Name             string
+	AccountCode      string
+	AcquiredOn       time.Time
+	Cost             int64
+	Residual         int64
+	UsefulMonths     int32
+	Method           string
+	DisposedOn       *time.Time
+	DisposalProceeds *int64
+}
+
+func (q *Queries) GetAsset(ctx context.Context, arg GetAssetParams) (GetAssetRow, error) {
+	row := q.db.QueryRow(ctx, getAsset, arg.ID, arg.OrganizationID)
+	var i GetAssetRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.AccountCode,
+		&i.AcquiredOn,
+		&i.Cost,
+		&i.Residual,
+		&i.UsefulMonths,
+		&i.Method,
+		&i.DisposedOn,
+		&i.DisposalProceeds,
+	)
+	return i, err
+}
+
 const getBook = `-- name: GetBook :one
 SELECT b.organization_id, b.role, b.started_on, b.taxpayer_form, b.depreciation_method, b.capitalization_threshold,
-    b.target_margin_bps, o.timezone, o.name
+    b.target_margin_bps, o.timezone, o.name, o.address
 FROM ledger_books b JOIN organizations o ON o.id = b.organization_id
 WHERE b.organization_id = $1
 `
@@ -598,6 +895,7 @@ type GetBookRow struct {
 	TargetMarginBps         int32
 	Timezone                string
 	Name                    string
+	Address                 string
 }
 
 func (q *Queries) GetBook(ctx context.Context, organizationID uuid.UUID) (GetBookRow, error) {
@@ -613,6 +911,7 @@ func (q *Queries) GetBook(ctx context.Context, organizationID uuid.UUID) (GetBoo
 		&i.TargetMarginBps,
 		&i.Timezone,
 		&i.Name,
+		&i.Address,
 	)
 	return i, err
 }
@@ -656,6 +955,38 @@ func (q *Queries) GetEntry(ctx context.Context, arg GetEntryParams) (GetEntryRow
 		&i.Description,
 		&i.ReversesID,
 		&i.IsReversed,
+	)
+	return i, err
+}
+
+const getMaterial = `-- name: GetMaterial :one
+SELECT id, name, unit, kind, qty, value FROM materials WHERE id = $1 AND organization_id = $2
+`
+
+type GetMaterialParams struct {
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+}
+
+type GetMaterialRow struct {
+	ID    uuid.UUID
+	Name  string
+	Unit  string
+	Kind  string
+	Qty   int64
+	Value int64
+}
+
+func (q *Queries) GetMaterial(ctx context.Context, arg GetMaterialParams) (GetMaterialRow, error) {
+	row := q.db.QueryRow(ctx, getMaterial, arg.ID, arg.OrganizationID)
+	var i GetMaterialRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Unit,
+		&i.Kind,
+		&i.Qty,
+		&i.Value,
 	)
 	return i, err
 }
@@ -793,6 +1124,32 @@ func (q *Queries) InsertBook(ctx context.Context, arg InsertBookParams) error {
 	return err
 }
 
+const insertDepreciationLine = `-- name: InsertDepreciationLine :exec
+INSERT INTO depreciation_lines (asset_id, organization_id, month, amount, entry_id, created_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertDepreciationLineParams struct {
+	AssetID        uuid.UUID
+	OrganizationID uuid.UUID
+	Month          time.Time
+	Amount         *int64
+	EntryID        uuid.UUID
+	CreatedAt      time.Time
+}
+
+func (q *Queries) InsertDepreciationLine(ctx context.Context, arg InsertDepreciationLineParams) error {
+	_, err := q.db.Exec(ctx, insertDepreciationLine,
+		arg.AssetID,
+		arg.OrganizationID,
+		arg.Month,
+		arg.Amount,
+		arg.EntryID,
+		arg.CreatedAt,
+	)
+	return err
+}
+
 const insertEntry = `-- name: InsertEntry :exec
 INSERT INTO journal_entries (id, organization_id, number, entry_date, kind, source_type, source_id, source_number,
     confirmation, description, reverses_id, created_by, created_at)
@@ -887,23 +1244,42 @@ func (q *Queries) InsertMaterial(ctx context.Context, arg InsertMaterialParams) 
 	return err
 }
 
-const insertPeriod = `-- name: InsertPeriod :exec
-INSERT INTO ledger_periods (organization_id, month, closed_at, closed_by) VALUES ($1, $2, $3, $4)
+const insertMovement = `-- name: InsertMovement :exec
+INSERT INTO material_movements (id, organization_id, material_id, kind, qty, value, packs, pack_content, production_id,
+    entry_id, occurred_on, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+    $10, $11, $12)
 `
 
-type InsertPeriodParams struct {
+type InsertMovementParams struct {
+	ID             uuid.UUID
 	OrganizationID uuid.UUID
-	Month          time.Time
-	ClosedAt       time.Time
-	ClosedBy       uuid.UUID
+	MaterialID     uuid.UUID
+	Kind           string
+	Qty            int64
+	Value          int64
+	Packs          *int64
+	PackContent    *int64
+	ProductionID   *uuid.UUID
+	EntryID        *uuid.UUID
+	OccurredOn     time.Time
+	CreatedAt      time.Time
 }
 
-func (q *Queries) InsertPeriod(ctx context.Context, arg InsertPeriodParams) error {
-	_, err := q.db.Exec(ctx, insertPeriod,
+func (q *Queries) InsertMovement(ctx context.Context, arg InsertMovementParams) error {
+	_, err := q.db.Exec(ctx, insertMovement,
+		arg.ID,
 		arg.OrganizationID,
-		arg.Month,
-		arg.ClosedAt,
-		arg.ClosedBy,
+		arg.MaterialID,
+		arg.Kind,
+		arg.Qty,
+		arg.Value,
+		arg.Packs,
+		arg.PackContent,
+		arg.ProductionID,
+		arg.EntryID,
+		arg.OccurredOn,
+		arg.CreatedAt,
 	)
 	return err
 }
@@ -961,6 +1337,62 @@ func (q *Queries) InsertRecipeItem(ctx context.Context, arg InsertRecipeItemPara
 		arg.MaterialID,
 		arg.Qty,
 		arg.IsPerUnit,
+	)
+	return err
+}
+
+const insertSubaccount = `-- name: InsertSubaccount :exec
+INSERT INTO ledger_accounts (organization_id, code, parent_code, name, is_active, created_at, updated_at)
+VALUES ($1, $2, $3::text, $4, true, $5, $5)
+`
+
+type InsertSubaccountParams struct {
+	OrganizationID uuid.UUID
+	Code           string
+	ParentCode     string
+	Name           string
+	CreatedAt      time.Time
+}
+
+func (q *Queries) InsertSubaccount(ctx context.Context, arg InsertSubaccountParams) error {
+	_, err := q.db.Exec(ctx, insertSubaccount,
+		arg.OrganizationID,
+		arg.Code,
+		arg.ParentCode,
+		arg.Name,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const insertTaxEstimate = `-- name: InsertTaxEstimate :exec
+INSERT INTO tax_estimates (organization_id, month, gross_revenue, cumulative_before, taxable_base, tax_amount,
+    estimate_entry_id, created_at)
+VALUES ($1, $2, $3, $4, $5, $6,
+    $7, $8)
+`
+
+type InsertTaxEstimateParams struct {
+	OrganizationID   uuid.UUID
+	Month            time.Time
+	GrossRevenue     int64
+	CumulativeBefore int64
+	TaxableBase      int64
+	TaxAmount        int64
+	EstimateEntryID  uuid.UUID
+	CreatedAt        time.Time
+}
+
+func (q *Queries) InsertTaxEstimate(ctx context.Context, arg InsertTaxEstimateParams) error {
+	_, err := q.db.Exec(ctx, insertTaxEstimate,
+		arg.OrganizationID,
+		arg.Month,
+		arg.GrossRevenue,
+		arg.CumulativeBefore,
+		arg.TaxableBase,
+		arg.TaxAmount,
+		arg.EstimateEntryID,
+		arg.CreatedAt,
 	)
 	return err
 }
@@ -1061,6 +1493,23 @@ func (q *Queries) JastipPaymentForLedger(ctx context.Context, id uuid.UUID) (Jas
 	return i, err
 }
 
+const lastSubaccountSuffix = `-- name: LastSubaccountSuffix :one
+SELECT COALESCE(max(split_part(code, '.', 2)::integer), 0)::integer AS last_suffix
+FROM ledger_accounts WHERE organization_id = $1 AND parent_code = $2::text
+`
+
+type LastSubaccountSuffixParams struct {
+	OrganizationID uuid.UUID
+	ParentCode     string
+}
+
+func (q *Queries) LastSubaccountSuffix(ctx context.Context, arg LastSubaccountSuffixParams) (int32, error) {
+	row := q.db.QueryRow(ctx, lastSubaccountSuffix, arg.OrganizationID, arg.ParentCode)
+	var last_suffix int32
+	err := row.Scan(&last_suffix)
+	return last_suffix, err
+}
+
 const listAssets = `-- name: ListAssets :many
 SELECT id, name, account_code, acquired_on, cost, residual, useful_months, method, disposed_on, disposal_proceeds
 FROM fixed_assets WHERE organization_id = $1 ORDER BY acquired_on, name
@@ -1115,14 +1564,19 @@ SELECT e.id, e.number, e.entry_date, e.kind, e.source_type, e.source_number, e.c
     EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = e.id)::boolean AS is_reversed
 FROM journal_entries e
 WHERE e.organization_id = $1 AND e.entry_date BETWEEN $2 AND $3
+    AND ($4::text = '' OR e.number ILIKE '%' || $4::text || '%'
+        OR e.description ILIKE '%' || $4::text || '%' OR e.source_number ILIKE '%' || $4::text || '%')
 ORDER BY e.entry_date DESC, e.number DESC
-LIMIT 200
+LIMIT $6 OFFSET $5
 `
 
 type ListEntriesParams struct {
 	OrganizationID uuid.UUID
 	FromDate       time.Time
 	ToDate         time.Time
+	Query          string
+	PageOffset     int32
+	PageLimit      int32
 }
 
 type ListEntriesRow struct {
@@ -1139,7 +1593,14 @@ type ListEntriesRow struct {
 }
 
 func (q *Queries) ListEntries(ctx context.Context, arg ListEntriesParams) ([]ListEntriesRow, error) {
-	rows, err := q.db.Query(ctx, listEntries, arg.OrganizationID, arg.FromDate, arg.ToDate)
+	rows, err := q.db.Query(ctx, listEntries,
+		arg.OrganizationID,
+		arg.FromDate,
+		arg.ToDate,
+		arg.Query,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -1198,6 +1659,97 @@ func (q *Queries) ListMaterials(ctx context.Context, organizationID uuid.UUID) (
 			&i.Kind,
 			&i.Qty,
 			&i.Value,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMovements = `-- name: ListMovements :many
+SELECT id, kind, qty, value, packs, pack_content, production_id, entry_id, occurred_on
+FROM material_movements
+WHERE material_id = $1 AND organization_id = $2
+ORDER BY created_at, id
+`
+
+type ListMovementsParams struct {
+	MaterialID     uuid.UUID
+	OrganizationID uuid.UUID
+}
+
+type ListMovementsRow struct {
+	ID           uuid.UUID
+	Kind         string
+	Qty          int64
+	Value        int64
+	Packs        *int64
+	PackContent  *int64
+	ProductionID *uuid.UUID
+	EntryID      *uuid.UUID
+	OccurredOn   time.Time
+}
+
+func (q *Queries) ListMovements(ctx context.Context, arg ListMovementsParams) ([]ListMovementsRow, error) {
+	rows, err := q.db.Query(ctx, listMovements, arg.MaterialID, arg.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMovementsRow{}
+	for rows.Next() {
+		var i ListMovementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Qty,
+			&i.Value,
+			&i.Packs,
+			&i.PackContent,
+			&i.ProductionID,
+			&i.EntryID,
+			&i.OccurredOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPeriods = `-- name: ListPeriods :many
+SELECT month, closed_at, reopened_at, reopen_reason FROM ledger_periods
+WHERE organization_id = $1 ORDER BY month DESC
+`
+
+type ListPeriodsRow struct {
+	Month        time.Time
+	ClosedAt     time.Time
+	ReopenedAt   *time.Time
+	ReopenReason *string
+}
+
+func (q *Queries) ListPeriods(ctx context.Context, organizationID uuid.UUID) ([]ListPeriodsRow, error) {
+	rows, err := q.db.Query(ctx, listPeriods, organizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPeriodsRow{}
+	for rows.Next() {
+		var i ListPeriodsRow
+		if err := rows.Scan(
+			&i.Month,
+			&i.ClosedAt,
+			&i.ReopenedAt,
+			&i.ReopenReason,
 		); err != nil {
 			return nil, err
 		}
@@ -1345,7 +1897,7 @@ func (q *Queries) LockProductCost(ctx context.Context, productID uuid.UUID) (Loc
 }
 
 const lockedMonths = `-- name: LockedMonths :many
-SELECT month FROM ledger_periods WHERE organization_id = $1 ORDER BY month
+SELECT month FROM ledger_periods WHERE organization_id = $1 AND reopened_at IS NULL ORDER BY month
 `
 
 func (q *Queries) LockedMonths(ctx context.Context, organizationID uuid.UUID) ([]time.Time, error) {
@@ -1361,6 +1913,87 @@ func (q *Queries) LockedMonths(ctx context.Context, organizationID uuid.UUID) ([
 			return nil, err
 		}
 		items = append(items, month)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markTaxPaid = `-- name: MarkTaxPaid :execrows
+UPDATE tax_estimates
+SET paid_on = $1, paid_amount = $2, ntpn = $3, payment_entry_id = $4, paid_at = $5
+WHERE tax_estimates.organization_id = $6 AND tax_estimates.month = $7
+    AND (tax_estimates.payment_entry_id IS NULL
+        OR EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = tax_estimates.payment_entry_id))
+`
+
+type MarkTaxPaidParams struct {
+	PaidOn         *time.Time
+	PaidAmount     *int64
+	Ntpn           *string
+	PaymentEntryID *uuid.UUID
+	PaidAt         *time.Time
+	OrganizationID uuid.UUID
+	Month          time.Time
+}
+
+func (q *Queries) MarkTaxPaid(ctx context.Context, arg MarkTaxPaidParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markTaxPaid,
+		arg.PaidOn,
+		arg.PaidAmount,
+		arg.Ntpn,
+		arg.PaymentEntryID,
+		arg.PaidAt,
+		arg.OrganizationID,
+		arg.Month,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const monthlyAccountTotals = `-- name: MonthlyAccountTotals :many
+SELECT date_trunc('month', e.entry_date)::date AS month, l.account_code,
+    COALESCE(sum(l.debit), 0)::bigint AS debit, COALESCE(sum(l.credit), 0)::bigint AS credit
+FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+WHERE e.organization_id = $1 AND e.entry_date BETWEEN $2 AND $3
+GROUP BY 1, 2
+ORDER BY 1, 2
+`
+
+type MonthlyAccountTotalsParams struct {
+	OrganizationID uuid.UUID
+	FromDate       time.Time
+	ToDate         time.Time
+}
+
+type MonthlyAccountTotalsRow struct {
+	Month       time.Time
+	AccountCode string
+	Debit       int64
+	Credit      int64
+}
+
+func (q *Queries) MonthlyAccountTotals(ctx context.Context, arg MonthlyAccountTotalsParams) ([]MonthlyAccountTotalsRow, error) {
+	rows, err := q.db.Query(ctx, monthlyAccountTotals, arg.OrganizationID, arg.FromDate, arg.ToDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MonthlyAccountTotalsRow{}
+	for rows.Next() {
+		var i MonthlyAccountTotalsRow
+		if err := rows.Scan(
+			&i.Month,
+			&i.AccountCode,
+			&i.Debit,
+			&i.Credit,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1396,6 +2029,79 @@ func (q *Queries) NegativeProducts(ctx context.Context, organizationID uuid.UUID
 		return nil, err
 	}
 	return items, nil
+}
+
+const openItemLines = `-- name: OpenItemLines :many
+SELECT split_part(l.account_code, '.', 1)::text AS account_code, l.partnership_id, e.source_type, e.source_number,
+    e.entry_date, l.debit, l.credit
+FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+WHERE e.organization_id = $1 AND e.entry_date <= $2
+    AND split_part(l.account_code, '.', 1) = ANY($3::text[])
+ORDER BY e.entry_date, e.number, l.line_no
+`
+
+type OpenItemLinesParams struct {
+	OrganizationID uuid.UUID
+	AsOf           time.Time
+	Accounts       []string
+}
+
+type OpenItemLinesRow struct {
+	AccountCode   string
+	PartnershipID *uuid.UUID
+	SourceType    string
+	SourceNumber  string
+	EntryDate     time.Time
+	Debit         int64
+	Credit        int64
+}
+
+func (q *Queries) OpenItemLines(ctx context.Context, arg OpenItemLinesParams) ([]OpenItemLinesRow, error) {
+	rows, err := q.db.Query(ctx, openItemLines, arg.OrganizationID, arg.AsOf, arg.Accounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpenItemLinesRow{}
+	for rows.Next() {
+		var i OpenItemLinesRow
+		if err := rows.Scan(
+			&i.AccountCode,
+			&i.PartnershipID,
+			&i.SourceType,
+			&i.SourceNumber,
+			&i.EntryDate,
+			&i.Debit,
+			&i.Credit,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const operationalWarnings = `-- name: OperationalWarnings :one
+SELECT
+    (SELECT count(*) FROM drops d JOIN partnerships p ON p.id = d.partnership_id
+        WHERE d.status = 'IN_TRANSIT' AND $1::uuid IN (p.consignor_org_id, p.store_org_id))::bigint AS goods_in_transit,
+    (SELECT count(*) FROM disputes dp JOIN partnerships p ON p.id = dp.partnership_id
+        WHERE dp.status IN ('OPEN', 'COUNTERED', 'ESCALATED') AND $1::uuid IN (p.consignor_org_id, p.store_org_id))::bigint AS open_disputes
+`
+
+type OperationalWarningsRow struct {
+	GoodsInTransit int64
+	OpenDisputes   int64
+}
+
+func (q *Queries) OperationalWarnings(ctx context.Context, organizationID uuid.UUID) (OperationalWarningsRow, error) {
+	row := q.db.QueryRow(ctx, operationalWarnings, organizationID)
+	var i OperationalWarningsRow
+	err := row.Scan(&i.GoodsInTransit, &i.OpenDisputes)
+	return i, err
 }
 
 const partnerNames = `-- name: PartnerNames :many
@@ -1511,6 +2217,37 @@ func (q *Queries) PaymentForLedger(ctx context.Context, id uuid.UUID) (PaymentFo
 	return i, err
 }
 
+const postedDepreciation = `-- name: PostedDepreciation :many
+SELECT asset_id, month FROM depreciation_lines
+WHERE organization_id = $1
+ORDER BY month, asset_id
+`
+
+type PostedDepreciationRow struct {
+	AssetID uuid.UUID
+	Month   time.Time
+}
+
+func (q *Queries) PostedDepreciation(ctx context.Context, organizationID uuid.UUID) ([]PostedDepreciationRow, error) {
+	rows, err := q.db.Query(ctx, postedDepreciation, organizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PostedDepreciationRow{}
+	for rows.Next() {
+		var i PostedDepreciationRow
+		if err := rows.Scan(&i.AssetID, &i.Month); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const productCosts = `-- name: ProductCosts :many
 SELECT pr.id, pr.name, COALESCE(pc.qty, 0)::bigint AS qty, COALESCE(pc.value, 0)::bigint AS value,
     COALESCE(pc.last_unit_cost, 0)::bigint AS last_unit_cost, (r.product_id IS NOT NULL)::boolean AS has_recipe
@@ -1620,6 +2357,34 @@ func (q *Queries) RecipeItems(ctx context.Context, productID uuid.UUID) ([]Recip
 	return items, nil
 }
 
+const reopenPeriod = `-- name: ReopenPeriod :execrows
+UPDATE ledger_periods SET reopened_at = $1, reopened_by = $2, reopen_reason = $3
+WHERE ledger_periods.organization_id = $4 AND ledger_periods.month = $5 AND ledger_periods.reopened_at IS NULL
+    AND ledger_periods.month = (SELECT max(lp.month) FROM ledger_periods lp WHERE lp.organization_id = $4 AND lp.reopened_at IS NULL)
+`
+
+type ReopenPeriodParams struct {
+	ReopenedAt     *time.Time
+	ReopenedBy     *uuid.UUID
+	ReopenReason   *string
+	OrganizationID uuid.UUID
+	Month          time.Time
+}
+
+func (q *Queries) ReopenPeriod(ctx context.Context, arg ReopenPeriodParams) (int64, error) {
+	result, err := q.db.Exec(ctx, reopenPeriod,
+		arg.ReopenedAt,
+		arg.ReopenedBy,
+		arg.ReopenReason,
+		arg.OrganizationID,
+		arg.Month,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const revenueByConfirmation = `-- name: RevenueByConfirmation :one
 SELECT
     COALESCE(sum(l.credit - l.debit) FILTER (WHERE e.confirmation = 'COUNTERPARTY_CONFIRMED'), 0)::bigint AS confirmed,
@@ -1645,6 +2410,83 @@ func (q *Queries) RevenueByConfirmation(ctx context.Context, arg RevenueByConfir
 	var i RevenueByConfirmationRow
 	err := row.Scan(&i.Confirmed, &i.Total)
 	return i, err
+}
+
+const saveAccountName = `-- name: SaveAccountName :exec
+INSERT INTO ledger_accounts (organization_id, code, parent_code, name, is_active, created_at, updated_at)
+VALUES ($1, $2, NULL, $3, true, $4, $4)
+ON CONFLICT (organization_id, code) DO UPDATE SET name = EXCLUDED.name, updated_at = EXCLUDED.updated_at
+`
+
+type SaveAccountNameParams struct {
+	OrganizationID uuid.UUID
+	Code           string
+	Name           string
+	UpdatedAt      time.Time
+}
+
+func (q *Queries) SaveAccountName(ctx context.Context, arg SaveAccountNameParams) error {
+	_, err := q.db.Exec(ctx, saveAccountName,
+		arg.OrganizationID,
+		arg.Code,
+		arg.Name,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const taxRecords = `-- name: TaxRecords :many
+SELECT t.month, t.tax_amount, t.paid_on, t.paid_amount, t.ntpn,
+    EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = t.estimate_entry_id)::boolean AS is_estimate_reversed,
+    (t.payment_entry_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = t.payment_entry_id))::boolean AS is_paid
+FROM tax_estimates t
+WHERE t.organization_id = $1 AND t.month BETWEEN $2 AND $3
+ORDER BY t.month
+`
+
+type TaxRecordsParams struct {
+	OrganizationID uuid.UUID
+	FromMonth      time.Time
+	ToMonth        time.Time
+}
+
+type TaxRecordsRow struct {
+	Month              time.Time
+	TaxAmount          int64
+	PaidOn             *time.Time
+	PaidAmount         *int64
+	Ntpn               *string
+	IsEstimateReversed bool
+	IsPaid             bool
+}
+
+func (q *Queries) TaxRecords(ctx context.Context, arg TaxRecordsParams) ([]TaxRecordsRow, error) {
+	rows, err := q.db.Query(ctx, taxRecords, arg.OrganizationID, arg.FromMonth, arg.ToMonth)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaxRecordsRow{}
+	for rows.Next() {
+		var i TaxRecordsRow
+		if err := rows.Scan(
+			&i.Month,
+			&i.TaxAmount,
+			&i.PaidOn,
+			&i.PaidAmount,
+			&i.Ntpn,
+			&i.IsEstimateReversed,
+			&i.IsPaid,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateMaterialStock = `-- name: UpdateMaterialStock :exec

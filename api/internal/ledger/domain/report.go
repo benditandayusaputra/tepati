@@ -120,7 +120,7 @@ func FinancialPositionOf(balances []AccountBalance, currentYearProfit int64) Fin
 		case strings.HasPrefix(balance.Code, "2"):
 			report.Liabilities = appendRow(report.Liabilities, balance, -net)
 			report.TotalLiabilities -= net
-		case balance.Code == RetainedEarnings:
+		case ParentCode(balance.Code) == RetainedEarnings:
 			retained -= net
 		case strings.HasPrefix(balance.Code, "3"):
 			report.Equity = appendRow(report.Equity, balance, -net)

@@ -13,8 +13,18 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database"
 )
 
-func (r repository) Entries(ctx context.Context, orgID uuid.UUID, period usecase.Period) ([]usecase.EntryRecord, error) {
-	rows, err := r.queries.ListEntries(ctx, ledgerdb.ListEntriesParams{OrganizationID: orgID, FromDate: period.From, ToDate: period.To})
+func (r repository) Entries(ctx context.Context, orgID uuid.UUID, query usecase.EntryQuery) ([]usecase.EntryRecord, error) {
+	limit, err := database.Int32(query.Limit)
+	if err != nil {
+		return nil, err
+	}
+	offset, err := database.Int32(query.Offset)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.queries.ListEntries(ctx, ledgerdb.ListEntriesParams{
+		OrganizationID: orgID, FromDate: query.Period.From, ToDate: query.Period.To, Query: query.Text, PageLimit: limit, PageOffset: offset,
+	})
 	if err != nil {
 		return nil, wrap(err, "list entries")
 	}
@@ -152,9 +162,12 @@ func (r repository) DisposeAsset(ctx context.Context, assetID uuid.UUID, on time
 	return wrap(r.queries.DisposeAsset(ctx, ledgerdb.DisposeAssetParams{ID: assetID, DisposedOn: &on, DisposalProceeds: &proceeds}), "dispose asset")
 }
 
-func (r repository) DepreciationPosted(ctx context.Context, orgID uuid.UUID, month time.Time) (bool, error) {
-	posted, err := r.queries.DepreciationPosted(ctx, ledgerdb.DepreciationPostedParams{OrganizationID: orgID, EntryDate: month})
-	return posted, wrap(err, "check depreciation")
+func (r repository) Asset(ctx context.Context, orgID, assetID uuid.UUID) (usecase.AssetRecord, error) {
+	row, err := r.queries.GetAsset(ctx, ledgerdb.GetAssetParams{ID: assetID, OrganizationID: orgID})
+	if err != nil {
+		return usecase.AssetRecord{}, notFoundOr(err, "get asset")
+	}
+	return assetOf(orgID, ledgerdb.LockAssetRow(row)), nil
 }
 
 func (r repository) BooksInZone(ctx context.Context, zone string) ([]uuid.UUID, error) {

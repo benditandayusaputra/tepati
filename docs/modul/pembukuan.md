@@ -1,6 +1,6 @@
 # Modul pembukuan: jurnal, persediaan, aset tetap, laporan SAK EMKM
 
-Catatan ini menjelaskan kode di `api/internal/ledger` dan layar di `app/src/routes/app/buku`. Rujukan spesifikasi: bagian 18A, FR-AKT-01 sampai 19, BR-AKT-01 sampai 47, AK-1 sampai AK-12, EC-100 sampai EC-104.
+Catatan ini menjelaskan kode di `api/internal/ledger` dan layar di `app/src/routes/app/buku`. Rujukan spesifikasi: bagian 18A, FR-AKT-01 sampai 22, BR-AKT-01 sampai 47, AK-1 sampai AK-16 (AK-13 sampai AK-16 usulan), EC-100 sampai EC-112.
 
 ## Prinsip
 
@@ -42,24 +42,58 @@ Modul lain hanya memanggil port `Journal` miliknya di transaksi peristiwa. `asse
 
 ## Aset tetap
 
-Garis lurus dengan pembulatan kumulatif dan saldo menurun untuk kelipatan 12 bulan (BR-AKT-27, BR-AKT-28, AK-7, AK-8). Tenggat `LEDGER_DEPRECIATION` per zona berjalan pukul 00.30 tanggal 1 dan memposting satu jurnal per usaha untuk bulan sebelumnya. Pelepasan membukukan laba atau rugi ke 7103.
+- Garis lurus dengan pembulatan kumulatif dan saldo menurun untuk kelipatan 12 bulan (BR-AKT-27, BR-AKT-28, AK-7, AK-8).
+- Penyusutan dicatat per aset dan bulan di `depreciation_lines` (kunci `asset_id, month`). Satu rutin, `postDueDepreciation`, menagih setiap bulan sejak mulai pembukuan yang belum tercatat, satu jurnal DEPRECIATION per bulan bertanggal akhir bulan. Rutin dipanggil tenggat `LEDGER_DEPRECIATION` (00.30 tanggal 1 per zona) dan `AddAsset`, jadi aset yang ditambah belakangan tetap ditagih tepat sekali (BR-AKT-29). Bulan yang sudah punya jurnal sebelum migrasi 00022 bisa mendapat jurnal penyusutan kedua untuk aset yang dulu terlewat.
+- Aset dengan tanggal perolehan sebelum mulai pembukuan ditolak `ASSET_BEFORE_START`; aset seperti itu masuk lewat saldo awal.
+- Pelepasan (`paid_to` hanya `CASH` atau `BANK`) membukukan laba atau rugi ke 7103 dan ditolak `DISPOSAL_DATE_INVALID` bila tanggalnya di masa depan, sebelum perolehan, atau tidak sesudah bulan penyusutan terakhir yang diposting. Akumulasi berhenti di bulan sebelum pelepasan (BR-AKT-26, EC-105).
+- `GET /ledger/assets/:id/schedule` memberi jadwal per bulan berstatus `POSTED`, `UNPOSTED`, atau `PLANNED`.
+
+## Bagan akun dan subakun
+
+- Tabel `ledger_accounts` menyimpan ganti nama akun bawaan (`parent_code` kosong) dan subakun `PPPP.NN` (paling banyak 99 per induk, kode dari server). Subakun mewarisi kelompok induknya. Akun bawaan tidak bisa dinonaktifkan. Subakun hanya bisa dinonaktifkan bila bersaldo 0, dan subakun nonaktif ditolak `ACCOUNT_INACTIVE` di jurnal baru (BR-AKT-01, BR-AKT-02).
+- `domain.ParentCode` dipakai di saldo normal, saldo laba, laba per toko, Buku Besar (akun induk ikut menampilkan subakunnya), dan deteksi kas. Jurnal otomatis tetap ke akun bawaan.
+- Endpoint: `GET` dan `POST /ledger/accounts`, `PUT /ledger/accounts/:code`, `POST /ledger/accounts/:code/deactivate` dan `/activate`.
+
+## Tutup buku
+
+- `GET /ledger/periods?month=` memberi daftar periksa: empat penghalang (bulan berakhir, penyusutan diposting, tidak ada stok minus, neraca saldo seimbang) dan dua peringatan (Surat Jalan dalam perjalanan, sanggahan terbuka). `ClosePeriod` memakai daftar yang sama (BR-AKT-37).
+- Hanya periode tertutup terakhir yang bisa dibuka kembali (`POST /ledger/periods/:month/reopen`), oleh pemilik dengan konfirmasi identitas dan alasan 3 sampai 500 karakter. Pembukaan dicatat di `audit_logs` (`LEDGER_PERIOD_REOPENED`, metadata bulan dan alasan). Menutup lagi menghapus tanda buka kembali (BR-AKT-38).
+
+## Riwayat bahan
+
+`material_movements` mencatat pembelian, pemakaian produksi, dan opname di transaksi yang sama. Jurnalnya memakai ID mutasi atau ID produksi sebagai `source_id` (FR-AKT-04). Migrasi memberi satu baris `OPENING` untuk stok yang sudah ada. Riwayat (`GET /ledger/materials/:id/movements`) diurutkan menurut waktu pencatatan, bukan tanggal kejadian, sehingga saldo berjalan tidak pernah minus (FR-AKT-07, FR-AKT-10).
+
+## PPh final
+
+- Perkiraan dibukukan 8101 / 2105 bertanggal akhir bulan oleh tenggat tanggal 1 yang sama dengan penyusutan dan disimpan di `tax_estimates`. Catat setor (`POST /ledger/tax/payments`, NTPN 16 huruf atau angka, tanggal setelah masa berakhir dan tidak lewat hari ini) membukukan 2105 sebesar perkiraan, selisih ke 8101, dan kas sebesar yang dibayar. Jurnalnya MANUAL, sehingga tanggal di periode tertutup ditolak `PERIOD_LOCKED` (BR-AKT-41 sampai 44, AK-10, AK-16). Pembalikan setor membuka masa itu untuk setor baru.
+- Bentuk `OTHER` tidak berhak (EC-110). Peringatan batas Rp4.800.000.000 di 80% dan 100% (BR-AKT-43). INS-17 tampil di Ringkasan buku.
 
 ## Laporan dan harga
 
-- Laba Rugi, Posisi Keuangan (laba tahun berjalan dan saldo laba awal tahun dihitung dari jurnal), Neraca Saldo, Buku Besar, Jurnal Umum, laba per toko (BR-AKT-45), rasio terkonfirmasi (BR-AKT-12).
+- Laba Rugi, Posisi Keuangan (laba tahun berjalan dan saldo laba awal tahun dihitung dari jurnal), Neraca Saldo, Buku Besar, Jurnal Umum, laba per toko dengan komponen (BR-AKT-45, FR-AKT-15), rasio terkonfirmasi (BR-AKT-12).
+- Arus kas metode langsung (`GET /ledger/cash-flow`): kas bersih tiap jurnal dibagi ke baris lawan non-kas secara proporsional dengan pembulatan kumulatif. Pindah antar kas bukan arus, jurnal saldo awal menambah kas awal (FR-AKT-22, AK-13, AK-14).
+- Umur piutang dan utang FIFO per akun dan pihak (`GET /ledger/aging`), batas 30, 60, dan 90 hari. Kelebihan bayar menjadi sisa negatif di kelompok pertama (18A.8 butir 5, AK-15).
+- Catatan atas Laporan Keuangan 8 butir dibangun sekali di `domain.NotesOf` untuk layar (`GET /ledger/notes`), PDF LK, dan Excel. Butir 8 dikirim lewat `POST /ledger/statements/issue` (`notes`). Jurnal saldo awal di dalam periode tampil sebagai tambahan aset tetap (FR-AKT-14).
+- `GET /ledger/summary` memberi KPI Ringkasan buku, pendapatan 6 bulan, total neraca saldo, dan INS-17.
+- Perubahan bentuk: `GET /ledger/entries` kini `{entries, total, page, size}` dengan `q`, `page`, `size` (20 per halaman, paling banyak 5.000 untuk ekspor). `GET /ledger/partners` kini `{partners, total}` dengan komponen laba. `GET /ledger/assets` menambah `disposed_on` dan `disposal_proceeds`.
+- Ekspor Excel jurnal, buku besar, neraca saldo, laporan keuangan, umur, dan laba per toko dibangun di peramban dari JSON halaman, kecuali jurnal yang dibangun di rute server `/app/buku/jurnal/unduh` (FR-AKT-18, BR-AKT-36).
 - Laporan Keuangan resmi diterbitkan sebagai dokumen `FINANCIAL_STATEMENT` bernomor `LK-` lewat `document.Service.Issue` dengan konfirmasi identitas. Cek Dokumen tidak menampilkan angka (BR-AKT-35).
 - Harga saran dan peringatan harga memakai vektor emas `api/testdata/golden/pricing.json` yang sama di Go dan `app/src/lib/domain/pricing.ts`. Peringatan di Ajuan hanya tampil di formulir penitip (BR-AKT-47).
 
 ## Uji
 
-- Domain: `ledger/domain/ledger_test.go` (AK-1, AK-2, AK-3, AK-4, AK-7, AK-8, AK-9, AK-10, AK-11, AK-12, EC-101, EC-103, EC-104) dan `pricing_golden_test.go`.
-- Integrasi: `ledger/usecase/ledger_integration_test.go` (AK-2 dan AK-3 lewat Hitung Sisa dan sanggahan sungguhan, BR-AKT-06, BR-AKT-07, BR-AKT-13 isolasi, BR-AKT-14, EC-101 dan EC-102, AK-7 lewat tenggat, BR-AKT-35).
-- E2E: `tests/buku/e2e-13-alur-k`, `e2e-14-aset-tetap`, `e2e-15-laporan-keuangan`, `e2e-16-peringatan-harga`.
+- Domain: `ledger/domain/ledger_test.go` (AK-1, AK-2, AK-3, AK-4, AK-7, AK-8, AK-9, AK-10, AK-11, AK-12, EC-101, EC-103, EC-104), `pricing_golden_test.go`, `account_test.go`, `cashflow_test.go` (AK-13, AK-14), `aging_test.go` (AK-15), `tax_test.go` (AK-10, AK-16, BR-AKT-42 sampai 44, EC-109, EC-110), `schedule_test.go`, `closing_test.go`, `notes_test.go`, `summary_test.go` (INS-17).
+- Integrasi: `ledger_integration_test.go`, `reports_integration_test.go`, dan `accounts_`, `periods_`, `analysis_`, `summary_`, `tax_`, `inventory_`, `assets_`, `notes_leak_`, `isolation_integration_test.go` (isolasi semua endpoint baru dan EC-112).
+- E2E: `tests/buku/e2e-13-alur-k`, `e2e-14-aset-tetap`, `e2e-15-laporan-keuangan`, `e2e-16-peringatan-harga`, `e2e-40-arus-kas-ekspor`, `e2e-41-akun-dan-tutup-buku`, `e2e-42-pajak-dan-umur`, `e2e-43-buku-toko-jastiper`, dan jalur baru di `keamanan/e2e-24-isolasi`.
 
 ## Belum dikerjakan
 
 - Saldo awal tanpa usulan otomatis piutang dan persediaan (BR-AKT-39), dan aktivasi dengan tanggal mundur tidak membuat ulang jurnal lama (BR-AKT-15).
-- Subakun dan ganti nama akun (FR-AKT-03), pilihan RESTOCK atau DISCARD per produk.
+- Pilihan RESTOCK atau DISCARD per produk.
+- Subakun tujuan bawaan untuk jurnal otomatis dan akun penerima uang bawaan (BR-AKT-01, FR-AKT-01).
+- Tanda versi lebih baru di Cek Dokumen setelah periode dibuka kembali (EC-111).
+- Pengingat dorong dan email setor PPh dan tutup buku, tanggal jatuh tempo yang bisa diatur, berkas bukti setor, tahun terdaftar koperasi, ganti bentuk wajib pajak, peredaran bruto sebelum mulai pembukuan (BR-AKT-44, 18A.10).
+- INS-17 di dasbor beranda, tutup buku tahun (FR-AKT-20), aset sebelum mulai pembukuan lewat saldo awal, harga rata-rata per satuan dasar di riwayat bahan, kartu HPP produk di Laba per toko, PDF untuk laporan selain LK.
 - Selisih kiriman Surat Jalan tetap di 1304 sampai ada jurnal manual.
 - Kelebihan bayar dan saldo kredit (2103, 1203), tutup selisih (7102).
-- Buka kunci periode, ekspor Excel, catatan bebas butir 8, PPh final di layar (fungsi AK-10 sudah ada).
+- Jurnal umum memakai paginasi kursor.

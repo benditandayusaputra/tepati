@@ -14,6 +14,7 @@ func (h *Handler) registerAssets(group fiber.Router) {
 	group.Post("/assets", h.addAsset)
 	group.Post("/assets/preview", h.previewAsset)
 	group.Post("/assets/:id/dispose", h.disposeAsset)
+	group.Get("/assets/:id/schedule", h.assetSchedule)
 }
 
 type assetBody struct {
@@ -33,31 +34,59 @@ func (b assetBody) asset() (domain.Asset, error) {
 }
 
 type assetView struct {
-	ID           uuid.UUID `json:"id"`
-	Name         string    `json:"name"`
-	Account      string    `json:"account"`
-	AcquiredOn   string    `json:"acquired_on"`
-	Cost         int64     `json:"cost"`
-	Residual     int64     `json:"residual"`
-	UsefulMonths int       `json:"useful_months"`
-	Method       string    `json:"method"`
-	Accumulated  int64     `json:"accumulated"`
-	BookValue    int64     `json:"book_value"`
-	Monthly      int64     `json:"monthly"`
-	IsDisposed   bool      `json:"is_disposed"`
+	ID               uuid.UUID `json:"id"`
+	Name             string    `json:"name"`
+	Account          string    `json:"account"`
+	AcquiredOn       string    `json:"acquired_on"`
+	Cost             int64     `json:"cost"`
+	Residual         int64     `json:"residual"`
+	UsefulMonths     int       `json:"useful_months"`
+	Method           string    `json:"method"`
+	Accumulated      int64     `json:"accumulated"`
+	BookValue        int64     `json:"book_value"`
+	Monthly          int64     `json:"monthly"`
+	IsDisposed       bool      `json:"is_disposed"`
+	DisposedOn       *string   `json:"disposed_on"`
+	DisposalProceeds *int64    `json:"disposal_proceeds"`
+}
+
+func assetViewOf(asset usecase.AssetView) assetView {
+	return assetView{
+		ID: asset.ID, Name: asset.Name, Account: asset.Asset.Account, AcquiredOn: asset.Asset.AcquiredOn.Format(dateLayout),
+		Cost: asset.Asset.Cost, Residual: asset.Asset.Residual, UsefulMonths: asset.Asset.UsefulMonths, Method: asset.Asset.Method,
+		Accumulated: asset.Accumulated, BookValue: asset.BookValue, Monthly: asset.Monthly, IsDisposed: asset.DisposedOn != nil,
+		DisposedOn: optionalDate(asset.DisposedOn), DisposalProceeds: asset.Proceeds,
+	}
 }
 
 func (h *Handler) assets(c fiber.Ctx) error {
 	assets, err := h.service.Assets(c.Context(), actorOf(c))
 	views := make([]assetView, 0, len(assets))
 	for _, asset := range assets {
-		views = append(views, assetView{
-			ID: asset.ID, Name: asset.Name, Account: asset.Asset.Account, AcquiredOn: asset.Asset.AcquiredOn.Format(dateLayout),
-			Cost: asset.Asset.Cost, Residual: asset.Asset.Residual, UsefulMonths: asset.Asset.UsefulMonths, Method: asset.Asset.Method,
-			Accumulated: asset.Accumulated, BookValue: asset.BookValue, Monthly: asset.Monthly, IsDisposed: asset.DisposedOn != nil,
-		})
+		views = append(views, assetViewOf(asset))
 	}
 	return h.responder.Result(c, h.logger, views, err)
+}
+
+type scheduleRowView struct {
+	Month       string `json:"month"`
+	Charge      int64  `json:"charge"`
+	Accumulated int64  `json:"accumulated"`
+	BookValue   int64  `json:"book_value"`
+	Status      string `json:"status"`
+}
+
+func (h *Handler) assetSchedule(c fiber.Ctx) error {
+	id, err := idOf(c)
+	if err != nil {
+		return h.responder.Error(c, h.logger, err)
+	}
+	schedule, err := h.service.AssetSchedule(c.Context(), actorOf(c), id)
+	rows := make([]scheduleRowView, 0, len(schedule.Rows))
+	for _, row := range schedule.Rows {
+		rows = append(rows, scheduleRowView{Month: row.Month.Format(monthLayout), Charge: row.Charge, Accumulated: row.Accumulated, BookValue: row.BookValue, Status: row.Status})
+	}
+	return h.responder.Result(c, h.logger, fiber.Map{"asset": assetViewOf(schedule.Asset), "rows": rows}, err)
 }
 
 func (h *Handler) addAsset(c fiber.Ctx) error {

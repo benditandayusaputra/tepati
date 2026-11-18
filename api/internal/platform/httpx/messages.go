@@ -151,7 +151,7 @@ var fieldCatalog = map[string]string{
 	"ACCOUNT_INACTIVE":            "Akun ini sudah nonaktif. Pilih akun lain atau aktifkan lagi di Bagan akun.",
 	"CASH_ACCOUNT_INVALID":        "Pilih akun kas atau bank.",
 	"NTPN_INVALID":                "NTPN 16 huruf atau angka sesuai bukti setor.",
-	"TAX_PAID_ON_RANGE":           "Tanggal setor harus setelah masa {bulan} berakhir dan tidak lewat hari ini.",
+	"TAX_PAID_ON_RANGE":           "Tanggal setor harus setelah masa pajak berakhir dan tidak lewat hari ini.",
 	"ASSET_BEFORE_START":          "Tanggal perolehan sebelum mulai pembukuan. Catat aset ini lewat saldo awal.",
 	"DISPOSAL_DATE_INVALID":       "Tanggal lepas harus setelah bulan penyusutan terakhir yang sudah diposting dan tidak lewat hari ini.",
 	"DEADLINE_INVALID":            "Batas pesan baru harus lebih lambat dari yang lama, paling cepat 1 jam dari sekarang, dan sebelum belanja mulai.",

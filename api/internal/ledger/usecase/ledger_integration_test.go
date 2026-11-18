@@ -198,7 +198,7 @@ func TestBR_AKT_35_StatementIssuedAsNumberedEffectiveDocument(t *testing.T) {
 	h.ledger.Publisher = ledgerdocuments.Publisher{Service: docs}
 	signer := usecase.Signer{UserID: h.consignor.UserID, IsVerified: true, HasFreshStepUp: true, StepUpMethod: "PASSWORD"}
 	period := usecase.Period{From: bookStart, To: bookStart.AddDate(0, 1, -1)}
-	documentID, err := h.ledger.IssueStatement(h.ctx, signer, period)
+	documentID, err := h.ledger.IssueStatement(h.ctx, signer, usecase.StatementInput{Period: period})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestBR_AKT_35_StatementIssuedAsNumberedEffectiveDocument(t *testing.T) {
 	if _, err := docs.Get(h.ctx, documentusecase.Actor{UserID: h.store.UserID}, documentID); !errors.Is(err, documentdomain.ErrNotFound) && !errors.Is(err, kernel.ErrNotFound) {
 		t.Fatalf("store reads statement: %v", err)
 	}
-	if _, err := h.ledger.IssueStatement(h.ctx, usecase.Signer{UserID: h.consignor.UserID, IsVerified: true}, period); err == nil {
+	if _, err := h.ledger.IssueStatement(h.ctx, usecase.Signer{UserID: h.consignor.UserID, IsVerified: true}, usecase.StatementInput{Period: period}); err == nil {
 		t.Fatal("statement issued without step-up")
 	}
 }

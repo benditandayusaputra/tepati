@@ -46,24 +46,44 @@ type StatementSection struct {
 	Lines   []string
 }
 
-func (s *Service) IssueStatement(ctx context.Context, signer Signer, period Period) (uuid.UUID, error) {
+type StatementInput struct {
+	Period Period
+	Notes  string
+}
+
+func (s *Service) IssueStatement(ctx context.Context, signer Signer, input StatementInput) (uuid.UUID, error) {
 	if !signer.IsVerified {
 		return uuid.Nil, ErrEmailNotVerified
 	}
 	if !signer.HasFreshStepUp {
 		return uuid.Nil, ErrStepUpRequired
 	}
+	extra, err := statementNote(input.Notes)
+	if err != nil {
+		return uuid.Nil, err
+	}
 	repo := s.Store.Reader()
 	book, err := s.ownBook(ctx, repo, Actor{UserID: signer.UserID})
 	if err != nil {
 		return uuid.Nil, err
 	}
-	statements, err := s.statementsOf(ctx, repo, book, period)
+	statements, err := s.statementsOf(ctx, repo, book, input.Period)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return s.Publisher.Publish(ctx, StatementRequest{
-		Signer: signer, OrgID: book.OrgID, Title: "Laporan Keuangan " + book.Name,
+	notes, err := s.notesOf(ctx, repo, book, input.Period)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	request := statementRequest(statements, notesSection(notes, extra))
+	request.Signer = signer
+	return s.Publisher.Publish(ctx, request)
+}
+
+func statementRequest(statements Statements, notes StatementSection) StatementRequest {
+	period := statements.Period
+	return StatementRequest{
+		OrgID: statements.Book.OrgID, Title: "Laporan Keuangan " + statements.Book.Name,
 		Summary: []string{
 			"Periode " + period.From.Format(statementDateLayout) + " sampai " + period.To.Format(statementDateLayout),
 			"Pendapatan usaha " + kernel.FormatRupiah(statements.Income.TotalRevenue),
@@ -72,8 +92,8 @@ func (s *Service) IssueStatement(ctx context.Context, signer Signer, period Peri
 			"Rasio terkonfirmasi " + ratioLabel(statements.ConfirmedRatio),
 			fmt.Sprint(statements.EntryCount) + " jurnal dalam periode ini",
 		},
-		Sections: []StatementSection{incomeSection(statements.Income), positionSection(statements.Position), notesSection(book, statements)},
-	})
+		Sections: []StatementSection{incomeSection(statements.Income), positionSection(statements.Position), notes},
+	}
 }
 
 func ratioLabel(permil int64) string {
@@ -108,13 +128,4 @@ func positionSection(position domain.FinancialPosition) StatementSection {
 	lines = append(lines, rowLines(position.Equity)...)
 	lines = append(lines, "Jumlah liabilitas dan ekuitas: "+kernel.FormatRupiah(position.TotalLiabilitiesEquity))
 	return StatementSection{Heading: "Laporan Posisi Keuangan", Lines: lines}
-}
-
-func notesSection(book Book, statements Statements) StatementSection {
-	return StatementSection{Heading: "Catatan atas Laporan Keuangan", Lines: []string{
-		book.Name + ", pembukuan di Tepati sejak " + book.StartedOn.Format(statementDateLayout) + ".",
-		"Laporan disusun berdasarkan SAK EMKM dengan dasar akrual, biaya historis, dalam Rupiah tanpa desimal.",
-		"Persediaan dinilai dengan rata-rata tertimbang bergerak. Aset tetap disusutkan garis lurus kecuali dipilih lain.",
-		"Rasio terkonfirmasi " + ratioLabel(statements.ConfirmedRatio) + " dari pendapatan usaha berasal dari catatan yang disetujui pihak lawan.",
-	}}
 }

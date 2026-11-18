@@ -46,9 +46,9 @@ func TestFR_AKT_14_AND_15_ReportsAndPartnerProfit(t *testing.T) {
 	h.drop(20)
 	h.count(2, 2)
 	period := usecase.Period{From: bookStart.AddDate(0, 0, -1), To: bookStart.AddDate(0, 0, 1)}
-	entries, err := h.ledger.Entries(h.ctx, h.consignor, period)
-	if err != nil || len(entries) == 0 {
-		t.Fatalf("entries = %d %v", len(entries), err)
+	entries, err := h.ledger.Entries(h.ctx, h.consignor, usecase.EntryPageInput{Period: period})
+	if err != nil || len(entries.Entries) == 0 || entries.Total != len(entries.Entries) {
+		t.Fatalf("entries = %+v %v", entries, err)
 	}
 	opening, rows, err := h.ledger.Ledger(h.ctx, h.consignor, domain.StoreReceivable, period)
 	if err != nil || opening != 0 || len(rows) != 1 || rows[0].Balance != 31_500 {
@@ -58,9 +58,13 @@ func TestFR_AKT_14_AND_15_ReportsAndPartnerProfit(t *testing.T) {
 	if err != nil || trial.TotalDebit != trial.TotalCredit {
 		t.Fatalf("trial = %+v %v", trial, err)
 	}
-	profits, err := h.ledger.PartnerProfits(h.ctx, h.consignor, period)
-	if err != nil || len(profits) != 1 || profits[0].Profit != 5_680 || profits[0].Name != "Warung Bu Sri" {
-		t.Fatalf("profits = %+v %v", profits, err)
+	report, err := h.ledger.PartnerProfits(h.ctx, h.consignor, period)
+	if err != nil || len(report.Partners) != 1 || report.Partners[0].Profit != 5_680 || report.Partners[0].Name != "Warung Bu Sri" {
+		t.Fatalf("profits = %+v %v", report, err)
+	}
+	partner := report.Partners[0]
+	if partner.Commission != 4_500 || partner.COGS != 23_238 || partner.Unsold != 2_582 || report.Total.Profit != 5_680 || report.Total.MarginPermil != 158 {
+		t.Fatalf("components = %+v total %+v", partner, report.Total)
 	}
 }
 

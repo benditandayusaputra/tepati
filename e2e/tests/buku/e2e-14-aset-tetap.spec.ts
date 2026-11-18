@@ -46,6 +46,9 @@ test(
     await serverClock.set(secondRun);
     await reloadReady(page);
     await expect(page.getByText('Nilai buku Rp5.750.000')).toBeVisible();
+    await page.getByRole('link', { name: 'Jadwal penyusutan Oven' }).click();
+    await expect(page.getByRole('cell', { name: 'Diposting', exact: true })).toHaveCount(2);
+    await expect(page.getByRole('cell', { name: 'Belum diposting' })).toHaveCount(1);
 
     const from = wibLocal(wibMonthStart(acquired, 0, 0)).slice(0, 10);
     const to = wibLocal(new Date(secondRun.getTime() - DAY_MS)).slice(0, 10);

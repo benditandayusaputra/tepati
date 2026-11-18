@@ -73,6 +73,9 @@ test(
     await expectNoSevereA11yViolations(page);
 
     await gotoReady(page, '/app/buku/mitra');
-    await expect(page.getByText('Laba Rp5.680, margin 15,8%')).toBeVisible();
+    await expect(
+      page.getByText('Di Warung Bu Sri kamu untung 15,8% pada periode ini.'),
+    ).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Laba\s/ })).toContainText('5.680');
   },
 );

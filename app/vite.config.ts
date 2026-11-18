@@ -2,6 +2,7 @@ import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
+import { MAP_TILE_SOURCES } from './src/lib/features/cari/lapisan';
 
 const CLOUDFLARE_CHALLENGES = 'https://challenges.cloudflare.com';
 
@@ -17,7 +18,7 @@ export default defineConfig({
           'script-src': ['self', CLOUDFLARE_CHALLENGES],
           'frame-src': [CLOUDFLARE_CHALLENGES],
           'style-src': ['self', 'unsafe-inline'],
-          'img-src': ['self', 'data:'],
+          'img-src': ['self', 'data:', ...MAP_TILE_SOURCES],
           'font-src': ['self'],
           'connect-src': ['self'],
           'object-src': ['none'],

@@ -5,6 +5,10 @@ import { expect, expectNoSevereA11yViolations, test } from '../../fixtures/actor
 const SEMARANG = { latitude: -6.9667, longitude: 110.4167 };
 const KM_IN_DEGREES = 1 / 111;
 const RUN_TAG_LENGTH = 8;
+const BLANK_TILE = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 const MAP_TILE_HOSTS = /openstreetmap\.org|cartocdn\.com|arcgisonline\.com/;
 
@@ -29,7 +33,11 @@ test(
     });
     await factory.listing(consignor.organization.id, SEMARANG);
     await factory.product(consignor.organization.id, { name: `Bakpia ${runTag}`, sku: 'BKP-0001' });
-    await page.route(MAP_TILE_HOSTS, (route) => route.abort());
+    let tileRequests = 0;
+    await page.route(MAP_TILE_HOSTS, (route) => {
+      tileRequests += 1;
+      return route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE });
+    });
 
     await gotoReady(page, '/');
     const search = page.getByRole('region', { name: 'Cari mitra di sekitar Anda' });
@@ -53,6 +61,7 @@ test(
     const origin = `asal=perangkat&lat=${SEMARANG.latitude}&lng=${SEMARANG.longitude}`;
     await gotoReady(page, `/cari/toko?q=${runTag}&${origin}&tampilan=peta`);
     await expect(page.getByRole('application', { name: /Peta lokasi mitra/ })).toBeVisible();
+    await expect.poll(() => tileRequests).toBeGreaterThan(0);
     await expect(page.getByText('1,5 km').first()).toBeVisible();
     await page
       .getByRole('button', { name: new RegExp(`Toko, ${store.organization.name}`) })

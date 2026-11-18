@@ -1,6 +1,7 @@
 import type * as Leaflet from 'leaflet';
 import { iconSvg } from '#lib/ui/ikon.ts';
 import { KIND_STYLES } from './jenis';
+import { BASE_LAYERS } from './lapisan';
 import type { GeoPoint, Listing } from './types';
 
 export const INDONESIA_CENTER: GeoPoint = { latitude: -2.5, longitude: 118 };
@@ -10,37 +11,6 @@ const FIT_PADDING_PX = 40;
 const PIN_WIDTH_PX = 40;
 const PIN_HEIGHT_PX = 48;
 const PIN_ICON_PX = 20;
-const OSM_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-
-interface BaseLayer {
-  label: string;
-  url: string;
-  attribution: string;
-  maxZoom: number;
-}
-
-const BASE_LAYERS: BaseLayer[] = [
-  {
-    label: 'Jalan',
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: OSM_ATTRIBUTION,
-    maxZoom: 19,
-  },
-  {
-    label: 'Terang',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: `${OSM_ATTRIBUTION}, &copy; <a href="https://carto.com/attributions">CARTO</a>`,
-    maxZoom: 19,
-  },
-  {
-    label: 'Satelit',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Citra &copy; Esri, Maxar, Earthstar Geographics',
-    maxZoom: 18,
-  },
-];
-
 export type LeafletModule = typeof Leaflet;
 
 export interface MapScene {

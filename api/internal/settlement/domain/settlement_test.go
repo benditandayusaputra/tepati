@@ -81,18 +81,57 @@ func TestBR_STL_14_PeriodBoundariesPerZone(t *testing.T) {
 			t.Fatal(err)
 		}
 		monday := time.Date(2026, 12, 7, 0, 10, 0, 0, zone)
-		period, isClosed := ClosedPeriod(ScheduleWeekly, monday, zone)
+		period, isClosed := ClosedPeriod(PeriodRule{Schedule: ScheduleWeekly}, monday, zone)
 		if !isClosed || !period.Start.Equal(time.Date(2026, 11, 30, 0, 0, 0, 0, zone)) || period.End.After(time.Date(2026, 12, 7, 0, 0, 0, 0, zone)) {
 			t.Fatalf("%s weekly period = %+v", name, period)
 		}
-		if _, isClosed := ClosedPeriod(ScheduleWeekly, monday.Add(-time.Hour), zone); isClosed {
+		if _, isClosed := ClosedPeriod(PeriodRule{Schedule: ScheduleWeekly}, monday.Add(-time.Hour), zone); isClosed {
 			t.Fatalf("%s Sunday night must not close the week", name)
 		}
 		first := time.Date(2027, 1, 1, 0, 10, 0, 0, zone)
-		month, isClosed := ClosedPeriod(ScheduleMonthly, first, zone)
+		month, isClosed := ClosedPeriod(PeriodRule{Schedule: ScheduleMonthly}, first, zone)
 		if !isClosed || !month.Start.Equal(time.Date(2026, 12, 1, 0, 0, 0, 0, zone)) {
 			t.Fatalf("%s monthly period = %+v", name, month)
 		}
+	}
+}
+
+func TestBR_STL_14_WeeklyClosesOnlyInMidnightRun(t *testing.T) {
+	zone, _ := time.LoadLocation("Asia/Makassar")
+	mondayMorning := time.Date(2026, 12, 7, 7, 10, 0, 0, zone)
+	if _, isClosed := ClosedPeriod(PeriodRule{Schedule: ScheduleWeekly}, mondayMorning, zone); isClosed {
+		t.Fatal("hourly run after midnight must not close the week again")
+	}
+}
+
+func TestBR_STL_14_DailyClosesAtCutoffHour(t *testing.T) {
+	cases := []struct {
+		name     string
+		zone     string
+		cutoff   int
+		now      time.Time
+		isClosed bool
+		start    time.Time
+	}{
+		{"tutup buku pukul 07.00 WIB", "Asia/Jakarta", 7 * 60, time.Date(2026, 12, 7, 7, 10, 0, 0, time.FixedZone("WIB", 7*3600)), true, time.Date(2026, 12, 6, 7, 0, 0, 0, time.FixedZone("WIB", 7*3600))},
+		{"tengah malam WIT", "Asia/Jayapura", 0, time.Date(2026, 12, 7, 0, 10, 0, 0, time.FixedZone("WIT", 9*3600)), true, time.Date(2026, 12, 6, 0, 0, 0, 0, time.FixedZone("WIT", 9*3600))},
+		{"jam lain tidak menutup", "Asia/Jakarta", 7 * 60, time.Date(2026, 12, 7, 8, 10, 0, 0, time.FixedZone("WIB", 7*3600)), false, time.Time{}},
+		{"jam UTC yang sama bukan jam lokal", "Asia/Makassar", 7 * 60, time.Date(2026, 12, 7, 7, 10, 0, 0, time.UTC), false, time.Time{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			zone, err := time.LoadLocation(c.zone)
+			if err != nil {
+				t.Fatal(err)
+			}
+			period, isClosed := ClosedPeriod(PeriodRule{Schedule: ScheduleDaily, CutoffMinute: c.cutoff}, c.now, zone)
+			if isClosed != c.isClosed {
+				t.Fatalf("isClosed = %v", isClosed)
+			}
+			if c.isClosed && (!period.Start.Equal(c.start) || !period.End.Equal(c.start.AddDate(0, 0, 1))) {
+				t.Fatalf("period = %+v", period)
+			}
+		})
 	}
 }
 

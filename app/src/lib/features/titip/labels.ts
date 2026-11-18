@@ -1,10 +1,18 @@
+import { minutesToClock } from '#lib/domain/zones.ts';
 import type { StampColor } from '#lib/ui/types.ts';
 
 export const SCHEDULE_LABELS: Record<string, string> = {
   ON_COUNT: 'Setiap Hitung Sisa',
+  DAILY: 'Harian',
   WEEKLY: 'Mingguan',
   MONTHLY: 'Bulanan',
 };
+
+export function scheduleLabel(schedule: string, cutoffMinute: number | null): string {
+  const label = SCHEDULE_LABELS[schedule] ?? schedule;
+  if (schedule !== 'DAILY' || cutoffMinute === null) return label;
+  return `${label}, tutup buku pukul ${minutesToClock(cutoffMinute)}`;
+}
 
 export const RHYTHM_LABELS: Record<string, string> = {
   DAILY: 'Setiap hari',

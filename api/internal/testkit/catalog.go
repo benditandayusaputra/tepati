@@ -83,6 +83,14 @@ type Term struct {
 	CommissionBPS int32
 }
 
+func (s Seeder) DailySchedule(partnershipID uuid.UUID, cutoffMinute int32) {
+	s.T.Helper()
+	params := testhooksdb.SetDailyScheduleParams{SettlementCutoffMinute: &cutoffMinute, PartnershipID: partnershipID}
+	if err := testhooksdb.New(s.Pool).SetDailySchedule(context.Background(), params); err != nil {
+		s.T.Fatalf("seed daily schedule: %v", err)
+	}
+}
+
 func (s Seeder) Terms(partnershipID uuid.UUID, schedule string, terms ...Term) uuid.UUID {
 	s.T.Helper()
 	ctx := context.Background()

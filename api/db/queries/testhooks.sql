@@ -18,6 +18,10 @@ VALUES (@id, @agreement_id, @product_id, @pricing_model, @retail_price, @deposit
 UPDATE agreements SET settlement_schedule = @settlement_schedule, payment_term_days = @payment_term_days
 WHERE partnership_id = @partnership_id AND status = 'ACTIVE';
 
+-- name: SetDailySchedule :exec
+UPDATE agreements SET settlement_schedule = 'DAILY', settlement_cutoff_minute = @settlement_cutoff_minute
+WHERE partnership_id = @partnership_id AND status = 'ACTIVE';
+
 -- name: ActiveAgreementID :one
 SELECT id FROM agreements WHERE partnership_id = @partnership_id AND status = 'ACTIVE';
 

@@ -28,7 +28,8 @@ WHERE p.id = @id AND @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
 FOR UPDATE OF p;
 
 -- name: ListAgreementVersions :many
-SELECT a.id, a.version, a.status, a.created_at, a.settlement_schedule, a.payment_term_days, a.count_rhythm,
+SELECT a.id, a.version, a.status, a.created_at, a.settlement_schedule, a.settlement_cutoff_minute, a.payment_term_days,
+    a.count_rhythm,
     a.standing_weekdays, a.standing_window_start, a.standing_window_end, a.notice_cutoff_days, a.notice_cutoff_time,
     a.failed_delivery_fee, a.note, d.id AS document_id, d.number AS document_number
 FROM agreements a

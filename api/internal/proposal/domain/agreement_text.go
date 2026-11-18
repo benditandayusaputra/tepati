@@ -29,6 +29,7 @@ type AgreementText struct {
 
 var scheduleLabels = map[string]string{
 	ScheduleOnCount: "setiap Hitung Sisa",
+	ScheduleDaily:   "setiap hari untuk penjualan sampai pukul %s",
 	ScheduleWeekly:  "setiap minggu (Senin sampai Minggu)",
 	ScheduleMonthly: "setiap bulan kalender",
 }
@@ -51,7 +52,7 @@ func summaryOf(terms Terms, items []Item) []string {
 	}
 	summary := []string{
 		"Hak penitip per unit terjual: " + strings.Join(shares, ", ") + ".",
-		fmt.Sprintf("Setoran dibuat %s dan dibayar paling lambat %d hari setelah terbit.", scheduleLabels[terms.SettlementSchedule], terms.PaymentTermDays),
+		fmt.Sprintf("Setoran dibuat %s dan dibayar paling lambat %d hari setelah terbit.", ScheduleLabel(terms), terms.PaymentTermDays),
 		"Barang tak laku dikembalikan dan tidak dibayar.",
 		fmt.Sprintf("Bila Anda diam %d jam, catatan titipan dan Hitung Sisa dianggap sesuai.", confirmWindowHours),
 		"Toko memberi kabar paling lambat " + CutoffLabel(terms) + " bila akan tutup.",
@@ -61,6 +62,13 @@ func summaryOf(terms Terms, items []Item) []string {
 		summary = append(summary, "Antar tetap "+standing+".")
 	}
 	return summary
+}
+
+func ScheduleLabel(terms Terms) string {
+	if terms.SettlementSchedule != ScheduleDaily || terms.SettlementCutoff == nil {
+		return scheduleLabels[terms.SettlementSchedule]
+	}
+	return fmt.Sprintf(scheduleLabels[ScheduleDaily], kernel.ClockLabel(*terms.SettlementCutoff))
 }
 
 func CutoffLabel(terms Terms) string {
@@ -114,7 +122,7 @@ func operationalClauses(terms Terms, items []Item) []Clause {
 			"Toko menghitung sisa " + rhythmLabels[terms.CountRhythm] + ". Selisih stok tercatat dengan sisa fisik dianggap terjual.",
 		}},
 		{"Pasal 8 Setoran dan pembayaran", []string{
-			fmt.Sprintf("Setoran dibuat %s. Tempo bayar %d hari setelah Setoran terbit.", scheduleLabels[terms.SettlementSchedule], terms.PaymentTermDays),
+			fmt.Sprintf("Setoran dibuat %s. Tempo bayar %d hari setelah Setoran terbit.", ScheduleLabel(terms), terms.PaymentTermDays),
 			"Pembayaran memakai cara bayar penitip yang tercatat, dengan bukti. Pembayaran sebagian diperbolehkan.",
 			fmt.Sprintf("Selisih pembayaran tunai sampai %s boleh ditutup penitip. Kompensasi yang berlaku masuk Setoran berikutnya.", kernel.FormatRupiah(cashRoundingRupiahs)),
 		}},

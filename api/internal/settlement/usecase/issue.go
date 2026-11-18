@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,7 +13,6 @@ const (
 	settlementLink   = "/app/setoran/"
 	creditApplied    = "APPLIED"
 	creditOverpaid   = "OVERPAYMENT"
-	periodicHour     = 0
 	periodicMinute   = 10
 	issueWindowStart = 0
 )
@@ -127,10 +125,6 @@ func (s *Service) announce(ctx context.Context, repo Repository, settlement Sett
 }
 
 func (s *Service) IssuePeriodic(ctx context.Context, zoneName string) error {
-	zone, err := time.LoadLocation(zoneName)
-	if err != nil {
-		return fmt.Errorf("load zone %s: %w", zoneName, err)
-	}
 	return s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
 		ids, err := repo.PeriodicPartnerships(ctx, zoneName)
 		if err != nil {
@@ -141,7 +135,7 @@ func (s *Service) IssuePeriodic(ctx context.Context, zoneName string) error {
 				return err
 			}
 		}
-		return repo.SchedulePeriodic(ctx, zoneName, NextPeriodicRun(s.Clock.Now(), zone))
+		return repo.SchedulePeriodic(ctx, zoneName, NextPeriodicRun(s.Clock.Now()))
 	})
 }
 
@@ -150,18 +144,18 @@ func (s *Service) issuePeriod(ctx context.Context, repo Repository, partnershipI
 	if err != nil {
 		return err
 	}
-	period, isClosed := domain.ClosedPeriod(partnership.Schedule, s.Clock.Now(), partnership.StoreZone)
+	rule := domain.PeriodRule{Schedule: partnership.Schedule, CutoffMinute: partnership.CutoffMinute}
+	period, isClosed := domain.ClosedPeriod(rule, s.Clock.Now(), partnership.StoreZone)
 	if !isClosed {
 		return nil
 	}
 	return s.issue(ctx, repo, partnership, period)
 }
 
-func NextPeriodicRun(now time.Time, zone *time.Location) time.Time {
-	local := now.In(zone)
-	next := time.Date(local.Year(), local.Month(), local.Day(), periodicHour, periodicMinute, 0, 0, zone)
+func NextPeriodicRun(now time.Time) time.Time {
+	next := now.Truncate(time.Hour).Add(periodicMinute * time.Minute)
 	if !next.After(now) {
-		next = next.AddDate(0, 0, 1)
+		next = next.Add(time.Hour)
 	}
 	return next
 }
@@ -169,11 +163,7 @@ func NextPeriodicRun(now time.Time, zone *time.Location) time.Time {
 func (s *Service) EnsurePeriodicRuns(ctx context.Context) error {
 	return s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
 		for _, name := range Zones {
-			zone, err := time.LoadLocation(name)
-			if err != nil {
-				return fmt.Errorf("load zone %s: %w", name, err)
-			}
-			if err := repo.SchedulePeriodic(ctx, name, NextPeriodicRun(s.Clock.Now(), zone)); err != nil {
+			if err := repo.SchedulePeriodic(ctx, name, NextPeriodicRun(s.Clock.Now())); err != nil {
 				return err
 			}
 		}

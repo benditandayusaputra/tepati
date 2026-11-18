@@ -123,7 +123,8 @@ func (r repository) AgreementVersions(ctx context.Context, partnershipID uuid.UU
 
 func versionOf(row partnershipdb.ListAgreementVersionsRow) usecase.AgreementVersion {
 	terms := proposaldomain.Terms{
-		SettlementSchedule: row.SettlementSchedule, PaymentTermDays: int(row.PaymentTermDays), CountRhythm: row.CountRhythm,
+		SettlementSchedule: row.SettlementSchedule, SettlementCutoff: database.OptionalInt(row.SettlementCutoffMinute),
+		PaymentTermDays: int(row.PaymentTermDays), CountRhythm: row.CountRhythm,
 		StandingWeekdays: database.Ints(row.StandingWeekdays), NoticeCutoffDays: int(row.NoticeCutoffDays),
 		NoticeCutoffMinutes: int(row.NoticeCutoffTime), FailedDeliveryFee: row.FailedDeliveryFee, Note: row.Note,
 	}

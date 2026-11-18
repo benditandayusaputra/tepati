@@ -11,6 +11,7 @@ import (
 
 const (
 	ScheduleOnCount = "ON_COUNT"
+	ScheduleDaily   = "DAILY"
 	ScheduleWeekly  = "WEEKLY"
 	ScheduleMonthly = "MONTHLY"
 
@@ -32,6 +33,7 @@ const (
 	maxItems             = 50
 	minutesPerDay        = 24 * 60
 	minutesPerHourStep   = 60
+	latestDailyCutoff    = 23 * 60
 	weekdayCount         = 7
 )
 
@@ -42,6 +44,7 @@ type Window struct {
 
 type Terms struct {
 	SettlementSchedule  string
+	SettlementCutoff    *int
 	PaymentTermDays     int
 	CountRhythm         string
 	StandingWeekdays    []int
@@ -67,8 +70,11 @@ type Item struct {
 func ValidateTerms(terms Terms) []kernel.FieldError {
 	errors := []kernel.FieldError{}
 	add := func(field, code string) { errors = append(errors, kernel.FieldError{Field: field, Code: code}) }
-	if !slices.Contains([]string{ScheduleOnCount, ScheduleWeekly, ScheduleMonthly}, terms.SettlementSchedule) {
+	if !slices.Contains([]string{ScheduleOnCount, ScheduleDaily, ScheduleWeekly, ScheduleMonthly}, terms.SettlementSchedule) {
 		add("settlement_schedule", "OPTION_UNKNOWN")
+	}
+	if !isValidSettlementCutoff(terms) {
+		add("settlement_cutoff", "OPTION_UNKNOWN")
 	}
 	if terms.PaymentTermDays < 0 || terms.PaymentTermDays > maxPaymentTermDays {
 		add("payment_term_days", "NUMBER_RANGE")
@@ -89,6 +95,17 @@ func ValidateTerms(terms Terms) []kernel.FieldError {
 		add("standing_schedule", "HOURS_RANGE_INVALID")
 	}
 	return errors
+}
+
+func isValidSettlementCutoff(terms Terms) bool {
+	if terms.SettlementSchedule != ScheduleDaily {
+		return terms.SettlementCutoff == nil
+	}
+	if terms.SettlementCutoff == nil {
+		return false
+	}
+	cutoff := *terms.SettlementCutoff
+	return cutoff >= 0 && cutoff <= latestDailyCutoff && cutoff%minutesPerHourStep == 0
 }
 
 func isAllowedCutoff(days, minutes int) bool {

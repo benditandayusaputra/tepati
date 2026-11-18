@@ -12,22 +12,23 @@ import (
 )
 
 type Agreement struct {
-	ID                  uuid.UUID
-	PartnershipID       uuid.UUID
-	Version             int32
-	Status              string
-	NoticeCutoffDays    int32
-	NoticeCutoffTime    int32
-	FailedDeliveryFee   int64
-	CreatedAt           time.Time
-	SourceDocumentID    *uuid.UUID
-	SettlementSchedule  string
-	PaymentTermDays     int32
-	CountRhythm         string
-	StandingWeekdays    []int32
-	StandingWindowStart *int32
-	StandingWindowEnd   *int32
-	Note                string
+	ID                     uuid.UUID
+	PartnershipID          uuid.UUID
+	Version                int32
+	Status                 string
+	NoticeCutoffDays       int32
+	NoticeCutoffTime       int32
+	FailedDeliveryFee      int64
+	CreatedAt              time.Time
+	SourceDocumentID       *uuid.UUID
+	SettlementSchedule     string
+	PaymentTermDays        int32
+	CountRhythm            string
+	StandingWeekdays       []int32
+	StandingWindowStart    *int32
+	StandingWindowEnd      *int32
+	Note                   string
+	SettlementCutoffMinute *int32
 }
 
 type AgreementItem struct {
@@ -817,26 +818,27 @@ type ProposalItem struct {
 }
 
 type ProposalRevision struct {
-	ID                  uuid.UUID
-	ProposalID          uuid.UUID
-	RevisionNo          int32
-	AuthorOrgID         uuid.UUID
-	AuthorUserID        uuid.UUID
-	SettlementSchedule  string
-	PaymentTermDays     int32
-	CountRhythm         string
-	StandingWeekdays    []int32
-	StandingWindowStart *int32
-	StandingWindowEnd   *int32
-	NoticeCutoffDays    int32
-	NoticeCutoffTime    int32
-	FailedDeliveryFee   int64
-	Note                string
-	Message             string
-	AuthorIdentity      json.RawMessage
-	TargetIdentity      json.RawMessage
-	OfferDocumentID     uuid.UUID
-	CreatedAt           time.Time
+	ID                     uuid.UUID
+	ProposalID             uuid.UUID
+	RevisionNo             int32
+	AuthorOrgID            uuid.UUID
+	AuthorUserID           uuid.UUID
+	SettlementSchedule     string
+	PaymentTermDays        int32
+	CountRhythm            string
+	StandingWeekdays       []int32
+	StandingWindowStart    *int32
+	StandingWindowEnd      *int32
+	NoticeCutoffDays       int32
+	NoticeCutoffTime       int32
+	FailedDeliveryFee      int64
+	Note                   string
+	Message                string
+	AuthorIdentity         json.RawMessage
+	TargetIdentity         json.RawMessage
+	OfferDocumentID        uuid.UUID
+	CreatedAt              time.Time
+	SettlementCutoffMinute *int32
 }
 
 type Province struct {

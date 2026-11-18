@@ -96,6 +96,46 @@ func TestBR_AGR_TermsCutoffOptions(t *testing.T) {
 	}
 }
 
+func TestBR_AGR_DailySettlementNeedsWholeHourCutoff(t *testing.T) {
+	cases := []struct {
+		name     string
+		schedule string
+		cutoff   *int
+		isValid  bool
+	}{
+		{"harian tutup buku pukul 07.00", ScheduleDaily, pointer(7 * 60), true},
+		{"harian tengah malam", ScheduleDaily, pointer(0), true},
+		{"harian tanpa jam", ScheduleDaily, nil, false},
+		{"harian bukan jam bulat", ScheduleDaily, pointer(7*60 + 30), false},
+		{"harian pukul 24.00", ScheduleDaily, pointer(24 * 60), false},
+		{"mingguan tidak memakai jam", ScheduleWeekly, pointer(7 * 60), false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			terms := baseTerms()
+			terms.SettlementSchedule, terms.SettlementCutoff = c.schedule, c.cutoff
+			hasError := slices.ContainsFunc(ValidateTerms(terms), func(e kernel.FieldError) bool { return e.Field == "settlement_cutoff" })
+			if hasError == c.isValid {
+				t.Fatalf("errors = %v", ValidateTerms(terms))
+			}
+		})
+	}
+}
+
+func TestBR_AGR_DailySettlementClauseNamesCutoff(t *testing.T) {
+	terms := baseTerms()
+	terms.SettlementSchedule, terms.SettlementCutoff = ScheduleDaily, pointer(7*60)
+	text := BuildAgreementText(terms, []Item{roti(1750)})
+	if !slices.Contains(text.Summary, "Setoran dibuat setiap hari untuk penjualan sampai pukul 07.00 dan dibayar paling lambat 0 hari setelah terbit.") {
+		t.Fatalf("summary = %v", text.Summary)
+	}
+	later := terms
+	later.SettlementCutoff = pointer(22 * 60)
+	if !slices.Contains(ChangedTerms(terms, later), "settlement_schedule") {
+		t.Fatal("changing the cutoff hour must mark the schedule row")
+	}
+}
+
 func TestFR_DOC_03_BR_AGR_06_SummaryShowsCutoffAndFailedFee(t *testing.T) {
 	text := BuildAgreementText(baseTerms(), []Item{roti(1750)})
 	joined := strings.Join(text.Summary, "\n")

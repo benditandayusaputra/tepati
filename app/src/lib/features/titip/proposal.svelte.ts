@@ -21,6 +21,7 @@ export interface ItemDraft {
 export function defaultTerms(): Terms {
   return {
     settlement_schedule: 'ON_COUNT',
+    settlement_cutoff_minute: null,
     payment_term_days: 0,
     count_rhythm: 'EACH_VISIT',
     standing_weekdays: [],

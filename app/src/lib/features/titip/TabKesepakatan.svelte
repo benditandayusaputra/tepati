@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatDate } from '#lib/domain/dates.ts';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
-  import { RHYTHM_LABELS, SCHEDULE_LABELS } from './labels';
+  import { RHYTHM_LABELS, scheduleLabel } from './labels';
   import type { AgreementVersion } from './types';
 
   interface Props {
@@ -32,7 +32,8 @@
         <div>
           <dt class="inline font-semibold">Jadwal setor:</dt>
           <dd class="inline">
-            {SCHEDULE_LABELS[agreement.settlement_schedule]}, tempo {agreement.payment_term_days} hari
+            {scheduleLabel(agreement.settlement_schedule, agreement.settlement_cutoff_minute)},
+            tempo {agreement.payment_term_days} hari
           </dd>
         </div>
         <div>

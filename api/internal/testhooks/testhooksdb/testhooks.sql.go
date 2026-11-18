@@ -204,6 +204,21 @@ func (q *Queries) SetAgreementSchedule(ctx context.Context, arg SetAgreementSche
 	return err
 }
 
+const setDailySchedule = `-- name: SetDailySchedule :exec
+UPDATE agreements SET settlement_schedule = 'DAILY', settlement_cutoff_minute = $1
+WHERE partnership_id = $2 AND status = 'ACTIVE'
+`
+
+type SetDailyScheduleParams struct {
+	SettlementCutoffMinute *int32
+	PartnershipID          uuid.UUID
+}
+
+func (q *Queries) SetDailySchedule(ctx context.Context, arg SetDailyScheduleParams) error {
+	_, err := q.db.Exec(ctx, setDailySchedule, arg.SettlementCutoffMinute, arg.PartnershipID)
+	return err
+}
+
 const setOrganizationLocation = `-- name: SetOrganizationLocation :exec
 UPDATE organizations
 SET location = ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)::geography,

@@ -5,6 +5,7 @@
   import IsianRupiah from '#lib/ui/IsianRupiah.svelte';
   import Pilihan from '#lib/ui/Pilihan.svelte';
   import { RHYTHM_LABELS, SCHEDULE_LABELS, optionsOf } from './labels';
+  import { withSchedule } from './schedule';
   import type { Terms } from './types';
 
   interface Props {
@@ -22,6 +23,11 @@
     })),
     { value: '2-1020', label: 'H-2 pukul 17.00' },
   ];
+
+  const DAILY_CUTOFFS = Array.from({ length: 24 }, (_, hour) => ({
+    value: String(hour * 60),
+    label: `Pukul ${minutesToClock(hour * 60)}`,
+  }));
 
   let cutoff = $derived(`${terms.notice_cutoff_days}-${terms.notice_cutoff_minutes}`);
 
@@ -50,12 +56,32 @@
 <fieldset class="flex flex-col gap-4">
   <legend class="text-judul-kartu font-bold">Syarat umum</legend>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-2">
-    <Pilihan
-      label="Jadwal setor"
-      name="settlement_schedule"
-      options={optionsOf(SCHEDULE_LABELS)}
-      bind:value={terms.settlement_schedule}
-    />
+    <div class="flex flex-col gap-3">
+      <Pilihan
+        label="Jadwal setor"
+        name="settlement_schedule"
+        options={optionsOf(SCHEDULE_LABELS)}
+        bind:value={
+          () => terms.settlement_schedule, (schedule) => (terms = withSchedule(terms, schedule))
+        }
+      />
+      {#if terms.settlement_cutoff_minute !== null}
+        <Pilihan
+          label="Tutup buku setiap hari"
+          name="settlement_cutoff_minute"
+          options={DAILY_CUTOFFS}
+          error={errors.settlement_cutoff}
+          bind:value={
+            () => String(terms.settlement_cutoff_minute),
+            (minute) => (terms.settlement_cutoff_minute = Number(minute))
+          }
+        />
+        <p class="text-kecil text-tinta-redup">
+          Cocok untuk toko yang buka 24 jam. Setoran terbit setiap hari untuk penjualan sampai jam
+          ini.
+        </p>
+      {/if}
+    </div>
     <Isian
       label="Tempo bayar (hari)"
       name="payment_term_days"

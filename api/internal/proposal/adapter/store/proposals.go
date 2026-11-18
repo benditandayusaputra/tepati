@@ -79,8 +79,9 @@ func revisionParams(revision usecase.RevisionRecord) (proposaldb.InsertRevisionP
 	}
 	return proposaldb.InsertRevisionParams{
 		ID: revision.ID, ProposalID: revision.ProposalID, RevisionNo: number, AuthorOrgID: revision.AuthorOrgID,
-		AuthorUserID: revision.AuthorUserID, SettlementSchedule: terms.schedule, PaymentTermDays: terms.paymentTerm,
-		CountRhythm: terms.rhythm, StandingWeekdays: terms.weekdays, StandingWindowStart: terms.windowStart,
+		AuthorUserID: revision.AuthorUserID, SettlementSchedule: terms.schedule, SettlementCutoffMinute: terms.cutoff,
+		PaymentTermDays: terms.paymentTerm,
+		CountRhythm:     terms.rhythm, StandingWeekdays: terms.weekdays, StandingWindowStart: terms.windowStart,
 		StandingWindowEnd: terms.windowEnd, NoticeCutoffDays: terms.cutoffDays, NoticeCutoffTime: terms.cutoffMinutes,
 		FailedDeliveryFee: terms.failedFee, Note: terms.note, Message: revision.Message, AuthorIdentity: author,
 		TargetIdentity: target, OfferDocumentID: revision.OfferDocumentID, CreatedAt: revision.CreatedAt,
@@ -198,7 +199,7 @@ func revisionOf(row proposaldb.ProposalRevision) (usecase.RevisionRecord, error)
 	return usecase.RevisionRecord{
 		ID: row.ID, ProposalID: row.ProposalID, No: int(row.RevisionNo), AuthorOrgID: row.AuthorOrgID, AuthorUserID: row.AuthorUserID,
 		Terms: termsOf(termColumns{
-			schedule: row.SettlementSchedule, paymentTerm: row.PaymentTermDays, rhythm: row.CountRhythm, weekdays: row.StandingWeekdays,
+			schedule: row.SettlementSchedule, cutoff: row.SettlementCutoffMinute, paymentTerm: row.PaymentTermDays, rhythm: row.CountRhythm, weekdays: row.StandingWeekdays,
 			windowStart: row.StandingWindowStart, windowEnd: row.StandingWindowEnd, cutoffDays: row.NoticeCutoffDays,
 			cutoffMinutes: row.NoticeCutoffTime, failedFee: row.FailedDeliveryFee, note: row.Note,
 		}),

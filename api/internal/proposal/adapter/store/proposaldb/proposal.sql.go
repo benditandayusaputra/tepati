@@ -55,7 +55,7 @@ func (q *Queries) DecideProposal(ctx context.Context, arg DecideProposalParams) 
 }
 
 const getActiveAgreement = `-- name: GetActiveAgreement :one
-SELECT id, partnership_id, version, status, notice_cutoff_days, notice_cutoff_time, failed_delivery_fee, created_at, source_document_id, settlement_schedule, payment_term_days, count_rhythm, standing_weekdays, standing_window_start, standing_window_end, note FROM agreements WHERE partnership_id = $1 AND status = 'ACTIVE'
+SELECT id, partnership_id, version, status, notice_cutoff_days, notice_cutoff_time, failed_delivery_fee, created_at, source_document_id, settlement_schedule, payment_term_days, count_rhythm, standing_weekdays, standing_window_start, standing_window_end, note, settlement_cutoff_minute FROM agreements WHERE partnership_id = $1 AND status = 'ACTIVE'
 `
 
 func (q *Queries) GetActiveAgreement(ctx context.Context, partnershipID uuid.UUID) (Agreement, error) {
@@ -78,6 +78,7 @@ func (q *Queries) GetActiveAgreement(ctx context.Context, partnershipID uuid.UUI
 		&i.StandingWindowStart,
 		&i.StandingWindowEnd,
 		&i.Note,
+		&i.SettlementCutoffMinute,
 	)
 	return i, err
 }
@@ -298,31 +299,32 @@ func (q *Queries) HasRecentDecline(ctx context.Context, arg HasRecentDeclinePara
 const insertAgreement = `-- name: InsertAgreement :exec
 INSERT INTO agreements (
     id, partnership_id, version, status, notice_cutoff_days, notice_cutoff_time, failed_delivery_fee, source_document_id,
-    settlement_schedule, payment_term_days, count_rhythm, standing_weekdays, standing_window_start, standing_window_end,
-    note, created_at
+    settlement_schedule, settlement_cutoff_minute, payment_term_days, count_rhythm, standing_weekdays, standing_window_start,
+    standing_window_end, note, created_at
 ) VALUES (
     $1, $2, $3, 'ACTIVE', $4, $5, $6,
-    $7, $8, $9, $10, $11,
-    $12, $13, $14, $15
+    $7, $8, $9, $10, $11, $12,
+    $13, $14, $15, $16
 )
 `
 
 type InsertAgreementParams struct {
-	ID                  uuid.UUID
-	PartnershipID       uuid.UUID
-	Version             int32
-	NoticeCutoffDays    int32
-	NoticeCutoffTime    int32
-	FailedDeliveryFee   int64
-	SourceDocumentID    *uuid.UUID
-	SettlementSchedule  string
-	PaymentTermDays     int32
-	CountRhythm         string
-	StandingWeekdays    []int32
-	StandingWindowStart *int32
-	StandingWindowEnd   *int32
-	Note                string
-	CreatedAt           time.Time
+	ID                     uuid.UUID
+	PartnershipID          uuid.UUID
+	Version                int32
+	NoticeCutoffDays       int32
+	NoticeCutoffTime       int32
+	FailedDeliveryFee      int64
+	SourceDocumentID       *uuid.UUID
+	SettlementSchedule     string
+	SettlementCutoffMinute *int32
+	PaymentTermDays        int32
+	CountRhythm            string
+	StandingWeekdays       []int32
+	StandingWindowStart    *int32
+	StandingWindowEnd      *int32
+	Note                   string
+	CreatedAt              time.Time
 }
 
 func (q *Queries) InsertAgreement(ctx context.Context, arg InsertAgreementParams) error {
@@ -335,6 +337,7 @@ func (q *Queries) InsertAgreement(ctx context.Context, arg InsertAgreementParams
 		arg.FailedDeliveryFee,
 		arg.SourceDocumentID,
 		arg.SettlementSchedule,
+		arg.SettlementCutoffMinute,
 		arg.PaymentTermDays,
 		arg.CountRhythm,
 		arg.StandingWeekdays,
@@ -499,37 +502,38 @@ func (q *Queries) InsertProposalItem(ctx context.Context, arg InsertProposalItem
 
 const insertRevision = `-- name: InsertRevision :exec
 INSERT INTO proposal_revisions (
-    id, proposal_id, revision_no, author_org_id, author_user_id, settlement_schedule, payment_term_days, count_rhythm,
-    standing_weekdays, standing_window_start, standing_window_end, notice_cutoff_days, notice_cutoff_time,
+    id, proposal_id, revision_no, author_org_id, author_user_id, settlement_schedule, settlement_cutoff_minute, payment_term_days,
+    count_rhythm, standing_weekdays, standing_window_start, standing_window_end, notice_cutoff_days, notice_cutoff_time,
     failed_delivery_fee, note, message, author_identity, target_identity, offer_document_id, created_at
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8,
-    $9, $10, $11, $12, $13,
-    $14, $15, $16, $17, $18, $19, $20
+    $1, $2, $3, $4, $5, $6, $7,
+    $8, $9, $10, $11, $12, $13, $14,
+    $15, $16, $17, $18, $19, $20, $21
 )
 `
 
 type InsertRevisionParams struct {
-	ID                  uuid.UUID
-	ProposalID          uuid.UUID
-	RevisionNo          int32
-	AuthorOrgID         uuid.UUID
-	AuthorUserID        uuid.UUID
-	SettlementSchedule  string
-	PaymentTermDays     int32
-	CountRhythm         string
-	StandingWeekdays    []int32
-	StandingWindowStart *int32
-	StandingWindowEnd   *int32
-	NoticeCutoffDays    int32
-	NoticeCutoffTime    int32
-	FailedDeliveryFee   int64
-	Note                string
-	Message             string
-	AuthorIdentity      json.RawMessage
-	TargetIdentity      json.RawMessage
-	OfferDocumentID     uuid.UUID
-	CreatedAt           time.Time
+	ID                     uuid.UUID
+	ProposalID             uuid.UUID
+	RevisionNo             int32
+	AuthorOrgID            uuid.UUID
+	AuthorUserID           uuid.UUID
+	SettlementSchedule     string
+	SettlementCutoffMinute *int32
+	PaymentTermDays        int32
+	CountRhythm            string
+	StandingWeekdays       []int32
+	StandingWindowStart    *int32
+	StandingWindowEnd      *int32
+	NoticeCutoffDays       int32
+	NoticeCutoffTime       int32
+	FailedDeliveryFee      int64
+	Note                   string
+	Message                string
+	AuthorIdentity         json.RawMessage
+	TargetIdentity         json.RawMessage
+	OfferDocumentID        uuid.UUID
+	CreatedAt              time.Time
 }
 
 func (q *Queries) InsertRevision(ctx context.Context, arg InsertRevisionParams) error {
@@ -540,6 +544,7 @@ func (q *Queries) InsertRevision(ctx context.Context, arg InsertRevisionParams) 
 		arg.AuthorOrgID,
 		arg.AuthorUserID,
 		arg.SettlementSchedule,
+		arg.SettlementCutoffMinute,
 		arg.PaymentTermDays,
 		arg.CountRhythm,
 		arg.StandingWeekdays,
@@ -754,7 +759,7 @@ func (q *Queries) ListRevisionItems(ctx context.Context, revisionIds []uuid.UUID
 }
 
 const listRevisions = `-- name: ListRevisions :many
-SELECT id, proposal_id, revision_no, author_org_id, author_user_id, settlement_schedule, payment_term_days, count_rhythm, standing_weekdays, standing_window_start, standing_window_end, notice_cutoff_days, notice_cutoff_time, failed_delivery_fee, note, message, author_identity, target_identity, offer_document_id, created_at FROM proposal_revisions WHERE proposal_id = $1 ORDER BY revision_no
+SELECT id, proposal_id, revision_no, author_org_id, author_user_id, settlement_schedule, payment_term_days, count_rhythm, standing_weekdays, standing_window_start, standing_window_end, notice_cutoff_days, notice_cutoff_time, failed_delivery_fee, note, message, author_identity, target_identity, offer_document_id, created_at, settlement_cutoff_minute FROM proposal_revisions WHERE proposal_id = $1 ORDER BY revision_no
 `
 
 func (q *Queries) ListRevisions(ctx context.Context, proposalID uuid.UUID) ([]ProposalRevision, error) {
@@ -787,6 +792,7 @@ func (q *Queries) ListRevisions(ctx context.Context, proposalID uuid.UUID) ([]Pr
 			&i.TargetIdentity,
 			&i.OfferDocumentID,
 			&i.CreatedAt,
+			&i.SettlementCutoffMinute,
 		); err != nil {
 			return nil, err
 		}

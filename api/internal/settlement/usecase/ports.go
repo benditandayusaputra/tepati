@@ -134,6 +134,7 @@ type Partnership struct {
 	StoreName       string
 	StoreZone       *time.Location
 	Schedule        string
+	CutoffMinute    int
 	PaymentTermDays int
 }
 

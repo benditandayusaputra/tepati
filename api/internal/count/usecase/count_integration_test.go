@@ -168,6 +168,31 @@ func TestFR_STL_02_WeeklySettlementIssuedMondayAfterPeriod(t *testing.T) {
 	}
 }
 
+func TestBR_STL_14_DailySettlementIssuedAtCutoffHour(t *testing.T) {
+	h := newCountHarness(t, "ON_COUNT")
+	h.seed.DailySchedule(h.partnershipID, 7*60)
+	h.drop(20)
+	if _, err := h.count(h.store, rotiLine(h.rotiID, 20, 2, 2)); err != nil {
+		t.Fatal(err)
+	}
+	wib := time.FixedZone("WIB", 7*3600)
+	beforeCutoff := time.Date(2026, 12, 2, 6, 10, 0, 0, wib)
+	if got := h.issueAt(beforeCutoff); len(got) != 0 {
+		t.Fatalf("daily schedule must wait for the cutoff hour, got %+v", got)
+	}
+	issued := h.only(h.issueAt(beforeCutoff.Add(time.Hour)))
+	detail, err := h.settlements.Get(h.ctx, settlementusecase.Actor(h.store), issued.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.Bill.AmountDue != 31500 || !detail.Period.End.Equal(time.Date(2026, 12, 2, 7, 0, 0, 0, wib)) {
+		t.Fatalf("daily settlement = %+v", detail.SettlementRecord)
+	}
+	if again := h.issueAt(beforeCutoff.Add(2 * time.Hour)); len(again) != 1 {
+		t.Fatalf("next hourly run must not issue again, got %d", len(again))
+	}
+}
+
 func TestBR_STL_10_PaymentFlow(t *testing.T) {
 	h := newCountHarness(t, "ON_COUNT")
 	h.drop(20)

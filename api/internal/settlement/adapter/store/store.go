@@ -90,7 +90,8 @@ func (r repository) LockPartnership(ctx context.Context, partnershipID uuid.UUID
 	}
 	return usecase.Partnership{
 		ID: row.ID, ConsignorID: row.ConsignorOrgID, StoreID: row.StoreOrgID, ConsignorName: row.ConsignorName,
-		StoreName: row.StoreName, StoreZone: zone, Schedule: row.SettlementSchedule, PaymentTermDays: int(row.PaymentTermDays),
+		StoreName: row.StoreName, StoreZone: zone, Schedule: row.SettlementSchedule, CutoffMinute: int(row.SettlementCutoffMinute),
+		PaymentTermDays: int(row.PaymentTermDays),
 	}, nil
 }
 

@@ -16,6 +16,7 @@ type windowJSON struct {
 
 type termsJSON struct {
 	SettlementSchedule  string      `json:"settlement_schedule"`
+	SettlementCutoff    *int        `json:"settlement_cutoff_minute"`
 	PaymentTermDays     int         `json:"payment_term_days"`
 	CountRhythm         string      `json:"count_rhythm"`
 	StandingWeekdays    []int       `json:"standing_weekdays"`
@@ -28,7 +29,7 @@ type termsJSON struct {
 
 func (t termsJSON) terms() domain.Terms {
 	terms := domain.Terms{
-		SettlementSchedule: t.SettlementSchedule, PaymentTermDays: t.PaymentTermDays, CountRhythm: t.CountRhythm,
+		SettlementSchedule: t.SettlementSchedule, SettlementCutoff: t.SettlementCutoff, PaymentTermDays: t.PaymentTermDays, CountRhythm: t.CountRhythm,
 		StandingWeekdays: t.StandingWeekdays, NoticeCutoffDays: t.NoticeCutoffDays, NoticeCutoffMinutes: t.NoticeCutoffMinutes,
 		FailedDeliveryFee: t.FailedDeliveryFee, Note: t.Note,
 	}
@@ -43,7 +44,7 @@ func (t termsJSON) terms() domain.Terms {
 
 func termsJSONOf(terms domain.Terms) termsJSON {
 	view := termsJSON{
-		SettlementSchedule: terms.SettlementSchedule, PaymentTermDays: terms.PaymentTermDays, CountRhythm: terms.CountRhythm,
+		SettlementSchedule: terms.SettlementSchedule, SettlementCutoff: terms.SettlementCutoff, PaymentTermDays: terms.PaymentTermDays, CountRhythm: terms.CountRhythm,
 		StandingWeekdays: terms.StandingWeekdays, NoticeCutoffDays: terms.NoticeCutoffDays, NoticeCutoffMinutes: terms.NoticeCutoffMinutes,
 		FailedDeliveryFee: terms.FailedDeliveryFee, Note: terms.Note,
 	}

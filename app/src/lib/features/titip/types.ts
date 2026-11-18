@@ -63,6 +63,7 @@ export interface DirectoryResult {
 
 export interface Terms {
   settlement_schedule: string;
+  settlement_cutoff_minute: number | null;
   payment_term_days: number;
   count_rhythm: string;
   standing_weekdays: number[];
@@ -167,6 +168,7 @@ export interface AgreementVersion {
   document_id: string | null;
   document_number: string;
   settlement_schedule: string;
+  settlement_cutoff_minute: number | null;
   payment_term_days: number;
   count_rhythm: string;
   standing_label: string;

@@ -91,7 +91,8 @@ func (q *Queries) ListAgreementLines(ctx context.Context, agreementIds []uuid.UU
 }
 
 const listAgreementVersions = `-- name: ListAgreementVersions :many
-SELECT a.id, a.version, a.status, a.created_at, a.settlement_schedule, a.payment_term_days, a.count_rhythm,
+SELECT a.id, a.version, a.status, a.created_at, a.settlement_schedule, a.settlement_cutoff_minute, a.payment_term_days,
+    a.count_rhythm,
     a.standing_weekdays, a.standing_window_start, a.standing_window_end, a.notice_cutoff_days, a.notice_cutoff_time,
     a.failed_delivery_fee, a.note, d.id AS document_id, d.number AS document_number
 FROM agreements a
@@ -101,22 +102,23 @@ ORDER BY a.version DESC
 `
 
 type ListAgreementVersionsRow struct {
-	ID                  uuid.UUID
-	Version             int32
-	Status              string
-	CreatedAt           time.Time
-	SettlementSchedule  string
-	PaymentTermDays     int32
-	CountRhythm         string
-	StandingWeekdays    []int32
-	StandingWindowStart *int32
-	StandingWindowEnd   *int32
-	NoticeCutoffDays    int32
-	NoticeCutoffTime    int32
-	FailedDeliveryFee   int64
-	Note                string
-	DocumentID          *uuid.UUID
-	DocumentNumber      *string
+	ID                     uuid.UUID
+	Version                int32
+	Status                 string
+	CreatedAt              time.Time
+	SettlementSchedule     string
+	SettlementCutoffMinute *int32
+	PaymentTermDays        int32
+	CountRhythm            string
+	StandingWeekdays       []int32
+	StandingWindowStart    *int32
+	StandingWindowEnd      *int32
+	NoticeCutoffDays       int32
+	NoticeCutoffTime       int32
+	FailedDeliveryFee      int64
+	Note                   string
+	DocumentID             *uuid.UUID
+	DocumentNumber         *string
 }
 
 func (q *Queries) ListAgreementVersions(ctx context.Context, partnershipID uuid.UUID) ([]ListAgreementVersionsRow, error) {
@@ -134,6 +136,7 @@ func (q *Queries) ListAgreementVersions(ctx context.Context, partnershipID uuid.
 			&i.Status,
 			&i.CreatedAt,
 			&i.SettlementSchedule,
+			&i.SettlementCutoffMinute,
 			&i.PaymentTermDays,
 			&i.CountRhythm,
 			&i.StandingWeekdays,

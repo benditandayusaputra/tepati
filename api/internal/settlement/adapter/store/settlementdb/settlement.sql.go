@@ -524,7 +524,7 @@ const listPeriodicPartnerships = `-- name: ListPeriodicPartnerships :many
 SELECT p.id FROM partnerships p
 JOIN organizations s ON s.id = p.store_org_id
 JOIN agreements a ON a.partnership_id = p.id AND a.status = 'ACTIVE'
-WHERE p.status IN ('ACTIVE', 'ENDING') AND s.timezone = $1 AND a.settlement_schedule IN ('WEEKLY', 'MONTHLY')
+WHERE p.status IN ('ACTIVE', 'ENDING') AND s.timezone = $1 AND a.settlement_schedule IN ('DAILY', 'WEEKLY', 'MONTHLY')
 ORDER BY p.id
 `
 
@@ -734,7 +734,7 @@ func (q *Queries) LockFreeAllocations(ctx context.Context, ids []uuid.UUID) ([]L
 
 const lockPartnership = `-- name: LockPartnership :one
 SELECT p.id, p.consignor_org_id, p.store_org_id, c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone,
-    a.settlement_schedule, a.payment_term_days
+    a.settlement_schedule, COALESCE(a.settlement_cutoff_minute, 0)::integer AS settlement_cutoff_minute, a.payment_term_days
 FROM partnerships p
 JOIN organizations c ON c.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
@@ -744,14 +744,15 @@ FOR UPDATE OF p
 `
 
 type LockPartnershipRow struct {
-	ID                 uuid.UUID
-	ConsignorOrgID     uuid.UUID
-	StoreOrgID         uuid.UUID
-	ConsignorName      string
-	StoreName          string
-	StoreTimezone      string
-	SettlementSchedule string
-	PaymentTermDays    int32
+	ID                     uuid.UUID
+	ConsignorOrgID         uuid.UUID
+	StoreOrgID             uuid.UUID
+	ConsignorName          string
+	StoreName              string
+	StoreTimezone          string
+	SettlementSchedule     string
+	SettlementCutoffMinute int32
+	PaymentTermDays        int32
 }
 
 func (q *Queries) LockPartnership(ctx context.Context, id uuid.UUID) (LockPartnershipRow, error) {
@@ -765,6 +766,7 @@ func (q *Queries) LockPartnership(ctx context.Context, id uuid.UUID) (LockPartne
 		&i.StoreName,
 		&i.StoreTimezone,
 		&i.SettlementSchedule,
+		&i.SettlementCutoffMinute,
 		&i.PaymentTermDays,
 	)
 	return i, err

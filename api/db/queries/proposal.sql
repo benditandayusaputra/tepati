@@ -48,12 +48,12 @@ INSERT INTO proposals (
 
 -- name: InsertRevision :exec
 INSERT INTO proposal_revisions (
-    id, proposal_id, revision_no, author_org_id, author_user_id, settlement_schedule, payment_term_days, count_rhythm,
-    standing_weekdays, standing_window_start, standing_window_end, notice_cutoff_days, notice_cutoff_time,
+    id, proposal_id, revision_no, author_org_id, author_user_id, settlement_schedule, settlement_cutoff_minute, payment_term_days,
+    count_rhythm, standing_weekdays, standing_window_start, standing_window_end, notice_cutoff_days, notice_cutoff_time,
     failed_delivery_fee, note, message, author_identity, target_identity, offer_document_id, created_at
 ) VALUES (
-    @id, @proposal_id, @revision_no, @author_org_id, @author_user_id, @settlement_schedule, @payment_term_days, @count_rhythm,
-    @standing_weekdays, @standing_window_start, @standing_window_end, @notice_cutoff_days, @notice_cutoff_time,
+    @id, @proposal_id, @revision_no, @author_org_id, @author_user_id, @settlement_schedule, @settlement_cutoff_minute,
+    @payment_term_days, @count_rhythm, @standing_weekdays, @standing_window_start, @standing_window_end, @notice_cutoff_days, @notice_cutoff_time,
     @failed_delivery_fee, @note, @message, @author_identity, @target_identity, @offer_document_id, @created_at
 );
 
@@ -111,11 +111,11 @@ UPDATE agreements SET status = 'SUPERSEDED' WHERE id = @id AND status = 'ACTIVE'
 -- name: InsertAgreement :exec
 INSERT INTO agreements (
     id, partnership_id, version, status, notice_cutoff_days, notice_cutoff_time, failed_delivery_fee, source_document_id,
-    settlement_schedule, payment_term_days, count_rhythm, standing_weekdays, standing_window_start, standing_window_end,
-    note, created_at
+    settlement_schedule, settlement_cutoff_minute, payment_term_days, count_rhythm, standing_weekdays, standing_window_start,
+    standing_window_end, note, created_at
 ) VALUES (
     @id, @partnership_id, @version, 'ACTIVE', @notice_cutoff_days, @notice_cutoff_time, @failed_delivery_fee,
-    @source_document_id, @settlement_schedule, @payment_term_days, @count_rhythm, @standing_weekdays,
+    @source_document_id, @settlement_schedule, @settlement_cutoff_minute, @payment_term_days, @count_rhythm, @standing_weekdays,
     @standing_window_start, @standing_window_end, @note, @created_at
 );
 

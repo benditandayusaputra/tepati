@@ -14,6 +14,7 @@ import (
 
 type termColumns struct {
 	schedule      string
+	cutoff        *int32
 	paymentTerm   int32
 	rhythm        string
 	weekdays      []int32
@@ -28,6 +29,9 @@ type termColumns struct {
 func termColumnsOf(terms domain.Terms) (termColumns, error) {
 	columns := termColumns{schedule: terms.SettlementSchedule, rhythm: terms.CountRhythm, failedFee: terms.FailedDeliveryFee, note: terms.Note}
 	var err error
+	if columns.cutoff, err = database.OptionalInt32(terms.SettlementCutoff); err != nil {
+		return termColumns{}, err
+	}
 	if columns.paymentTerm, err = database.Int32(terms.PaymentTermDays); err != nil {
 		return termColumns{}, err
 	}
@@ -53,7 +57,8 @@ func termColumnsOf(terms domain.Terms) (termColumns, error) {
 
 func termsOf(columns termColumns) domain.Terms {
 	terms := domain.Terms{
-		SettlementSchedule: columns.schedule, PaymentTermDays: int(columns.paymentTerm), CountRhythm: columns.rhythm,
+		SettlementSchedule: columns.schedule, SettlementCutoff: database.OptionalInt(columns.cutoff),
+		PaymentTermDays: int(columns.paymentTerm), CountRhythm: columns.rhythm,
 		StandingWeekdays: database.Ints(columns.weekdays), NoticeCutoffDays: int(columns.cutoffDays),
 		NoticeCutoffMinutes: int(columns.cutoffMinutes), FailedDeliveryFee: columns.failedFee, Note: columns.note,
 	}
@@ -72,7 +77,7 @@ func (r repository) ActiveTerms(ctx context.Context, partnershipID uuid.UUID) (d
 		return domain.Terms{}, fmt.Errorf("get active agreement: %w", err)
 	}
 	return termsOf(termColumns{
-		schedule: row.SettlementSchedule, paymentTerm: row.PaymentTermDays, rhythm: row.CountRhythm, weekdays: row.StandingWeekdays,
+		schedule: row.SettlementSchedule, cutoff: row.SettlementCutoffMinute, paymentTerm: row.PaymentTermDays, rhythm: row.CountRhythm, weekdays: row.StandingWeekdays,
 		windowStart: row.StandingWindowStart, windowEnd: row.StandingWindowEnd, cutoffDays: row.NoticeCutoffDays,
 		cutoffMinutes: row.NoticeCutoffTime, failedFee: row.FailedDeliveryFee, note: row.Note,
 	}), nil
@@ -109,8 +114,8 @@ func (r repository) ActivateAgreement(ctx context.Context, version usecase.Agree
 	err = r.queries.InsertAgreement(ctx, proposaldb.InsertAgreementParams{
 		ID: version.ID, PartnershipID: version.PartnershipID, Version: number, NoticeCutoffDays: terms.cutoffDays,
 		NoticeCutoffTime: terms.cutoffMinutes, FailedDeliveryFee: terms.failedFee, SourceDocumentID: &version.SourceDocumentID,
-		SettlementSchedule: terms.schedule, PaymentTermDays: terms.paymentTerm, CountRhythm: terms.rhythm,
-		StandingWeekdays: terms.weekdays, StandingWindowStart: terms.windowStart, StandingWindowEnd: terms.windowEnd,
+		SettlementSchedule: terms.schedule, SettlementCutoffMinute: terms.cutoff, PaymentTermDays: terms.paymentTerm,
+		CountRhythm: terms.rhythm, StandingWeekdays: terms.weekdays, StandingWindowStart: terms.windowStart, StandingWindowEnd: terms.windowEnd,
 		Note: terms.note, CreatedAt: version.At,
 	})
 	if err != nil {

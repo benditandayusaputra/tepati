@@ -20,6 +20,7 @@ const (
 	KindSupplementary = "SUPPLEMENTARY"
 
 	ScheduleOnCount = "ON_COUNT"
+	ScheduleDaily   = "DAILY"
 	ScheduleWeekly  = "WEEKLY"
 	ScheduleMonthly = "MONTHLY"
 
@@ -148,20 +149,23 @@ type Period struct {
 	End   time.Time
 }
 
-func ClosedPeriod(schedule string, now time.Time, zone *time.Location) (Period, bool) {
+type PeriodRule struct {
+	Schedule     string
+	CutoffMinute int
+}
+
+func ClosedPeriod(rule PeriodRule, now time.Time, zone *time.Location) (Period, bool) {
 	local := now.In(zone)
 	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, zone)
-	switch schedule {
+	isMidnightRun := local.Hour() == 0
+	switch rule.Schedule {
+	case ScheduleDaily:
+		end := today.Add(time.Duration(rule.CutoffMinute) * time.Minute)
+		return Period{Start: end.AddDate(0, 0, -1), End: end}, local.Hour() == end.Hour()
 	case ScheduleWeekly:
-		if today.Weekday() != time.Monday {
-			return Period{}, false
-		}
-		return Period{Start: today.AddDate(0, 0, -daysPerWeek), End: today}, true
+		return Period{Start: today.AddDate(0, 0, -daysPerWeek), End: today}, isMidnightRun && today.Weekday() == time.Monday
 	case ScheduleMonthly:
-		if today.Day() != 1 {
-			return Period{}, false
-		}
-		return Period{Start: today.AddDate(0, -1, 0), End: today}, true
+		return Period{Start: today.AddDate(0, -1, 0), End: today}, isMidnightRun && today.Day() == 1
 	}
 	return Period{}, false
 }

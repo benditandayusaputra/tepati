@@ -91,3 +91,16 @@ func (h *countHarness) only(settlements []settlementusecase.Summary) settlementu
 	}
 	return settlements[0]
 }
+
+func (h *countHarness) issueAt(at time.Time) []settlementusecase.Summary {
+	h.t.Helper()
+	h.clock.Set(at)
+	if err := h.settlements.IssuePeriodic(h.ctx, "Asia/Jakarta"); err != nil {
+		h.t.Fatal(err)
+	}
+	page, err := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), settlementusecase.Filter{})
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return page.Items
+}

@@ -62,6 +62,7 @@ type agreementView struct {
 	DocumentID      *uuid.UUID `json:"document_id"`
 	DocumentNumber  string     `json:"document_number"`
 	Schedule        string     `json:"settlement_schedule"`
+	Cutoff          *int       `json:"settlement_cutoff_minute"`
 	PaymentTermDays int        `json:"payment_term_days"`
 	CountRhythm     string     `json:"count_rhythm"`
 	StandingLabel   string     `json:"standing_label"`
@@ -85,8 +86,9 @@ func agreementViewOf(version usecase.AgreementVersion) agreementView {
 	terms := version.Terms
 	return agreementView{
 		ID: version.ID, Version: version.Version, Status: version.Status, CreatedAt: version.CreatedAt, DocumentID: version.DocumentID,
-		DocumentNumber: version.DocumentNumber, Schedule: terms.SettlementSchedule, PaymentTermDays: terms.PaymentTermDays,
-		CountRhythm: terms.CountRhythm, StandingLabel: proposaldomain.StandingLabel(terms), CutoffLabel: proposaldomain.CutoffLabel(terms),
+		DocumentNumber: version.DocumentNumber, Schedule: terms.SettlementSchedule, Cutoff: terms.SettlementCutoff,
+		PaymentTermDays: terms.PaymentTermDays,
+		CountRhythm:     terms.CountRhythm, StandingLabel: proposaldomain.StandingLabel(terms), CutoffLabel: proposaldomain.CutoffLabel(terms),
 		FailedFee: terms.FailedDeliveryFee, FailedFeeLabel: kernel.FormatRupiah(terms.FailedDeliveryFee), Note: terms.Note, Lines: lines,
 	}
 }

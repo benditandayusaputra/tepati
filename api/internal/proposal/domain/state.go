@@ -86,7 +86,7 @@ func ChangedTerms(previous, next Terms) []string {
 		field     string
 		isChanged bool
 	}{
-		{"settlement_schedule", previous.SettlementSchedule != next.SettlementSchedule},
+		{"settlement_schedule", ScheduleLabel(previous) != ScheduleLabel(next)},
 		{"payment_term_days", previous.PaymentTermDays != next.PaymentTermDays},
 		{"count_rhythm", previous.CountRhythm != next.CountRhythm},
 		{"standing_schedule", StandingLabel(previous) != StandingLabel(next)},

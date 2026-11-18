@@ -1,4 +1,6 @@
 <script lang="ts">
+  import BagikanTautan from '#lib/features/jastip/BagikanTautan.svelte';
+  import DaftarUlasan from '#lib/features/jastip/DaftarUlasan.svelte';
   import { trustLabel } from '#lib/features/jastip/labels.ts';
   import KartuSesi from '#lib/features/publik/KartuSesi.svelte';
   import type { PageProps } from './$types';
@@ -34,4 +36,12 @@
       {/each}
     </ul>
   </section>
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-5 laptop:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <DaftarUlasan rating={profile.rating} reviews={profile.reviews} />
+    <BagikanTautan
+      path="/j/{profile.slug}"
+      text="Lihat jastiper {profile.name} di Tepati:"
+      heading="Bagikan profil"
+    />
+  </div>
 </div>

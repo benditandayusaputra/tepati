@@ -10,6 +10,7 @@ export const ORDER_STATUS: Record<string, string> = {
   COMPLETED: 'Selesai',
   EXPIRED: 'Kedaluwarsa',
   CANCELLED: 'Dibatalkan',
+  DEFAULTED: 'Wanprestasi pemesan',
 };
 
 export const LINE_STATUS: Record<string, string> = {
@@ -62,4 +63,53 @@ export function feeLabel(session: JastipSession): string {
 
 export function trustLabel(limit: number, held: number): string {
   return `Batas dana titipan ${formatRupiah(limit)}. Sedang dipakai ${formatRupiah(held)}.`;
+}
+
+export const CANCEL_BY: Record<string, string> = {
+  BUYER: 'Dibatalkan pemesan',
+  JASTIPER: 'Dibatalkan jastiper',
+  LATE: 'Dibatalkan karena terlambat',
+};
+
+export const ORDER_GROUP_LABEL = { berjalan: 'Berjalan', selesai: 'Selesai', batal: 'Batal' };
+
+export const SESSION_GROUP_LABEL = { berjalan: 'Berjalan', draf: 'Draf', riwayat: 'Riwayat' };
+
+export const RATING_WORDS: Record<number, string> = {
+  1: 'Buruk',
+  2: 'Kurang',
+  3: 'Cukup',
+  4: 'Baik',
+  5: 'Sangat baik',
+};
+
+export const SEARCH_SORTS: Record<string, string> = {
+  deadline: 'Batas pesan terdekat',
+  arrival: 'Tiba tercepat',
+  tier: 'Tingkat tertinggi',
+};
+
+export const TIER_FILTERS: Record<string, string> = {
+  '': 'Semua tingkat',
+  '2': 'Tingkat 2 ke atas',
+  '3': 'Tingkat 3',
+};
+
+export const HANDOVER_FILTERS: Record<string, string> = { '': 'Semua cara', ...HANDOVERS };
+
+export const PAYMENT_KIND: Record<string, string> = {
+  PAYMENT: 'Pembayaran',
+  REFUND: 'Pengembalian',
+};
+
+export const PLACE_UNKNOWN = 'Tempat belum diisi';
+
+export const RATING_SCALE = 5;
+const TENTHS = 10;
+
+export function ratingValue(averageTenths: number): string {
+  return (averageTenths / TENTHS).toLocaleString('id-ID', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 }

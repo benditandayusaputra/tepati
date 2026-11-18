@@ -118,10 +118,17 @@ test(
       `jastip/orders/${orderID}`,
       `ledger/materials/${materialID}/movements`,
       `ledger/assets/${assetID}/schedule`,
+      `jastip/sessions/${sessionID}/shopping`,
+      `stock/partnerships/${partnershipID}/products/${roti}`,
     ];
     for (const path of privatePaths) {
       const response = await outsider.page.request.get(`/api/${path}`);
       expect(response.status(), path).toBe(404);
+    }
+    for (const list of ['drops', 'counts', 'settlements', 'disputes']) {
+      const response = await outsider.page.request.get(`/api/${list}?mitra=${partnershipID}`);
+      expect(response.status(), list).toBe(200);
+      expect(((await response.json()) as { data: unknown[] }).data, list).toEqual([]);
     }
     const ownView = await consignor.page.request.get(`/api/ledger/entries/${entryID}`);
     expect(ownView.status()).toBe(200);

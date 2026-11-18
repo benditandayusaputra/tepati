@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { percentOf } from '#lib/domain/grafik.ts';
   import { formatDateTimeInZone } from '#lib/domain/zones.ts';
+  import KemajuanSesi from '#lib/features/jastip/KemajuanSesi.svelte';
   import { SESSION_STATUS } from '#lib/features/jastip/labels.ts';
+  import Chip from '#lib/ui/Chip.svelte';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
-  import { deadlineLabel, LABELS, progressLabel } from './labels';
+  import { deadlineLabel, LABELS } from './labels';
   import type { SessionProgress } from './types';
 
   interface Props {
@@ -16,12 +17,6 @@
 
   const id = $props.id();
 </script>
-
-{#snippet bar(percent: number)}
-  <div class="h-2 rounded-cap bg-karbon-lembut" aria-hidden="true">
-    <div class="h-2 rounded-cap bg-karbon" style:width="{percent}%"></div>
-  </div>
-{/snippet}
 
 <section
   aria-labelledby="{id}-judul"
@@ -41,21 +36,12 @@
               href="/app/jastip/sesi/{session.id}"
               class="inline-flex min-h-11 items-center font-bold no-underline">{session.title}</a
             >
-            <span class="rounded-cap bg-karbon-lembut px-2 text-[13px] font-semibold text-karbon">
-              {SESSION_STATUS[session.status] ?? session.status}
-            </span>
+            <Chip label={SESSION_STATUS[session.status] ?? session.status} />
           </div>
           <p class="text-kecil text-tinta-redup">
             {deadlineLabel(formatDateTimeInZone(session.order_deadline, timezone))}
           </p>
-          <p class="text-kecil angka">
-            {progressLabel(session.orders, session.order_quota, LABELS.orderNoun)}
-          </p>
-          {@render bar(percentOf(session.orders, session.order_quota))}
-          <p class="text-kecil angka">
-            {progressLabel(session.units_bought, session.units_ordered, LABELS.boughtNoun)}
-          </p>
-          {@render bar(percentOf(session.units_bought, session.units_ordered))}
+          <KemajuanSesi {session} />
         </li>
       {/each}
     </ul>

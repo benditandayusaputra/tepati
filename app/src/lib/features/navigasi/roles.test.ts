@@ -17,8 +17,11 @@ const EXISTING_ROUTES = [
   '/app/dokumen',
   '/app/catat',
   '/app/jadwal',
-  '/app/jastip',
+  '/app/jastip/sesi',
   '/app/jastip/sesi/baru',
+  '/app/jastip/belanja',
+  '/app/jastip/pesanan',
+  '/app/jastip/uang',
   '/app/buku',
   '/app/buku/laporan',
   '/app/laporan',
@@ -98,6 +101,24 @@ describe('29.7 navigasi peran tanpa titip jual', () => {
     expect(hrefs).not.toContain('/app/sesi');
     expect(hrefs).not.toContain('/app/belanja');
     expect(hrefs).not.toContain('/app/pesanan');
+  });
+
+  it('29.7 jastiper di HP: Beranda, Sesi, Belanja, Uang', () => {
+    expect(NAVIGATION.jastiper.primary.map((item) => item.label)).toEqual([
+      'Beranda',
+      'Sesi',
+      'Belanja',
+      'Uang',
+    ]);
+    const groups = NAVIGATION.jastiper.groups;
+    expect(currentPlace(groups, '/app/jastip/sesi/baru')?.item.label).toBe('Buka sesi');
+    expect(currentPlace(groups, '/app/jastip/sesi/abc/belanja')?.item.label).toBe('Sesi');
+    expect(currentPlace(groups, '/app/jastip/pesanan/abc')?.item.label).toBe('Pesanan');
+  });
+
+  it('29.7 pemesan membuka Pesanan saya di daftar pesanan jastip', () => {
+    const groups = NAVIGATION.pemesan.groups;
+    expect(currentPlace(groups, '/app/jastip/pesanan/abc')?.item.label).toBe('Pesanan saya');
   });
 
   it('peran mengikuti tipe usaha, tanpa usaha berarti pemesan', () => {

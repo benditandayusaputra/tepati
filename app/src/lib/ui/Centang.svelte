@@ -4,10 +4,12 @@
   interface Props {
     name: string;
     error?: string;
+    value?: string;
+    checked?: boolean;
     children: Snippet;
   }
 
-  let { name, error, children }: Props = $props();
+  let { name, error, value, checked, children }: Props = $props();
   const id = $props.id();
 </script>
 
@@ -16,6 +18,8 @@
     <input
       {id}
       {name}
+      {value}
+      {checked}
       type="checkbox"
       aria-invalid={error ? 'true' : undefined}
       aria-describedby={error ? `${id}-galat` : undefined}

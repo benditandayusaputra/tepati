@@ -85,6 +85,15 @@ describe('FR-RPT-07 laporan jastip per sesi', () => {
     expect(block?.rows[0]?.values[defaulted?.key ?? '']).toBe(1);
     expect(block?.total?.values).toMatchObject({ orders: 3, fee: 15000 });
   });
+
+  it('FR-RPT-07 kompensasi wanprestasi di kolom, total, dan KPI', () => {
+    const sheet = jastipSheet(jastipReport(), 'Jastip Laras');
+    const block = sheet.blocks[0];
+    const column = block?.columns.find((item) => item.label === 'Kompensasi wanprestasi');
+    expect(block?.rows[0]?.values[column?.key ?? '']).toBe(15000);
+    expect(block?.total?.values[column?.key ?? '']).toBe(15000);
+    expect(sheet.kpis.find((item) => item.label === 'Kompensasi wanprestasi')?.value).toBe(15000);
+  });
 });
 
 describe('FR-RPT-09 pengeluaran pemesan', () => {

@@ -5,14 +5,21 @@
   import Isian from '#lib/ui/Isian.svelte';
   import IsianRupiah from '#lib/ui/IsianRupiah.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
-  import type { JastipOrder, OrderLine } from './types';
 
   interface Props {
-    order: JastipOrder;
-    line: OrderLine;
+    lineID: string;
+    lineQty: number;
+    subject: string;
+    orderNumber: string;
+    timezone: string;
+    sharedReceipt?: string | null;
   }
 
-  let { order, line }: Props = $props();
+  let { lineID, lineQty, subject, orderNumber, timezone, sharedReceipt = null }: Props = $props();
+
+  const UNAVAILABLE_NOTE = 'Tidak tersedia di tempat belanja';
+  const SHARED_NOTE = 'Memakai foto struk di tempat ini.';
+
   const action = new ActionState();
   let qty = $state<number | null>(null);
   let total = $state<number | null>(null);
@@ -20,46 +27,50 @@
 
   function stamp(): string {
     return photoStampText({
-      documentNumber: order.number,
+      documentNumber: orderNumber,
       stage: 'KIRIM',
       takenAt: new Date(),
-      timezone: order.session.timezone,
+      timezone,
     });
   }
 
   function record(isBought: boolean) {
     void action.run({
       method: 'POST',
-      path: `/jastip/lines/${line.id}/shopping`,
+      path: `/jastip/lines/${lineID}/shopping`,
       body: {
         is_bought: isBought,
-        qty: qty ?? line.qty,
+        qty: qty ?? lineQty,
         total: total ?? 0,
-        receipt_file_id: photos[0] ?? null,
-        note: isBought ? '' : 'Tidak tersedia di tempat belanja',
+        receipt_file_id: photos[0] ?? sharedReceipt,
+        note: isBought ? '' : UNAVAILABLE_NOTE,
       },
     });
   }
 </script>
 
 <div class="flex flex-col gap-2 border-t border-garis-tipis pt-2">
-  {#if action.error}<p role="alert" class="text-kecil font-semibold text-cap-merah">
-      {action.error}
-    </p>{/if}
+  {#if action.error}
+    <p role="alert" class="text-kecil font-semibold text-cap-merah">{action.error}</p>
+  {/if}
   <div class="grid grid-cols-[minmax(0,1fr)] gap-2 tablet:grid-cols-2">
     <Isian
-      label="Jumlah terbeli {line.name}"
+      label="Jumlah terbeli {subject}"
       name="qty"
       type="number"
       min="1"
-      max={line.qty}
+      max={lineQty}
       bind:value={qty}
     />
-    <IsianRupiah label="Total struk {line.name}" name="total" bind:amount={total} />
+    <IsianRupiah label="Total struk {subject}" name="total" bind:amount={total} />
   </div>
-  <FotoBukti label="Foto struk {line.name}" bind:photos {stamp} max={1} />
+  {#if sharedReceipt}
+    <p class="text-kecil text-tinta-redup">{SHARED_NOTE}</p>
+  {:else}
+    <FotoBukti label="Foto struk {subject}" bind:photos {stamp} max={1} />
+  {/if}
   <div class="flex flex-wrap gap-2">
-    <Tombol onclick={() => record(true)} isBusy={action.isBusy}>Simpan terbeli {line.name}</Tombol>
-    <Tombol variant="garis" onclick={() => record(false)}>{line.name} tidak tersedia</Tombol>
+    <Tombol onclick={() => record(true)} isBusy={action.isBusy}>Simpan terbeli {subject}</Tombol>
+    <Tombol variant="garis" onclick={() => record(false)}>{subject} tidak tersedia</Tombol>
   </div>
 </div>

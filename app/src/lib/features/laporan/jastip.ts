@@ -11,6 +11,7 @@ function jastipValues(figures: JastipFigures): Record<string, number> {
     cancelled: figures.cancelled_orders,
     expired: figures.expired_orders,
     defaulted: figures.defaulted_orders,
+    compensation: figures.compensation_amount,
     goods: figures.goods_amount,
     fee: figures.fee_amount,
     shipping: figures.shipping_amount,
@@ -26,6 +27,7 @@ const JASTIP_COLUMNS = [
   column('cancelled', 'Dibatalkan', 'count'),
   column('expired', 'Kedaluwarsa', 'count'),
   column('defaulted', 'Wanprestasi', 'count'),
+  column('compensation', 'Kompensasi wanprestasi', 'rupiah'),
   column('goods', 'Nilai barang', 'rupiah'),
   column('fee', 'Upah', 'rupiah'),
   column('shipping', 'Ongkir', 'rupiah'),
@@ -42,6 +44,8 @@ function jastipKpis(totals: JastipFigures): ReportKpi[] {
     fee,
     kpi('Ongkir', totals.shipping_amount, 'rupiah'),
     kpi('Pengembalian dana', totals.refund_amount, 'rupiah'),
+    kpi('Pesanan wanprestasi', totals.defaulted_orders, 'count'),
+    kpi('Kompensasi wanprestasi', totals.compensation_amount, 'rupiah'),
   ];
 }
 

@@ -147,6 +147,7 @@ function jastipFigures(overrides: Partial<JastipFigures> = {}): JastipFigures {
     cancelled_orders: 0,
     expired_orders: 0,
     defaulted_orders: 0,
+    compensation_amount: 0,
     goods_amount: 150000,
     fee_amount: 15000,
     shipping_amount: 48000,
@@ -156,7 +157,7 @@ function jastipFigures(overrides: Partial<JastipFigures> = {}): JastipFigures {
 }
 
 export function jastipReport(): JastipReport {
-  const session = jastipFigures({ defaulted_orders: 1, orders: 3 });
+  const session = jastipFigures({ defaulted_orders: 1, compensation_amount: 15000, orders: 3 });
   return {
     timezone: 'Asia/Jakarta',
     period: PERIOD,

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import postcss from 'postcss';
 import { parse as parseSvelte } from 'svelte/compiler';
@@ -76,7 +76,9 @@ function trackedFiles(root) {
 function main(args) {
   const root = process.env.INIT_CWD ?? process.cwd();
   const candidates = args.length > 0 ? args : trackedFiles(root);
-  const paths = candidates.filter((path) => CHECKED_EXTENSIONS.has(extname(path)));
+  const paths = candidates.filter(
+    (path) => CHECKED_EXTENSIONS.has(extname(path)) && existsSync(resolve(root, path)),
+  );
   let failed = false;
   for (const path of paths) {
     const lines = findCommentLines(path, readFileSync(resolve(root, path), 'utf8'));

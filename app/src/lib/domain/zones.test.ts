@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   clockToMinutes,
   formatDateTimeInZone,
+  formatTimeInZone,
+  isoToLocalInput,
   localToISO,
   minutesToClock,
   zoneLabel,
@@ -37,5 +39,16 @@ describe('localToISO', () => {
   it('menambahkan selisih zona usaha', () => {
     expect(localToISO('2026-12-18T09:30', 'Asia/Makassar')).toBe('2026-12-18T09:30:00+08:00');
     expect(localToISO('2026-12-18T09:30', 'Eropa/Lain')).toBe('2026-12-18T09:30:00+07:00');
+  });
+});
+
+describe('17.2 jam sesi jastip', () => {
+  it('isi datetime-local mengikuti zona sesi', () => {
+    expect(isoToLocalInput('2026-12-18T02:30:00Z', 'Asia/Makassar')).toBe('2026-12-18T10:30');
+    expect(isoToLocalInput('2026-12-18T17:05:00Z', 'Asia/Jakarta')).toBe('2026-12-19T00:05');
+  });
+
+  it('jam saja untuk keterangan KPI', () => {
+    expect(formatTimeInZone('2026-12-14T03:00:00Z', 'Asia/Jakarta')).toMatch(/^10[.:]00 WIB$/);
   });
 });

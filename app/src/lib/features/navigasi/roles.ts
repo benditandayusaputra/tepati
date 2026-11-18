@@ -35,8 +35,12 @@ const PROPOSALS: NavItem = { label: 'Ajuan', href: '/app/ajuan', icon: 'perjanji
 const DOCUMENTS: NavItem = { label: 'Dokumen', href: '/app/dokumen', icon: 'segel' };
 const DELIVERY: NavItem = { label: 'Antar', href: '/app/antar', icon: 'antar' };
 const RECORD: NavItem = { label: 'Catat titipan', href: '/app/catat', icon: 'catat' };
-const JASTIP: NavItem = { label: 'Sesi dan pesanan', href: '/app/jastip', icon: 'tas' };
-const ORDERS: NavItem = { label: 'Pesanan saya', href: '/app/jastip', icon: 'struk' };
+const SESSIONS: NavItem = { label: 'Sesi', href: '/app/jastip/sesi', icon: 'tas' };
+const SHOPPING: NavItem = { label: 'Belanja', href: '/app/jastip/belanja', icon: 'keranjang' };
+const INCOMING: NavItem = { label: 'Pesanan', href: '/app/jastip/pesanan', icon: 'struk' };
+const MONEY: NavItem = { label: 'Uang', href: '/app/jastip/uang', icon: 'dompet' };
+const NEW_SESSION: NavItem = { label: 'Buka sesi', href: '/app/jastip/sesi/baru', icon: 'tambah' };
+const ORDERS: NavItem = { label: 'Pesanan saya', href: '/app/jastip/pesanan', icon: 'struk' };
 const FIND_JASTIP: NavItem = { label: 'Cari jastip', href: '/jastip', icon: 'keranjang' };
 const REPORTS: NavItem = { label: 'Laporan', href: '/app/laporan', icon: 'laporan' };
 
@@ -110,20 +114,12 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
   },
   jastiper: {
     groups: [
-      {
-        label: 'Ruang kerja',
-        items: [
-          HOME,
-          TASKS,
-          JASTIP,
-          { label: 'Buka sesi', href: '/app/jastip/sesi/baru', icon: 'tambah' },
-        ],
-      },
-      { label: 'Kelola usaha', items: [DOCUMENTS] },
+      { label: 'Ruang kerja', items: [HOME, TASKS, SESSIONS, SHOPPING, INCOMING, MONEY] },
+      { label: 'Kelola usaha', items: [NEW_SESSION, DOCUMENTS] },
       LEDGER,
       accountGroup(BUSINESS_PROFILE),
     ],
-    primary: [HOME, { ...JASTIP, label: 'Jastip' }, TASKS, LEDGER.items[0]!],
+    primary: [HOME, SESSIONS, SHOPPING, MONEY],
   },
   pemesan: {
     groups: [

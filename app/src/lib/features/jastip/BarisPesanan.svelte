@@ -4,9 +4,10 @@
   import KonfirmasiIdentitas from '#lib/features/akun/KonfirmasiIdentitas.svelte';
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
+  import { useToasts } from '#lib/ui/toast.svelte.ts';
   import CatatBelanja from './CatatBelanja.svelte';
   import { LINE_STATUS } from './labels';
-  import type { JastipOrder } from './types';
+  import type { JastipOrder, OrderLine } from './types';
 
   interface Props {
     order: JastipOrder;
@@ -14,27 +15,39 @@
 
   let { order }: Props = $props();
   const action = new ActionState();
+  const toasts = useToasts();
+  const CANCELLABLE_ORDER = new Set(['AGREED', 'ACTIVE']);
   let canShop = $derived(!order.is_buyer && order.status === 'ACTIVE');
+  let canCancelLine = $derived(order.is_buyer && CANCELLABLE_ORDER.has(order.status));
 
   function decide(lineID: string, verb: 'approve' | 'decline') {
     void action.run({ method: 'POST', path: `/jastip/lines/${lineID}/${verb}` });
   }
+
+  function cancelLine(line: OrderLine) {
+    void action.run({
+      method: 'POST',
+      path: `/jastip/lines/${line.id}/cancel`,
+      onDone: () => {
+        toasts.show({ tone: 'berhasil', message: `${line.name} dibatalkan dari pesanan.` });
+      },
+    });
+  }
 </script>
 
-<section
-  aria-labelledby="barang-pesanan"
-  class="flex flex-col gap-3 rounded-kartu bg-lembar p-5 shadow-lembar"
->
+<section aria-labelledby="barang-pesanan" class="flex flex-col gap-3 rounded-kartu bg-lembar p-5">
   <h2 id="barang-pesanan" class="text-judul-kartu font-bold">Barang</h2>
   {#if action.error}<p role="alert" class="font-semibold text-cap-merah">{action.error}</p>{/if}
   {#each order.lines as line (line.id)}
     <article aria-label={line.name} class="flex flex-col gap-1">
       <h3 class="font-bold">{line.name} x{line.qty}</h3>
-      <p class="text-kecil">
+      <p class="text-kecil angka">
         Perkiraan {formatRupiah(line.estimate)}, batas {formatRupiah(line.cap)} per unit.
-        {LINE_STATUS[line.status] ?? line.status}{line.status === 'BOUGHT'
-          ? `, struk ${formatRupiah(line.line_total)}`
-          : ''}
+      </p>
+      <p class="text-kecil">
+        <span>{LINE_STATUS[line.status] ?? line.status}</span>{#if line.status === 'BOUGHT'}<span
+            class="angka">, struk {formatRupiah(line.line_total)}</span
+          >{/if}
       </p>
       {#if line.status === 'AWAITING_APPROVAL' && line.approval_total !== null}
         <p class="text-kecil font-semibold text-cap-merah">
@@ -51,8 +64,19 @@
           </div>
         {/if}
       {/if}
+      {#if canCancelLine && line.status === 'PENDING'}
+        <Tombol variant="garis" class="w-fit" onclick={() => cancelLine(line)}
+          >Batalkan {line.name}</Tombol
+        >
+      {/if}
       {#if canShop && line.status === 'PENDING'}
-        <CatatBelanja {order} {line} />
+        <CatatBelanja
+          lineID={line.id}
+          lineQty={line.qty}
+          subject={line.name}
+          orderNumber={order.number}
+          timezone={order.session.timezone}
+        />
       {/if}
     </article>
   {/each}

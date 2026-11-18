@@ -83,6 +83,7 @@ export interface JastipFigures {
   cancelled_orders: number;
   expired_orders: number;
   defaulted_orders: number;
+  compensation_amount: number;
   goods_amount: number;
   fee_amount: number;
   shipping_amount: number;

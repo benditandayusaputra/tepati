@@ -12,7 +12,7 @@ Karya untuk Techcomfest 2027, kategori Web Application.
 
 ## Masalah yang diselesaikan
 
-- Titip jual: jumlah sisa di warung cuma diingat, toko tutup tanpa kabar saat roti sudah diantar, dan setoran molor tanpa catatan siapa berutang berapa.
+- Titip jual: jumlah sisa di warung cuma diingat, toko tutup tanpa kabar saat roti sudah diantar, dan setoran tertunda tanpa catatan siapa berutang berapa.
 - Jastip: pemesan sudah membayar DP lalu jastipernya menghilang, dan harga barang berubah tanpa persetujuan.
 
 ## Fitur utama

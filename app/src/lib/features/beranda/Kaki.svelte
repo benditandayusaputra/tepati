@@ -18,7 +18,6 @@
       title: 'Bantuan',
       links: [
         { href: '#alur', label: 'Cara kerja' },
-        { href: '#coba', label: 'Nota rangkap' },
         { href: '/cari/toko', label: 'Cari toko' },
         { href: '/jastip', label: 'Cari sesi jastip' },
       ],

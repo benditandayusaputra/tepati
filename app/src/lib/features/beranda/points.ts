@@ -19,7 +19,7 @@ export const PROBLEMS: IconPoint[] = [
   },
   {
     icon: 'jam',
-    title: 'Setoran molor tanpa catatan',
+    title: 'Setoran tertunda tanpa catatan',
     body: 'Tidak ada bukti siapa berutang berapa sejak kapan.',
   },
 ];

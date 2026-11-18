@@ -15,6 +15,9 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/platform/config"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/notify"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/webpush"
+	reporthttp "github.com/benditandayusaputra/tepati/api/internal/report/adapter/http"
+	reportstore "github.com/benditandayusaputra/tepati/api/internal/report/adapter/store"
+	reportusecase "github.com/benditandayusaputra/tepati/api/internal/report/usecase"
 	taskhttp "github.com/benditandayusaputra/tepati/api/internal/task/adapter/http"
 	taskstore "github.com/benditandayusaputra/tepati/api/internal/task/adapter/store"
 	taskusecase "github.com/benditandayusaputra/tepati/api/internal/task/usecase"
@@ -32,6 +35,8 @@ func registerInbox(app *fiber.App, k kit, deps inboxDeps) error {
 	}).Register(app)
 	tasks := &taskusecase.Service{Repository: taskstore.New(k.pool), Clock: k.clock}
 	taskhttp.NewHandler(tasks, deps.auth, k.responder, k.logger).Register(app)
+	reports := &reportusecase.Service{Repository: reportstore.New(k.pool), Clock: k.clock}
+	reporthttp.NewHandler(reporthttp.Dependencies{Service: reports, Auth: deps.auth, Responder: k.responder, Logger: k.logger}).Register(app)
 	return registerPush(app, k, deps)
 }
 

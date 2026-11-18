@@ -65,6 +65,8 @@ type Repository interface {
 	OrderRepository
 	PaymentRepository
 	PublicRepository
+	JastiperSummaryRepository
+	BuyerSummaryRepository
 }
 
 type SessionRepository interface {

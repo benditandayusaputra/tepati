@@ -184,3 +184,83 @@ WHERE s.status = 'OPEN' AND s.order_deadline > @now AND o.status = 'ACTIVE'
     AND (@jastiper_org_id::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR s.jastiper_org_id = @jastiper_org_id::uuid)
 ORDER BY s.order_deadline, s.id
 LIMIT 50;
+
+-- name: SummarySessions :many
+SELECT s.id, s.code, s.title, s.status, s.order_deadline, s.order_quota,
+    count(DISTINCT o.id)::bigint AS orders,
+    COALESCE(sum(l.qty) FILTER (WHERE l.status NOT IN ('CANCELLED', 'DECLINED_BY_BUYER')), 0)::bigint AS units_ordered,
+    COALESCE(sum(l.bought_qty), 0)::bigint AS units_bought
+FROM jastip_sessions s
+LEFT JOIN jastip_orders o ON o.session_id = s.id AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING', 'COMPLETED')
+LEFT JOIN jastip_order_lines l ON l.order_id = o.id
+WHERE s.jastiper_org_id = @jastiper_org_id AND s.status IN ('OPEN', 'CLOSED', 'SHOPPING', 'DELIVERING')
+GROUP BY s.id, s.code, s.title, s.status, s.order_deadline, s.order_quota
+ORDER BY s.order_deadline, s.code;
+
+-- name: RefundObligationOrders :many
+SELECT o.id FROM jastip_orders o
+JOIN jastip_sessions s ON s.id = o.session_id
+WHERE s.jastiper_org_id = @jastiper_org_id
+    AND (o.refund_due_at IS NOT NULL OR (o.status IN ('EXPIRED', 'CANCELLED') AND (
+        SELECT COALESCE(sum(CASE WHEN p.kind = 'PAYMENT' AND p.status IN ('PENDING_CONFIRMATION', 'CONFIRMED') THEN p.amount
+            WHEN p.kind = 'REFUND' AND p.status = 'CONFIRMED' THEN -p.amount ELSE 0 END), 0)
+        FROM jastip_payments p WHERE p.order_id = o.id) > 0))
+ORDER BY o.refund_due_at NULLS LAST, o.number;
+
+-- name: JastiperMoney :one
+SELECT
+    (SELECT COALESCE(sum(CASE WHEN p.kind = 'PAYMENT' THEN p.amount ELSE -p.amount END), 0)
+        FROM jastip_payments p
+        JOIN jastip_orders o ON o.id = p.order_id
+        JOIN jastip_sessions s ON s.id = o.session_id
+        WHERE s.jastiper_org_id = @jastiper_org_id AND p.status = 'CONFIRMED'
+            AND COALESCE(p.reviewed_at, p.created_at) >= @from_at::timestamptz
+            AND COALESCE(p.reviewed_at, p.created_at) < @to_at::timestamptz
+    )::bigint AS money_received,
+    (SELECT COALESCE(sum(o.bill_fee), 0)
+        FROM jastip_orders o
+        JOIN jastip_sessions s ON s.id = o.session_id
+        WHERE s.jastiper_org_id = @jastiper_org_id AND o.status = 'COMPLETED'
+            AND o.received_at >= @from_at::timestamptz AND o.received_at < @to_at::timestamptz
+    )::bigint AS fee_earned;
+
+-- name: DailyOrders :many
+SELECT (o.agreed_at AT TIME ZONE @timezone::text)::date AS day, count(*)::bigint AS orders,
+    COALESCE(sum(COALESCE(o.bill_total, o.estimate_total)), 0)::bigint AS amount
+FROM jastip_orders o
+JOIN jastip_sessions s ON s.id = o.session_id
+WHERE s.jastiper_org_id = @jastiper_org_id AND o.status NOT IN ('EXPIRED', 'CANCELLED')
+    AND o.agreed_at >= @from_at::timestamptz AND o.agreed_at < @to_at::timestamptz
+GROUP BY 1
+ORDER BY 1;
+
+-- name: BuyerHeldFunds :many
+SELECT j.id AS jastiper_org_id, j.name AS jastiper_name,
+    sum(CASE WHEN p.kind = 'PAYMENT' AND p.status IN ('PENDING_CONFIRMATION', 'CONFIRMED') THEN p.amount
+        WHEN p.kind = 'REFUND' AND p.status = 'CONFIRMED' THEN -p.amount ELSE 0 END)::bigint AS held
+FROM jastip_orders o
+JOIN jastip_sessions s ON s.id = o.session_id
+JOIN organizations j ON j.id = s.jastiper_org_id
+JOIN jastip_payments p ON p.order_id = o.id
+WHERE o.buyer_user_id = @buyer_user_id AND o.received_at IS NULL AND o.status NOT IN ('COMPLETED', 'EXPIRED')
+GROUP BY j.id, j.name
+HAVING sum(CASE WHEN p.kind = 'PAYMENT' AND p.status IN ('PENDING_CONFIRMATION', 'CONFIRMED') THEN p.amount
+    WHEN p.kind = 'REFUND' AND p.status = 'CONFIRMED' THEN -p.amount ELSE 0 END) > 0
+ORDER BY held DESC, j.name;
+
+-- name: BuyerRunningOrders :many
+SELECT o.id, o.number, o.status, o.estimate_total, o.bill_total, o.agreed_at, o.bill_issued_at, o.shipped_at, o.received_at,
+    s.title AS session_title, j.name AS jastiper_name
+FROM jastip_orders o
+JOIN jastip_sessions s ON s.id = o.session_id
+JOIN organizations j ON j.id = s.jastiper_org_id
+WHERE o.buyer_user_id = @buyer_user_id AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING')
+ORDER BY o.agreed_at DESC;
+
+-- name: BuyerSpent :one
+SELECT COALESCE(sum(CASE WHEN p.kind = 'PAYMENT' THEN p.amount ELSE -p.amount END), 0)::bigint AS spent
+FROM jastip_payments p
+JOIN jastip_orders o ON o.id = p.order_id
+WHERE o.buyer_user_id = @buyer_user_id AND p.status = 'CONFIRMED'
+    AND COALESCE(p.reviewed_at, p.created_at) >= @from_at::timestamptz
+    AND COALESCE(p.reviewed_at, p.created_at) < @to_at::timestamptz;

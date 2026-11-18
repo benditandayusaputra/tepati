@@ -34,6 +34,7 @@ func (h *Handler) Register(router fiber.Router) {
 	router.Get("/public/jastip/:code", h.public)
 	router.Get("/public/jastipers/:slug", h.jastiper)
 	group := router.Group("/jastip", h.auth.RequireSession)
+	h.registerSummary(group)
 	group.Get("/dashboard", h.dashboard)
 	group.Get("/my-orders", h.myOrders)
 	group.Post("/sessions", h.createSession)
@@ -80,16 +81,6 @@ func idOf(c fiber.Ctx) (uuid.UUID, error) {
 		return uuid.Nil, kernel.ErrNotFound
 	}
 	return id, nil
-}
-
-func (h *Handler) simple(apply func(context.Context, usecase.Actor, uuid.UUID) error) fiber.Handler {
-	return func(c fiber.Ctx) error {
-		id, err := idOf(c)
-		if err != nil {
-			return h.responder.Error(c, h.logger, err)
-		}
-		return h.responder.Result(c, h.logger, fiber.Map{"id": id}, apply(c.Context(), actorOf(c), id))
-	}
 }
 
 type sessionBody struct {

@@ -35,9 +35,19 @@ Catatan ini menjelaskan kode di `api/internal/jastip` dan layar di `app/src/rout
 
 Port `Journal` diteruskan ke modul pembukuan: pembayaran pemesan kas / 2104, pengembalian 2104 / kas, Nota Belanja 1202 / kas (1306 untuk harga pas), ongkir `ACTUAL_CAPPED` 1202 / kas (lainnya 6109), barang diterima 2104 / 1202, 4104, 4106. Hasilnya AK-5: saldo 2104 dan 1202 nol dan pendapatan hanya upah.
 
+## Ringkasan beranda jastiper dan pemesan
+
+Dua endpoint baca untuk beranda (19.2), di `usecase/summary.go` dan `adapter/http/summary.go`. Jendela 30 hari lokal, batas hari dan isian harian dari `report/domain` (`Window`, `Period.Bounds`, `FillDays`), sehingga aturan hari hanya punya satu pelaksana.
+
+- `GET /jastip/summary` (pemilik usaha JASTIPER): tingkat, batas dan dana titipan (angka yang sama dengan meter `/jastip/dashboard`), jumlah pesanan dan nilai per hari, uang diterima (pembayaran dikurangi pengembalian `CONFIRMED`), upah dari pesanan `COMPLETED`, sesi berjalan dengan pesanan, unit dipesan dan unit terbeli, wajib dikembalikan, dan saran INS-11 serta INS-12. Saat jastiper dibekukan, tidak ada sesi yang dianggap buka, jadi INS-11 tidak muncul. Bukan jastiper: 404 bila tidak punya usaha, 409 `JASTIPER_ONLY` bila punya usaha jenis lain.
+- `GET /jastip/buyer-summary` (pengguna mana pun): belanja 30 hari, dana yang masih ditahan per jastiper (predikat sama dengan `HeldFunds`, jadi totalnya cocok dengan meter jastiper), dan pesanan berjalan. Jendela 30 hari memakai zona `Asia/Jakarta` karena pemesan tidak punya zona usaha.
+- Wajib dikembalikan dihitung dari `obligationsOf` per pesanan (N+1 sengaja, N kecil): pesanan dengan `refund_due_at` ditambah pesanan `EXPIRED` atau `CANCELLED` yang masih memegang uang pemesan. Yang terakhir belum punya tanggal jatuh tempo, jadi ikut dihitung tetapi tidak mengisi `next_due_at` dan tidak memicu INS-12.
+- Isolasi: kueri jastiper dibatasi `jastiper_org_id` milik pemanggil, kueri pemesan dibatasi `buyer_user_id` pemanggil.
+
 ## Uji
 
 - Domain: `jastip/domain/money_test.go` (J1 sampai J7, BR-JST-19, EC-34, validasi sesi), `ledger/domain/jastip_test.go` (AK-5, AK-6).
+- Integrasi ringkasan: `jastip/usecase/summary_integration_test.go` (`TestFR_DSH_19_2_JastiperSummaryMeterMatchesDashboard`, `TestBR_RPT_02_JastiperSummaryIgnoresOtherJastiper`, `TestBR_RPT_01_BuyerSummaryShowsOnlyOwnOrders`, `TestBR_RPT_01_SummaryNeedsJastiperOwner`, `TestFR_RPT_09_BuyerHeldEqualsJastiperMeterForSoleBuyer`, `TestINS_12_RefundOwedListedWithDueDate`, `TestFR_DSH_19_2_CancelledPaidOrderCountsAsRefundOwed`, `TestINS_11_FrozenJastiperGetsNoShareSuggestion`).
 - Integrasi: `jastip/usecase/*_integration_test.go` (Alur F dengan jurnal AK-5, Alur G sampai beku dan dicairkan, EC-33 balapan kuota, EC-34, isolasi pesanan dan sesi).
 - Integrasi publik: `TestFR_PUB_04_JastiperProfileShowsTrustLimitAndOpenSessions`, `TestFR_PUB_06_OpenSessionListDropsSessionsPastDeadline`, `TestBR_AUTHZ_02_SessionDetailIsNotFoundForOtherBusinesses`.
 - E2E: `tests/jastip/e2e-17-alur-f`, `e2e-18-alur-g`, `e2e-19-batas-dana`, `tests/keamanan/e2e-24-isolasi`.

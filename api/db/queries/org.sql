@@ -121,3 +121,6 @@ UPDATE payment_methods SET is_active = false WHERE id = @id AND organization_id 
 SELECT u.id, u.email, u.full_name, u.email_verified_at, u.is_demo
 FROM users u JOIN memberships m ON m.user_id = u.id AND m.role = 'OWNER'
 WHERE m.organization_id = @organization_id;
+
+-- name: CountActiveProducts :one
+SELECT count(*) FROM products WHERE consignor_org_id = @consignor_org_id AND NOT is_archived;

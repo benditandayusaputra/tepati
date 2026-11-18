@@ -12,6 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const countActiveProducts = `-- name: CountActiveProducts :one
+SELECT count(*) FROM products WHERE consignor_org_id = $1 AND NOT is_archived
+`
+
+func (q *Queries) CountActiveProducts(ctx context.Context, consignorOrgID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveProducts, consignorOrgID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createMembership = `-- name: CreateMembership :exec
 INSERT INTO memberships (organization_id, user_id, role, created_at) VALUES ($1, $2, 'OWNER', $3)
 `

@@ -170,8 +170,12 @@ func (r repository) OwnerContact(ctx context.Context, orgID uuid.UUID) (usecase.
 	return usecase.Owner{UserID: row.ID, Email: row.Email, FullName: row.FullName, IsVerified: row.EmailVerifiedAt != nil || row.IsDemo}, nil
 }
 
-func (r repository) ActiveProductCount(context.Context, uuid.UUID) (int, error) {
-	return 0, nil
+func (r repository) ActiveProductCount(ctx context.Context, orgID uuid.UUID) (int, error) {
+	count, err := r.queries.CountActiveProducts(ctx, orgID)
+	if err != nil {
+		return 0, fmt.Errorf("count active products: %w", err)
+	}
+	return int(count), nil
 }
 
 func (r repository) EnqueueEmail(ctx context.Context, email usecase.Email) error {

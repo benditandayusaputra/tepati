@@ -99,9 +99,6 @@
     class="flex flex-col gap-3 rounded-kartu bg-lembar p-5 shadow-lembar"
   >
     <h2 id="aksi-hitung" class="text-judul-kartu font-bold">Tindakan</h2>
-    {#if action.message}<p role="status" class="font-semibold text-cap-hijau">
-        {action.message}
-      </p>{/if}
     {#if action.error}<p role="alert" class="font-semibold text-cap-merah">{action.error}</p>{/if}
     {#if count.settlement_id}
       <Tombol href="/app/setoran/{count.settlement_id}"

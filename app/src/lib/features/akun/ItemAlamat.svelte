@@ -2,7 +2,7 @@
   import { isServerFailure, retryToast } from '#lib/domain/feedback.ts';
   import { toLocalWhatsApp } from '#lib/domain/phone.ts';
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
-  import Dialog from '#lib/ui/Dialog.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import { useToasts } from '#lib/ui/toast.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { DeliveryAddress } from './addresses';
@@ -14,10 +14,19 @@
   let { address }: Props = $props();
   const action = new ActionState();
   const toasts = useToasts();
-  let isConfirming = $state(false);
+  const confirmation = useConfirmation();
+
+  async function askRemove() {
+    const isConfirmed = await confirmation.ask({
+      title: `Hapus alamat ${address.label}?`,
+      message:
+        'Alamat ini tidak lagi muncul saat memesan jastip. Pesanan yang sudah dibuat tetap memakai alamat yang tercatat di pesanan itu.',
+      confirmLabel: 'Hapus alamat',
+    });
+    if (isConfirmed) await remove();
+  }
 
   async function remove() {
-    isConfirming = false;
     const isRemoved = await action.run({
       method: 'DELETE',
       path: `/auth/me/addresses/${address.id}`,
@@ -42,21 +51,11 @@
     class="mt-2 self-start"
     variant="tolak"
     isBusy={action.isBusy}
-    onclick={() => (isConfirming = true)}
+    onclick={() => void askRemove()}
   >
     Hapus alamat {address.label}
   </Tombol>
   {#if action.error && !isServerFailure(action)}
     <p role="alert" class="text-kecil font-semibold text-cap-merah">{action.error}</p>
   {/if}
-  <Dialog title="Hapus alamat {address.label}?" bind:isOpen={isConfirming}>
-    <p class="mt-2">
-      Alamat ini tidak lagi muncul saat memesan jastip. Pesanan yang sudah dibuat tetap memakai
-      alamat yang tercatat di pesanan itu.
-    </p>
-    {#snippet actions()}
-      <Tombol variant="garis" onclick={() => (isConfirming = false)}>Batal</Tombol>
-      <Tombol variant="tolak" onclick={() => void remove()}>Hapus alamat</Tombol>
-    {/snippet}
-  </Dialog>
 </li>

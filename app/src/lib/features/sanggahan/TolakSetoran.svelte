@@ -44,9 +44,6 @@
   <h2 id="tolak-setoran" class="text-judul-kartu font-bold">
     {isStore ? 'Sanggah Setoran' : 'Tolak Setoran'}
   </h2>
-  {#if action.message}<p role="status" class="font-semibold text-cap-hijau">
-      {action.message}
-    </p>{/if}
   {#if action.error}<p role="alert" class="font-semibold text-cap-merah">{action.error}</p>{/if}
   {#if !isOpen}
     <Tombol variant="tolak" onclick={() => (isOpen = true)}>

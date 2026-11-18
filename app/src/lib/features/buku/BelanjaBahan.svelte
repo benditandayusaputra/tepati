@@ -47,7 +47,6 @@
 >
   <h2 class="text-judul-kartu font-bold">Catat pembelian bahan</h2>
   {#if action.error}<p role="alert" class="font-semibold text-cap-merah">{action.error}</p>{/if}
-  {#if action.message}<p role="status" class="text-kecil font-semibold">{action.message}</p>{/if}
   <Pilihan
     label="Bahan dibeli"
     name="material"

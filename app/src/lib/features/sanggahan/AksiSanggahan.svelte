@@ -3,6 +3,7 @@
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import Isian from '#lib/ui/Isian.svelte';
   import IsianPanjang from '#lib/ui/IsianPanjang.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import { changedProposal, type ProposalInputs } from './proposal';
   import type { DisputeDetail } from './types';
@@ -13,6 +14,12 @@
 
   let { dispute }: Props = $props();
   const action = new ActionState();
+  const confirmation = useConfirmation();
+  const WITHDRAW_PROMPT = {
+    title: 'Tarik sanggahan?',
+    message: 'Sanggahan ditutup dan catatan kembali seperti semula.',
+    confirmLabel: 'Tarik sanggahan',
+  };
   let mode = $state<'pilih' | 'usul' | 'pertahankan'>('pilih');
   let note = $state('');
   let values = $state<ProposalInputs>({});
@@ -44,9 +51,6 @@
   class="flex flex-col gap-3 rounded-kartu bg-lembar p-5 shadow-lembar"
 >
   <h2 id="aksi-sanggahan" class="text-judul-kartu font-bold">Tindakan</h2>
-  {#if action.message}<p role="status" class="font-semibold text-cap-hijau">
-      {action.message}
-    </p>{/if}
   {#if action.error}<p role="alert" class="font-semibold text-cap-merah">{action.error}</p>{/if}
   {#if mode === 'usul'}
     <form class="flex flex-col gap-3" onsubmit={propose}>
@@ -106,7 +110,10 @@
       <Tombol
         variant="garis"
         isBusy={action.isBusy}
-        onclick={() => post('/withdraw', 'Sanggahan ditarik.')}>Tarik sanggahan</Tombol
+        onclick={() =>
+          void confirmation.runAfterConfirm(WITHDRAW_PROMPT, () =>
+            post('/withdraw', 'Sanggahan ditarik.'),
+          )}>Tarik sanggahan</Tombol
       >
     {/if}
     {#if !dispute.allowed.accept && !dispute.allowed.propose && !dispute.allowed.withdraw}

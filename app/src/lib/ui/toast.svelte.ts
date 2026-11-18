@@ -3,6 +3,12 @@ import { getContext, setContext, untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
 const CONTEXT_KEY = Symbol('toasts');
+const ANNOUNCE_EVENT = 'tepati:toast';
+type ToastInput = Omit<ToastItem, 'id'>;
+
+export function announceToast(input: ToastInput, target: EventTarget = document): void {
+  target.dispatchEvent(new CustomEvent<ToastInput>(ANNOUNCE_EVENT, { detail: input }));
+}
 
 export class Toasts {
   items = $state<ToastItem[]>([]);
@@ -10,7 +16,7 @@ export class Toasts {
   #isPaused = false;
   #timers = new SvelteMap<number, ReturnType<typeof setTimeout>>();
 
-  show(input: Omit<ToastItem, 'id'>): number {
+  show(input: ToastInput): number {
     const item = { ...input, id: this.#nextID++ };
     this.items = untrack(() => withToast(this.items, item));
     this.#startTimer(item);
@@ -21,6 +27,14 @@ export class Toasts {
     clearTimeout(untrack(() => this.#timers.get(id)));
     this.#timers.delete(id);
     this.items = untrack(() => withoutToast(this.items, id));
+  }
+
+  listen(target: EventTarget): () => void {
+    const showAnnounced = (event: Event) => {
+      if (event instanceof CustomEvent) this.show(event.detail as ToastInput);
+    };
+    target.addEventListener(ANNOUNCE_EVENT, showAnnounced);
+    return () => target.removeEventListener(ANNOUNCE_EVENT, showAnnounced);
   }
 
   pause(): void {

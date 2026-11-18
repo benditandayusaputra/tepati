@@ -3,6 +3,7 @@
   import AmbilFoto from '#lib/features/berkas/AmbilFoto.svelte';
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import { useToasts } from '#lib/ui/toast.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
 
@@ -16,6 +17,12 @@
   let { avatarFileID, fullName }: Props = $props();
   const action = new ActionState();
   const toasts = useToasts();
+  const confirmation = useConfirmation();
+  const REMOVE_PROMPT = {
+    title: 'Hapus foto profil?',
+    message: 'Foto profil diganti dengan ikon akun sampai Anda memasang foto baru.',
+    confirmLabel: 'Hapus foto',
+  };
 
   async function save(id: string | null) {
     const isSaved = await action.run({
@@ -58,7 +65,11 @@
       onUploaded={(id) => void save(id)}
     />
     {#if avatarFileID}
-      <Tombol variant="garis" isBusy={action.isBusy} onclick={() => void save(null)}>
+      <Tombol
+        variant="garis"
+        isBusy={action.isBusy}
+        onclick={() => void confirmation.runAfterConfirm(REMOVE_PROMPT, () => save(null))}
+      >
         Hapus foto
       </Tombol>
     {/if}

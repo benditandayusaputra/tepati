@@ -8,6 +8,7 @@
   import Isian from '#lib/ui/Isian.svelte';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
   import Tabel from '#lib/ui/Tabel.svelte';
+  import { announceToast } from '#lib/ui/toast.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
@@ -41,7 +42,6 @@
   <Tombol type="submit" variant="garis">Tampilkan</Tombol>
 </form>
 {#if action.error}<p role="alert" class="mt-3 font-semibold text-cap-merah">{action.error}</p>{/if}
-<p role="status" class="mt-3 font-semibold">{action.message}</p>
 
 <div
   class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 laptop:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
@@ -70,7 +70,7 @@
         month={periods.last_closed}
         monthLabel={lastLabel}
         bind:isOpen={isReopening}
-        onDone={(text) => (action.message = text)}
+        onDone={(text) => announceToast({ tone: 'berhasil', message: text })}
       />
     {/if}
     {#if periods.periods.length === 0}

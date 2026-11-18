@@ -52,7 +52,6 @@
       {/if}
     </p>
   {/if}
-  {#if action.message}<p role="status" class="text-kecil font-semibold">{action.message}</p>{/if}
   <Isian label="Jumlah adonan" name="batches" type="number" min="1" required bind:value={batches} />
   <Isian
     label="Hasil nyata"

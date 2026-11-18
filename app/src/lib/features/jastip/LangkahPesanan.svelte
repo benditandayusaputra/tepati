@@ -12,6 +12,7 @@
 
   let { order }: Props = $props();
   const action = new ActionState();
+  const STEP_SAVED = 'Langkah pesanan tercatat.';
   const FINAL = new Set(['COMPLETED', 'CANCELLED', 'EXPIRED', 'DEFAULTED']);
   let shipping = $state<number | null>(null);
   let courier = $state('');
@@ -22,7 +23,7 @@
   );
 
   function post(suffix: string, body?: unknown) {
-    void action.run({ method: 'POST', path: `${path}/${suffix}`, body });
+    void action.run({ method: 'POST', path: `${path}/${suffix}`, body, success: STEP_SAVED });
   }
 </script>
 

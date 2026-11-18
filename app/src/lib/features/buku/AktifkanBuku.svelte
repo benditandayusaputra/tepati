@@ -30,6 +30,7 @@
         depreciation_method: method,
         capitalization_threshold: CAPITALIZATION_DEFAULT,
       },
+      success: 'Pembukuan aktif.',
     });
   }
 </script>

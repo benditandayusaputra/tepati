@@ -256,3 +256,18 @@ html:has([data-gulir-halus]) {
 @utility angka {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes toast-masuk {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@utility toast-masuk {
+  animation: toast-masuk 200ms ease-out both;
+}

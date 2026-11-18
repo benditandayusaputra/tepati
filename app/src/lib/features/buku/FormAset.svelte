@@ -70,7 +70,6 @@
   {#if action.error || preview.error}
     <p role="alert" class="font-semibold text-cap-merah">{action.error || preview.error}</p>
   {/if}
-  {#if action.message}<p role="status" class="text-kecil font-semibold">{action.message}</p>{/if}
   <Isian label="Nama aset" name="name" required maxlength={80} bind:value={name} />
   <Pilihan
     label="Kelompok aset"

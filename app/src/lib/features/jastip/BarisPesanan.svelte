@@ -3,6 +3,7 @@
   import { formatDateTimeInZone } from '#lib/domain/zones.ts';
   import KonfirmasiIdentitas from '#lib/features/akun/KonfirmasiIdentitas.svelte';
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import { useToasts } from '#lib/ui/toast.svelte.ts';
   import CatatBelanja from './CatatBelanja.svelte';
@@ -21,10 +22,23 @@
   let canCancelLine = $derived(order.is_buyer && CANCELLABLE_ORDER.has(order.status));
 
   function decide(lineID: string, verb: 'approve' | 'decline') {
-    void action.run({ method: 'POST', path: `/jastip/lines/${lineID}/${verb}` });
+    void action.run({
+      method: 'POST',
+      path: `/jastip/lines/${lineID}/${verb}`,
+      success: verb === 'approve' ? 'Barang disetujui.' : 'Barang ditolak.',
+    });
   }
 
-  function cancelLine(line: OrderLine) {
+  const confirmation = useConfirmation();
+
+  async function cancelLine(line: OrderLine) {
+    const isConfirmed = await confirmation.ask({
+      title: `Batalkan ${line.name}?`,
+      message: 'Barang ini dikeluarkan dari pesanan dan tidak dibelanjakan.',
+      confirmLabel: `Batalkan ${line.name}`,
+      cancelLabel: 'Kembali',
+    });
+    if (!isConfirmed) return;
     void action.run({
       method: 'POST',
       path: `/jastip/lines/${line.id}/cancel`,
@@ -65,7 +79,7 @@
         {/if}
       {/if}
       {#if canCancelLine && line.status === 'PENDING'}
-        <Tombol variant="garis" class="w-fit" onclick={() => cancelLine(line)}
+        <Tombol variant="garis" class="w-fit" onclick={() => void cancelLine(line)}
           >Batalkan {line.name}</Tombol
         >
       {/if}

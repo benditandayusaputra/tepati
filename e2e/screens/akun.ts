@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { gotoReady } from './hydration';
 
 export interface Registration {
   fullName: string;
@@ -86,8 +87,12 @@ export class AccountScreen {
   }
 
   async logout(): Promise<void> {
-    await this.page.goto('/app/pengaturan');
-    await this.page.getByRole('button', { name: 'Keluar', exact: true }).click();
+    await gotoReady(this.page, '/app/pengaturan');
+    await this.page.getByRole('main').getByRole('button', { name: 'Keluar', exact: true }).click();
+    await this.page
+      .getByRole('dialog', { name: 'Keluar dari akun?' })
+      .getByRole('button', { name: 'Keluar', exact: true })
+      .click();
   }
 }
 
@@ -104,7 +109,7 @@ export class SecurityScreen {
   constructor(private readonly page: Page) {}
 
   async open(): Promise<void> {
-    await this.page.goto('/app/pengaturan/keamanan');
+    await gotoReady(this.page, '/app/pengaturan/keamanan');
   }
 
   async addPasskey(name: string): Promise<void> {
@@ -139,7 +144,12 @@ export class SecurityScreen {
   }
 
   async logoutEverywhere(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Keluar dari semua perangkat' }).click();
+    const name = 'Keluar dari semua perangkat';
+    await this.page.getByRole('main').getByRole('button', { name }).click();
+    await this.page
+      .getByRole('dialog', { name: `${name}?` })
+      .getByRole('button', { name })
+      .click();
   }
 }
 

@@ -3,6 +3,7 @@
   import FormPenolakan from '#lib/features/sanggahan/FormPenolakan.svelte';
   import { DROP_PROPOSAL_MEASURES } from '#lib/features/sanggahan/labels.ts';
   import { dropDisputeLines } from '#lib/features/sanggahan/subjects.ts';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import { ActionState } from './action.svelte';
   import FotoBukti from './FotoBukti.svelte';
@@ -29,6 +30,13 @@
       });
   }
 
+  const confirmation = useConfirmation();
+  const CANCEL_PROMPT = {
+    title: 'Batalkan catatan titipan?',
+    message: 'Catatan titipan ini dibatalkan untuk kedua pihak dan tidak bisa dipakai lagi.',
+    confirmLabel: 'Batalkan catatan',
+  };
+
   function post(path: string, success: string, body: unknown = {}) {
     void action.run({ method: 'POST', path: `/drops/${drop.id}${path}`, body, success });
   }
@@ -48,9 +56,6 @@
   class="flex flex-col gap-3 rounded-kartu bg-lembar p-5 shadow-lembar"
 >
   <h2 id="aksi-titipan" class="text-judul-kartu font-bold">Tindakan</h2>
-  {#if action.message}<p role="status" class="font-semibold text-cap-hijau">
-      {action.message}
-    </p>{/if}
   {#if action.error}<p role="alert" class="font-semibold text-cap-merah">{action.error}</p>{/if}
   {#if drop.can_confirm && !isRejecting}
     <Tombol
@@ -74,7 +79,10 @@
     <Tombol
       variant="garis"
       isBusy={action.isBusy}
-      onclick={() => post('/cancel', 'Titipan dibatalkan.')}>Batalkan catatan</Tombol
+      onclick={() =>
+        void confirmation.runAfterConfirm(CANCEL_PROMPT, () =>
+          post('/cancel', 'Titipan dibatalkan.'),
+        )}>Batalkan catatan</Tombol
     >
   {/if}
   {#if drop.can_receive}

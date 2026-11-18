@@ -2,6 +2,7 @@
   import { formatDateTimeInZone } from '#lib/domain/zones.ts';
   import type { LinkAction } from '#lib/features/daftar/types.ts';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import { CLOSURE_KIND_LABELS, TIMELINESS_LABELS, type Closure } from './types';
 
@@ -13,6 +14,7 @@
   }
 
   let { closures, timezone, canCancel = true, emptyAction }: Props = $props();
+  const confirmation = useConfirmation();
 </script>
 
 {#if closures.length === 0}
@@ -42,7 +44,17 @@
           </ul>
         {/if}
         {#if canCancel}
-          <form method="POST" action="?/cancel" class="mt-3">
+          <form
+            method="POST"
+            action="?/cancel"
+            class="mt-3"
+            onsubmit={confirmation.submitAfterConfirm({
+              title: `Batalkan ${closure.number}?`,
+              message: 'Pengumuman tutup ini dibatalkan dan mitra diberi tahu.',
+              confirmLabel: `Batalkan ${closure.number}`,
+              cancelLabel: 'Kembali',
+            })}
+          >
             <input type="hidden" name="id" value={closure.id} />
             <Tombol type="submit" variant="tolak">Batalkan {closure.number}</Tombol>
           </form>

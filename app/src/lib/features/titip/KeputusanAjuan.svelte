@@ -54,11 +54,6 @@
   class="flex flex-col gap-4 rounded-kartu bg-lembar p-5 shadow-lembar"
 >
   <h2 id="keputusan" class="text-judul-kartu font-bold">Keputusan Anda</h2>
-  {#if decision.message || counterForm.action.message}
-    <p role="status" class="font-semibold text-cap-hijau">
-      {decision.message || counterForm.action.message}
-    </p>
-  {/if}
   {#if decision.error}
     <p role="alert" class="text-kecil font-semibold text-cap-merah">{decision.error}</p>
   {/if}

@@ -42,6 +42,10 @@ test(
     const page = buyer.page;
     await reloadReady(page);
     await page.getByRole('button', { name: 'Batalkan Apel' }).click();
+    await page
+      .getByRole('dialog', { name: 'Batalkan Apel?' })
+      .getByRole('button', { name: 'Batalkan Apel' })
+      .click();
     const apel = page.getByRole('article', { name: 'Apel' });
     await expect(apel.getByText('Dibatalkan', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Batalkan pesanan' }).click();

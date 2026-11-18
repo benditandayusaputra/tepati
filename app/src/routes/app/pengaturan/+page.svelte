@@ -2,12 +2,15 @@
   import AlamatKirim from '#lib/features/akun/AlamatKirim.svelte';
   import EmailAkun from '#lib/features/akun/EmailAkun.svelte';
   import FormProfil from '#lib/features/akun/FormProfil.svelte';
+  import { LOGOUT_PROMPT } from '#lib/features/akun/logout.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
   import type { IconName } from '#lib/ui/ikon.ts';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
+  const confirmation = useConfirmation();
 
   const LINKS: { href: string; icon: IconName; label: string; caption: string }[] = [
     {
@@ -69,7 +72,7 @@
         {/each}
       </ul>
     </nav>
-    <form method="POST" action="?/logout">
+    <form method="POST" action="?/logout" onsubmit={confirmation.submitAfterConfirm(LOGOUT_PROMPT)}>
       <Tombol type="submit" variant="garis">Keluar</Tombol>
     </form>
   </div>

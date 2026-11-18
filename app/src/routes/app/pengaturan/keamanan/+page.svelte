@@ -1,16 +1,19 @@
 <script lang="ts">
   import FormKataSandi from '#lib/features/akun/FormKataSandi.svelte';
   import KonfirmasiIdentitas from '#lib/features/akun/KonfirmasiIdentitas.svelte';
+  import { LOGOUT_EVERYWHERE_PROMPT } from '#lib/features/akun/logout.ts';
   import PasskeyItem from '#lib/features/akun/PasskeyItem.svelte';
   import { isPasskeySupported } from '#lib/features/akun/passkey.ts';
   import { SecurityState } from '#lib/features/akun/security.svelte.ts';
   import Isian from '#lib/ui/Isian.svelte';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
   const security = new SecurityState();
+  const confirmation = useConfirmation();
   let newName = $state('');
   let isSupported = $derived(isPasskeySupported());
 
@@ -44,7 +47,12 @@
       <p class="mt-1 max-w-[60ch] text-tinta-redup">
         Keluar dari semua perangkat bila HP hilang atau Anda masuk di perangkat orang lain.
       </p>
-      <form method="POST" action="?/logoutEverywhere" class="mt-4">
+      <form
+        method="POST"
+        action="?/logoutEverywhere"
+        class="mt-4"
+        onsubmit={confirmation.submitAfterConfirm(LOGOUT_EVERYWHERE_PROMPT)}
+      >
         <Tombol type="submit" variant="tolak">Keluar dari semua perangkat</Tombol>
       </form>
     </section>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Toasts } from './toast.svelte.ts';
+import { announceToast, Toasts } from './toast.svelte.ts';
 
 const TOAST_MS = 6000;
 const SHORT_WAIT_MS = 2000;
@@ -52,5 +52,18 @@ describe('29.9 toast spesifik dan bisa ditunda: jeda', () => {
     toasts.resume();
     vi.advanceTimersByTime(TOAST_MS);
     expect(toasts.items).toHaveLength(0);
+  });
+});
+
+describe('29.9 berhasil memunculkan toast spesifik', () => {
+  it('pengumuman toast tampil selama didengarkan', () => {
+    const toasts = new Toasts();
+    const target = new EventTarget();
+    const stop = toasts.listen(target);
+    announceToast(SAVED, target);
+    expect(toasts.items.map((item) => item.message)).toEqual([SAVED.message]);
+    stop();
+    announceToast(SAVED, target);
+    expect(toasts.items).toHaveLength(1);
   });
 });

@@ -45,6 +45,7 @@
         receipt_file_id: photos[0] ?? sharedReceipt,
         note: isBought ? '' : UNAVAILABLE_NOTE,
       },
+      success: isBought ? 'Belanja tercatat.' : 'Barang dicatat tidak tersedia.',
     });
   }
 </script>

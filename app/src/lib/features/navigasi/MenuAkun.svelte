@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { LOGOUT_PROMPT } from '#lib/features/akun/logout.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
   import type { IconName } from '#lib/ui/ikon.ts';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
 
   interface Props {
     fullName: string;
@@ -14,6 +16,7 @@
   const MENU_ICON_SIZE = 20;
   let { fullName, email, workspaceName, workspaceHref, avatarFileID }: Props = $props();
   const uid = $props.id();
+  const confirmation = useConfirmation();
   const menuID = `${uid}-menu-akun`;
 
   let links: { href: string; label: string; icon: IconName }[] = $derived([
@@ -61,7 +64,12 @@
       </li>
     {/each}
   </ul>
-  <form method="POST" action="/app/pengaturan?/logout" class="border-t border-garis-tipis pt-2">
+  <form
+    method="POST"
+    action="/app/pengaturan?/logout"
+    class="border-t border-garis-tipis pt-2"
+    onsubmit={confirmation.submitAfterConfirm(LOGOUT_PROMPT)}
+  >
     <button type="submit" class="{ROW_CLASS} text-cap-merah">
       <Ikon name="keluar" size={20} />Keluar dari akun
     </button>

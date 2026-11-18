@@ -1,8 +1,8 @@
 <script lang="ts">
   import { formatDate } from '#lib/domain/dates.ts';
   import Cap from '#lib/ui/Cap.svelte';
-  import Dialog from '#lib/ui/Dialog.svelte';
   import Isian from '#lib/ui/Isian.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PasskeySummary } from './types';
 
@@ -15,7 +15,7 @@
 
   let { passkey, isBusy, onRename, onDelete }: Props = $props();
   let isRenaming = $state(false);
-  let isConfirmingDelete = $state(false);
+  const confirmation = useConfirmation();
   let draftName = $state('');
 
   function startRename() {
@@ -29,9 +29,14 @@
     isRenaming = false;
   }
 
-  async function confirmDelete() {
-    isConfirmingDelete = false;
-    await onDelete();
+  async function askDelete() {
+    const isConfirmed = await confirmation.ask({
+      title: `Hapus passkey ${passkey.name}?`,
+      message:
+        'Passkey ini tidak bisa dipakai lagi untuk masuk dan konfirmasi identitas. Bila ini passkey terakhir, konfirmasi berikutnya memakai kata sandi.',
+      confirmLabel: 'Hapus passkey',
+    });
+    if (isConfirmed) await onDelete();
   }
 </script>
 
@@ -62,19 +67,9 @@
   {:else}
     <div class="flex flex-wrap gap-3">
       <Tombol variant="garis" onclick={startRename}>Ganti nama {passkey.name}</Tombol>
-      <Tombol variant="tolak" {isBusy} onclick={() => (isConfirmingDelete = true)}>
+      <Tombol variant="tolak" {isBusy} onclick={() => void askDelete()}>
         Hapus {passkey.name}
       </Tombol>
     </div>
   {/if}
-  <Dialog title="Hapus passkey {passkey.name}?" bind:isOpen={isConfirmingDelete}>
-    <p class="mt-2">
-      Passkey ini tidak bisa dipakai lagi untuk masuk dan konfirmasi identitas. Bila ini passkey
-      terakhir, konfirmasi berikutnya memakai kata sandi.
-    </p>
-    {#snippet actions()}
-      <Tombol variant="garis" onclick={() => (isConfirmingDelete = false)}>Batal</Tombol>
-      <Tombol variant="tolak" {isBusy} onclick={confirmDelete}>Hapus passkey</Tombol>
-    {/snippet}
-  </Dialog>
 </li>

@@ -53,13 +53,22 @@ Pola layar daftar dijelaskan lengkap di `daftar.md`. Komponennya:
 - Menutup toast saat fokus ada di dalamnya memindahkan fokus ke tombol tutup toast berikutnya, atau kembali ke elemen asal fokus bila tidak ada toast lagi (WCAG 2.4.3).
 - `show` dan `dismiss` tidak melacak keadaan yang dibacanya (`untrack`), jadi aman dipanggil dari `$effect`.
 - Toast tidak memakai `role="alert"`; wilayahnya `aria-live="polite"`.
+- Setiap nada punya ikon (`berhasil`, `gagal`, `info` di `ikon.json`), bayangan `shadow-angkat`, dan masuk dengan `motion-safe:toast-masuk` sehingga diam bila `prefers-reduced-motion`.
+- `ActionState.run` yang berhasil dengan `success` memanggil `announceToast`, kejadian `tepati:toast` di `document` yang didengar `Toast` lewat `toasts.listen(document)`. Jadi pesan berhasil selalu tampil sebagai toast dan tidak lagi ditulis di bawah tombol. Kode di luar komponen (tanpa konteks) juga memakai `announceToast`.
 - `Dialog` (`title`, `isOpen` yang bisa diikat, `placement` tengah atau bawah, `children`, `actions`) memakai elemen `<dialog>` bawaan dengan `showModal()`, jadi Escape dan jebakan fokus datang dari peramban. Penempatan `bawah` menjadi lembar bawah di HP dan dialog tengah mulai `laptop:`.
+
+## Konfirmasi
+
+- `provideConfirmation()` dipasang sekali di `routes/+layout.svelte` bersama `Konfirmasi`, yang memakai `Dialog`. Komponen memanggil `useConfirmation()`.
+- `ask({ title, message, confirmLabel, cancelLabel?, tone? })` mengembalikan `Promise<boolean>`. Bawaan `cancelLabel` Batal dan `tone` bahaya (tombol `tolak`); `biasa` memakai tombol utama. Escape, tombol Tutup, dan Batal menjawab `false`. Pertanyaan baru menjawab `false` untuk pertanyaan yang masih terbuka.
+- `runAfterConfirm(request, task)` menjalankan tugas hanya bila disetujui. `submitAfterConfirm(request)` dipasang sebagai `onsubmit` formulir POST biasa (keluar, keluar dari semua perangkat, batalkan pengumuman tutup) dan memanggil `form.submit()` setelah disetujui.
+- Aksi yang merusak selalu bertanya lewat konfirmasi: hapus alamat, passkey, foto profil, dan barang katalog; tutup sesi; batalkan barang pesanan, catatan titipan, dan pengumuman tutup; tarik ajuan, sanggahan, dan pengajuan pengakhiran; ajukan pengakhiran; arsipkan produk; nyatakan wanprestasi; keluar. Dialog yang meminta isian (alasan batal, alasan tolak) tetap memakai `Dialog` sendiri.
 
 ## Uji
 
 - Logika murni: `grafik.test.ts`, `tabel.test.ts`, `roving.test.ts`, `toast.test.ts`, `daftar.test.ts`, `stok.test.ts`.
 - `Tabel.test.ts` memeriksa tautan baris, tanda status, dan tabel tanpa urut. `features/daftar/*.test.ts` memeriksa saringan, tautan halaman, pemeta baris, dan keadaan kosong setiap peran.
-- Komponen: `app/src/lib/ui/<Komponen>.test.ts` merender di server dengan `render` dari `svelte/server` dan memeriksa markah serta atribut ARIA. `toast.svelte.test.ts` memeriksa pewaktu dengan jam palsu.
+- Komponen: `app/src/lib/ui/<Komponen>.test.ts` merender di server dengan `render` dari `svelte/server` dan memeriksa markah serta atribut ARIA. `toast.svelte.test.ts` memeriksa pewaktu dengan jam palsu dan pengumuman toast. `konfirmasi.svelte.test.ts` memeriksa janji konfirmasi, label bawaan, dan tugas yang hanya berjalan setelah disetujui.
 - `laporan.test.ts` memeriksa urutan lembar Excel, gaya per jenis, lebar kolom, serta format durasi, rentang, dan bulan. E2E-30 mengurai setiap bagian berkas unduhan dengan `DOMParser` Chromium.
 - E2E-26 (`e2e/tests/komponen/e2e-26-komponen.spec.ts`) membuka grafik sebagai tabel, dialog, dan toast, lalu menjalankan axe.
 - `KepalaHalaman` (`title`, `icon`, `description`, `illustration`, `tone` umum, jual, jastip, hijau, `actions`): kepala halaman berwarna dengan ikon timbul dan ilustrasi di layar lebar, dipakai halaman daftar utama di `/app`.

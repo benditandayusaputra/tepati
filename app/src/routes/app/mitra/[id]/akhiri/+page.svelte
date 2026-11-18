@@ -2,17 +2,25 @@
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import Isian from '#lib/ui/Isian.svelte';
   import IsianPanjang from '#lib/ui/IsianPanjang.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
   let partnership = $derived(data.partnership);
   const action = new ActionState();
+  const confirmation = useConfirmation();
   let effectiveOn = $state('');
   let reason = $state('');
 
-  function submit(event: SubmitEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
+    const isConfirmed = await confirmation.ask({
+      title: `Akhiri kemitraan dengan ${partnership.partner_name}?`,
+      message: 'Pengakhiran diajukan ke mitra. Retur akhir dan Setoran akhir tetap harus selesai.',
+      confirmLabel: 'Ajukan pengakhiran',
+    });
+    if (!isConfirmed) return;
     void action.run({
       method: 'POST',
       path: `/partnerships/${partnership.id}/ending`,
@@ -21,7 +29,14 @@
     });
   }
 
-  function withdraw() {
+  async function withdraw() {
+    const isConfirmed = await confirmation.ask({
+      title: 'Tarik pengajuan pengakhiran?',
+      message: 'Kemitraan kembali aktif seperti sebelum pengakhiran diajukan.',
+      confirmLabel: 'Tarik pengajuan',
+      tone: 'biasa',
+    });
+    if (!isConfirmed) return;
     void action.run({
       method: 'DELETE',
       path: `/partnerships/${partnership.id}/ending`,
@@ -60,11 +75,8 @@
   </section>
 {/if}
 
-{#if action.message}
-  <p role="status" class="mt-4 font-semibold text-cap-hijau">{action.message}</p>
-{/if}
 {#if partnership.status === 'ACTIVE'}
-  <form class="mt-6 flex max-w-[640px] flex-col gap-4" onsubmit={submit}>
+  <form class="mt-6 flex max-w-[640px] flex-col gap-4" onsubmit={(event) => void submit(event)}>
     <Isian
       label="Tanggal berakhir"
       name="effective_on"
@@ -85,7 +97,7 @@
     <Tombol type="submit" variant="tolak" isBusy={action.isBusy}>Ajukan pengakhiran</Tombol>
   </form>
 {:else if partnership.status === 'ENDING'}
-  <Tombol class="mt-6" variant="garis" isBusy={action.isBusy} onclick={withdraw}
+  <Tombol class="mt-6" variant="garis" isBusy={action.isBusy} onclick={() => void withdraw()}
     >Tarik pengajuan pengakhiran</Tombol
   >
 {/if}

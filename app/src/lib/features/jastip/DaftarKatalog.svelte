@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatRupiah } from '#lib/domain/rupiah.ts';
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
-  import Dialog from '#lib/ui/Dialog.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import { useToasts } from '#lib/ui/toast.svelte.ts';
   import FormBarang from './FormBarang.svelte';
@@ -25,12 +25,16 @@
   const action = new ActionState();
   const toasts = useToasts();
   let editingID = $state('');
-  let deleting = $state<CatalogItem | null>(null);
-  let isDeleteOpen = $state(false);
+  const confirmation = useConfirmation();
 
-  function askDelete(item: CatalogItem) {
-    deleting = item;
-    isDeleteOpen = true;
+  async function askDelete(item: CatalogItem) {
+    const isConfirmed = await confirmation.ask({
+      title: `Hapus ${item.name} dari katalog?`,
+      message: LABELS.deleteBody,
+      confirmLabel: `Hapus ${item.name}`,
+      cancelLabel: LABELS.back,
+    });
+    if (isConfirmed) remove(item);
   }
 
   function remove(item: CatalogItem) {
@@ -38,7 +42,6 @@
       method: 'DELETE',
       path: `/jastip/items/${item.id}`,
       onDone: () => {
-        isDeleteOpen = false;
         toasts.show({ tone: 'berhasil', message: `${item.name} dihapus dari katalog.` });
       },
     });
@@ -68,7 +71,8 @@
                 onclick={() => (editingID = editingID === item.id ? '' : item.id)}
                 >Ubah {item.name}</Tombol
               >
-              <Tombol variant="tolak" onclick={() => askDelete(item)}>Hapus {item.name}</Tombol>
+              <Tombol variant="tolak" onclick={() => void askDelete(item)}>Hapus {item.name}</Tombol
+              >
             </div>
           {/if}
         </div>
@@ -81,16 +85,3 @@
     {/each}
   </ul>
 </section>
-
-{#if deleting}
-  {@const item = deleting}
-  <Dialog title="Hapus {item.name} dari katalog?" bind:isOpen={isDeleteOpen}>
-    <p class="mt-3 text-kecil">{LABELS.deleteBody}</p>
-    {#snippet actions()}
-      <Tombol variant="garis" onclick={() => (isDeleteOpen = false)}>{LABELS.back}</Tombol>
-      <Tombol variant="tolak" onclick={() => remove(item)} isBusy={action.isBusy}
-        >Hapus {item.name}</Tombol
-      >
-    {/snippet}
-  </Dialog>
-{/if}

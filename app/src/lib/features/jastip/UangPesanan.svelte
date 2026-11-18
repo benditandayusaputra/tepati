@@ -38,6 +38,7 @@
       method: 'POST',
       path,
       body: { method, proof_file_id: photos[0] ?? null },
+      success: 'Uang tercatat. Menunggu konfirmasi.',
       onDone: () => {
         photos = [];
       },

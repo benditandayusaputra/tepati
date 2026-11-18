@@ -123,6 +123,7 @@ export class ProposalForm {
       method: 'POST',
       path: `/proposals/${proposalID}/counter`,
       body: this.offer(),
+      success: 'Tawaran balik terkirim.',
     });
   }
 }

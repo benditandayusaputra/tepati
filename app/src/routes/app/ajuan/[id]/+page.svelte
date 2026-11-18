@@ -5,6 +5,7 @@
   import { PROPOSAL_STATUS } from '#lib/features/titip/labels.ts';
   import PratinjauPerjanjian from '#lib/features/titip/PratinjauPerjanjian.svelte';
   import RevisiAjuan from '#lib/features/titip/RevisiAjuan.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
@@ -12,6 +13,12 @@
   let proposal = $derived(data.proposal);
   let current = $derived(proposal.revisions[proposal.revisions.length - 1]);
   const withdrawal = new ActionState();
+  const confirmation = useConfirmation();
+  const WITHDRAW_PROMPT = {
+    title: 'Tarik ajuan?',
+    message: 'Ajuan ini berhenti berlaku dan mitra tidak bisa menanggapinya lagi.',
+    confirmLabel: 'Tarik ajuan',
+  };
 
   function withdraw() {
     void withdrawal.run({
@@ -67,7 +74,11 @@
             {withdrawal.error}
           </p>
         {/if}
-        <Tombol class="mt-3 w-full" variant="tolak" isBusy={withdrawal.isBusy} onclick={withdraw}
+        <Tombol
+          class="mt-3 w-full"
+          variant="tolak"
+          isBusy={withdrawal.isBusy}
+          onclick={() => void confirmation.runAfterConfirm(WITHDRAW_PROMPT, withdraw)}
           >Tarik ajuan</Tombol
         >
       </section>

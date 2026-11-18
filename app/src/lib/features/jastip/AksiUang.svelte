@@ -20,6 +20,7 @@
     title: string;
     body: string;
     rejected: string;
+    accepted: string;
     path: string;
   }
 
@@ -30,6 +31,7 @@
       title: 'Tolak pembayaran?',
       body: 'Pemesan diberi tahu alasannya dan bisa mencatat pembayaran lagi.',
       rejected: 'Pembayaran ditolak. Pemesan sudah diberi tahu.',
+      accepted: 'Pembayaran dikonfirmasi diterima.',
       path: 'payments',
     },
     REFUND: {
@@ -38,6 +40,7 @@
       title: 'Tolak pengembalian dana?',
       body: 'Jastiper diberi tahu alasannya dan wajib mencatat pengembalian lagi.',
       rejected: 'Pengembalian dana ditolak. Jastiper sudah diberi tahu.',
+      accepted: 'Pengembalian dana dikonfirmasi diterima.',
       path: 'refunds',
     },
   };
@@ -50,7 +53,11 @@
   let reason = $state('');
 
   function accept() {
-    void action.run({ method: 'POST', path: `/jastip/${copy.path}/${paymentID}/confirm` });
+    void action.run({
+      method: 'POST',
+      path: `/jastip/${copy.path}/${paymentID}/confirm`,
+      success: copy.accepted,
+    });
   }
 
   function reject() {

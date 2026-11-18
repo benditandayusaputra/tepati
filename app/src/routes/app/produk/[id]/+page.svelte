@@ -1,12 +1,19 @@
 <script lang="ts">
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import FormProduk from '#lib/features/titip/FormProduk.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
   let product = $derived(data.product);
   const toggle = new ActionState();
+  const confirmation = useConfirmation();
+  const ARCHIVE_PROMPT = {
+    title: 'Arsipkan produk?',
+    message: 'Produk tidak tampil di direktori sampai diaktifkan kembali.',
+    confirmLabel: 'Arsipkan',
+  };
 
   function change(path: string, method: 'POST' | 'DELETE', success: string) {
     void toggle.run({ method, path: `/products/${product.id}${path}`, success });
@@ -33,9 +40,6 @@
     class="flex flex-col gap-3 rounded-kartu bg-lembar p-5 shadow-lembar"
   >
     <h2 id="status-produk" class="text-judul-kartu font-bold">Status</h2>
-    {#if toggle.message}
-      <p role="status" class="font-semibold text-cap-hijau">{toggle.message}</p>
-    {/if}
     {#if toggle.error}
       <p role="alert" class="font-semibold text-cap-merah">{toggle.error}</p>
     {/if}
@@ -58,8 +62,12 @@
           >Tandai sedang mencari toko</Tombol
         >
       {/if}
-      <Tombol variant="tolak" onclick={() => change('/archive', 'POST', 'Produk diarsipkan.')}
-        >Arsipkan</Tombol
+      <Tombol
+        variant="tolak"
+        onclick={() =>
+          void confirmation.runAfterConfirm(ARCHIVE_PROMPT, () =>
+            change('/archive', 'POST', 'Produk diarsipkan.'),
+          )}>Arsipkan</Tombol
       >
     {/if}
     <h3 class="mt-2 font-bold">Kode QR kemasan</h3>

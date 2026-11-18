@@ -4,6 +4,7 @@
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import Dialog from '#lib/ui/Dialog.svelte';
   import IsianPanjang from '#lib/ui/IsianPanjang.svelte';
+  import { useConfirmation } from '#lib/ui/konfirmasi.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import { useToasts } from '#lib/ui/toast.svelte.ts';
   import type { JastipSession, SessionActions } from './types';
@@ -42,7 +43,7 @@
 
   const action = new ActionState();
   const toasts = useToasts();
-  let isClosing = $state(false);
+  const confirmation = useConfirmation();
   let isCancelling = $state(false);
   let reason = $state('');
   let isDraft = $derived(session.status === 'DRAFT');
@@ -56,8 +57,15 @@
     void action.run({ method: 'POST', path: `${base}/open`, success: LABELS.opened });
   }
 
-  function close() {
-    isClosing = false;
+  async function close() {
+    const isConfirmed = await confirmation.ask({
+      title: LABELS.closeTitle,
+      message: LABELS.closeBody,
+      confirmLabel: LABELS.close,
+      cancelLabel: LABELS.back,
+      tone: 'biasa',
+    });
+    if (!isConfirmed) return;
     void action.run({ method: 'POST', path: `${base}/close`, onDone: () => done(LABELS.closed) });
   }
 
@@ -97,7 +105,7 @@
       <Tombol variant="garis" href="/app/jastip/sesi/{session.id}/ubah">{LABELS.edit}</Tombol>
     {/if}
     {#if flags.can_close}
-      <Tombol variant="garis" onclick={() => (isClosing = true)}>{LABELS.close}</Tombol>
+      <Tombol variant="garis" onclick={() => void close()}>{LABELS.close}</Tombol>
     {/if}
     {#if SHOPPING_STATUSES.has(session.status)}
       <Tombol href="/app/jastip/sesi/{session.id}/belanja">{LABELS.shopping}</Tombol>
@@ -110,16 +118,7 @@
     {/if}
   </div>
   {#if isDraft && !hasItems}<p class="text-kecil text-tinta-redup">{LABELS.emptyCatalog}</p>{/if}
-  {#if action.message}<p role="status" class="font-semibold">{action.message}</p>{/if}
 </div>
-
-<Dialog title={LABELS.closeTitle} bind:isOpen={isClosing}>
-  <p class="mt-3 text-kecil">{LABELS.closeBody}</p>
-  {#snippet actions()}
-    <Tombol variant="garis" onclick={() => (isClosing = false)}>{LABELS.back}</Tombol>
-    <Tombol onclick={close}>{LABELS.close}</Tombol>
-  {/snippet}
-</Dialog>
 
 <Dialog title="Batalkan sesi {session.title}?" bind:isOpen={isCancelling}>
   <div class="mt-3 flex flex-col gap-3">

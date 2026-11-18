@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { API_URL, PROXY_SECRET } from '$app/env/private';
 import type { RequestEvent } from '@sveltejs/kit';
-import { signProxyRequest } from './proxy-signature';
+import { signProxyRequest, signedPathOf } from './proxy-signature';
 import { applySetCookies, forwardedCookieHeader } from './cookies';
 
 export interface ApiFieldError {
@@ -79,7 +79,7 @@ function signedHeaders(event: RequestEvent, request: SignedPayload): Headers {
   const clientIp = event.getClientAddress();
   const signature = signProxyRequest(PROXY_SECRET, {
     method: request.method,
-    pathWithQuery: request.path,
+    pathWithQuery: signedPathOf(request.path),
     timestamp,
     nonce,
     clientIp,
@@ -102,7 +102,7 @@ async function sendToApi(
   body: string | Uint8Array<ArrayBuffer>,
 ) {
   try {
-    return await fetch(`${API_URL}${request.path}`, {
+    return await fetch(`${API_URL}${signedPathOf(request.path)}`, {
       method: request.method,
       headers,
       body: request.method === 'GET' ? undefined : body,

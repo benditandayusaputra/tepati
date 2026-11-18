@@ -21,3 +21,7 @@ export function signProxyRequest(secret: string, request: SignableRequest): stri
   ].join('\n');
   return createHmac('sha256', secret).update(canonical, 'utf8').digest('hex');
 }
+
+export function signedPathOf(path: string): string {
+  return path.endsWith('?') ? path.slice(0, -1) : path;
+}

@@ -201,11 +201,172 @@ func (q *Queries) PublicStore(ctx context.Context, slug string) (PublicStoreRow,
 	return i, err
 }
 
+const searchConsignors = `-- name: SearchConsignors :many
+WITH found AS (
+    SELECT o.id, o.name, o.slug, o.whatsapp, o.description, ci.name AS city_name, o.logo_file_id, o.created_at,
+        (o.location_public IS NOT NULL)::boolean AS has_location,
+        COALESCE(ST_Y(o.location_public::geometry), 0)::float8 AS latitude,
+        COALESCE(ST_X(o.location_public::geometry), 0)::float8 AS longitude,
+        (COALESCE(cp.distribution_permit, '') <> '')::boolean AS has_distribution_permit,
+        (COALESCE(cp.halal_certificate, '') <> '')::boolean AS has_halal_certificate,
+        COALESCE(cp.can_send_samples, false)::boolean AS can_send_samples,
+        ARRAY(
+            SELECT DISTINCT p.category_code FROM products p WHERE p.consignor_org_id = o.id AND NOT p.is_archived
+        )::text[] AS categories,
+        ARRAY(
+            SELECT p.name FROM products p WHERE p.consignor_org_id = o.id AND NOT p.is_archived
+            ORDER BY p.is_seeking_stores DESC, p.name LIMIT 6
+        )::text[] AS product_names,
+        (SELECT count(*) FROM products p WHERE p.consignor_org_id = o.id AND NOT p.is_archived)::integer AS product_count,
+        (SELECT COALESCE(min(p.suggested_retail_price), 0) FROM products p
+            WHERE p.consignor_org_id = o.id AND NOT p.is_archived)::bigint AS price_min,
+        (SELECT COALESCE(max(p.suggested_retail_price), 0) FROM products p
+            WHERE p.consignor_org_id = o.id AND NOT p.is_archived)::bigint AS price_max,
+        (
+            ARRAY(SELECT op.file_id FROM org_photos op WHERE op.organization_id = o.id ORDER BY op.position)
+            || ARRAY(
+                SELECT p.photo_file_id FROM products p
+                WHERE p.consignor_org_id = o.id AND NOT p.is_archived AND p.photo_file_id IS NOT NULL
+                ORDER BY p.is_seeking_stores DESC, p.name LIMIT 4
+            )
+        )::uuid[] AS photo_file_ids,
+        COALESCE(
+            CASE WHEN $4::boolean THEN ST_Distance(
+                o.location_public, ST_SetSRID(ST_MakePoint($5::float8, $6::float8), 4326)::geography
+            ) END,
+            -1
+        )::float8 AS distance_m,
+        (o.id = $7::uuid)::boolean AS is_own,
+        EXISTS (
+            SELECT 1 FROM partnerships pa
+            WHERE pa.consignor_org_id = o.id AND pa.store_org_id = $7::uuid AND pa.status IN ('ACTIVE', 'ENDING')
+        )::boolean AS is_partner
+    FROM organizations o
+    JOIN cities ci ON ci.code = o.city_code
+    LEFT JOIN consignor_profiles cp ON cp.organization_id = o.id
+    WHERE o.type = 'CONSIGNOR' AND o.status = 'ACTIVE' AND o.is_listed
+        AND ($8::text = '' OR o.name ILIKE '%' || $8::text || '%' OR o.description ILIKE '%' || $8::text || '%'
+            OR word_similarity($8::text, o.name) > 0.35
+            OR EXISTS (
+                SELECT 1 FROM products p WHERE p.consignor_org_id = o.id AND NOT p.is_archived AND p.name ILIKE '%' || $8::text || '%'
+            ))
+        AND ($9::text = '' OR EXISTS (
+            SELECT 1 FROM products p WHERE p.consignor_org_id = o.id AND NOT p.is_archived AND p.category_code = $9::text
+        ))
+        AND (NOT $10::boolean OR COALESCE(cp.halal_certificate, '') <> '')
+        AND (NOT $11::boolean OR COALESCE(cp.distribution_permit, '') <> '')
+)
+SELECT id, name, slug, whatsapp, description, city_name, logo_file_id, created_at, has_location, latitude, longitude, has_distribution_permit, has_halal_certificate, can_send_samples, categories, product_names, product_count, price_min, price_max, photo_file_ids, distance_m, is_own, is_partner FROM found
+WHERE $1::float8 <= 0 OR (distance_m >= 0 AND distance_m <= $1::float8)
+ORDER BY (distance_m < 0), distance_m, city_name, created_at DESC, id
+LIMIT $3::integer OFFSET $2::integer
+`
+
+type SearchConsignorsParams struct {
+	RadiusM         float64
+	PageOffset      int32
+	PageSize        int32
+	HasOrigin       bool
+	OriginLongitude float64
+	OriginLatitude  float64
+	ViewerOrgID     uuid.UUID
+	Query           string
+	Category        string
+	HalalOnly       bool
+	PermitOnly      bool
+}
+
+type SearchConsignorsRow struct {
+	ID                    uuid.UUID
+	Name                  string
+	Slug                  string
+	Whatsapp              string
+	Description           string
+	CityName              string
+	LogoFileID            *uuid.UUID
+	CreatedAt             time.Time
+	HasLocation           bool
+	Latitude              float64
+	Longitude             float64
+	HasDistributionPermit bool
+	HasHalalCertificate   bool
+	CanSendSamples        bool
+	Categories            []string
+	ProductNames          []string
+	ProductCount          int32
+	PriceMin              int64
+	PriceMax              int64
+	PhotoFileIds          []uuid.UUID
+	DistanceM             float64
+	IsOwn                 bool
+	IsPartner             bool
+}
+
+func (q *Queries) SearchConsignors(ctx context.Context, arg SearchConsignorsParams) ([]SearchConsignorsRow, error) {
+	rows, err := q.db.Query(ctx, searchConsignors,
+		arg.RadiusM,
+		arg.PageOffset,
+		arg.PageSize,
+		arg.HasOrigin,
+		arg.OriginLongitude,
+		arg.OriginLatitude,
+		arg.ViewerOrgID,
+		arg.Query,
+		arg.Category,
+		arg.HalalOnly,
+		arg.PermitOnly,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchConsignorsRow{}
+	for rows.Next() {
+		var i SearchConsignorsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.Whatsapp,
+			&i.Description,
+			&i.CityName,
+			&i.LogoFileID,
+			&i.CreatedAt,
+			&i.HasLocation,
+			&i.Latitude,
+			&i.Longitude,
+			&i.HasDistributionPermit,
+			&i.HasHalalCertificate,
+			&i.CanSendSamples,
+			&i.Categories,
+			&i.ProductNames,
+			&i.ProductCount,
+			&i.PriceMin,
+			&i.PriceMax,
+			&i.PhotoFileIds,
+			&i.DistanceM,
+			&i.IsOwn,
+			&i.IsPartner,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const searchStores = `-- name: SearchStores :many
 WITH found AS (
-    SELECT o.id, o.name, o.slug, o.whatsapp, o.city_code, ci.name AS city_name, o.logo_file_id, o.last_active_at, o.created_at,
+    SELECT o.id, o.name, o.slug, o.whatsapp, o.description, o.city_code, ci.name AS city_name, o.logo_file_id, o.last_active_at, o.created_at,
         COALESCE(sp.store_kind, '')::text AS store_kind, sp.commission_min_bps, sp.commission_max_bps,
         sp.accepted_models,
+        (o.location_public IS NOT NULL)::boolean AS has_location,
+        COALESCE(ST_Y(o.location_public::geometry), 0)::float8 AS latitude,
+        COALESCE(ST_X(o.location_public::geometry), 0)::float8 AS longitude,
+        ARRAY(SELECT op.file_id FROM org_photos op WHERE op.organization_id = o.id ORDER BY op.position)::uuid[] AS photo_file_ids,
         ARRAY(
             SELECT sac.category_code FROM store_accepted_categories sac WHERE sac.organization_id = o.id ORDER BY sac.category_code
         )::text[] AS categories,
@@ -229,8 +390,10 @@ WITH found AS (
         AND ($9::text = '' OR EXISTS (
             SELECT 1 FROM store_accepted_categories sac WHERE sac.organization_id = o.id AND sac.category_code = $9::text
         ))
+        AND ($10::text = '' OR sp.store_kind = $10::text)
+        AND ($11::text = '' OR $11::text = ANY(sp.accepted_models))
 )
-SELECT id, name, slug, whatsapp, city_code, city_name, logo_file_id, last_active_at, created_at, store_kind, commission_min_bps, commission_max_bps, accepted_models, categories, distance_m, is_own, is_partner FROM found
+SELECT id, name, slug, whatsapp, description, city_code, city_name, logo_file_id, last_active_at, created_at, store_kind, commission_min_bps, commission_max_bps, accepted_models, has_location, latitude, longitude, photo_file_ids, categories, distance_m, is_own, is_partner FROM found
 WHERE $1::float8 <= 0 OR (distance_m >= 0 AND distance_m <= $1::float8)
 ORDER BY (distance_m < 0), distance_m, city_name, created_at DESC, id
 LIMIT $3::integer OFFSET $2::integer
@@ -246,6 +409,8 @@ type SearchStoresParams struct {
 	ViewerOrgID     uuid.UUID
 	Query           string
 	Category        string
+	StoreKind       string
+	Model           string
 }
 
 type SearchStoresRow struct {
@@ -253,6 +418,7 @@ type SearchStoresRow struct {
 	Name             string
 	Slug             string
 	Whatsapp         string
+	Description      string
 	CityCode         string
 	CityName         string
 	LogoFileID       *uuid.UUID
@@ -262,6 +428,10 @@ type SearchStoresRow struct {
 	CommissionMinBps *int32
 	CommissionMaxBps *int32
 	AcceptedModels   []string
+	HasLocation      bool
+	Latitude         float64
+	Longitude        float64
+	PhotoFileIds     []uuid.UUID
 	Categories       []string
 	DistanceM        float64
 	IsOwn            bool
@@ -279,6 +449,8 @@ func (q *Queries) SearchStores(ctx context.Context, arg SearchStoresParams) ([]S
 		arg.ViewerOrgID,
 		arg.Query,
 		arg.Category,
+		arg.StoreKind,
+		arg.Model,
 	)
 	if err != nil {
 		return nil, err
@@ -292,6 +464,7 @@ func (q *Queries) SearchStores(ctx context.Context, arg SearchStoresParams) ([]S
 			&i.Name,
 			&i.Slug,
 			&i.Whatsapp,
+			&i.Description,
 			&i.CityCode,
 			&i.CityName,
 			&i.LogoFileID,
@@ -301,6 +474,10 @@ func (q *Queries) SearchStores(ctx context.Context, arg SearchStoresParams) ([]S
 			&i.CommissionMinBps,
 			&i.CommissionMaxBps,
 			&i.AcceptedModels,
+			&i.HasLocation,
+			&i.Latitude,
+			&i.Longitude,
+			&i.PhotoFileIds,
 			&i.Categories,
 			&i.DistanceM,
 			&i.IsOwn,

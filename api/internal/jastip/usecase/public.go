@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/domain"
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 )
 
 type PublicRepository interface {
@@ -41,12 +42,23 @@ type SessionFilter struct {
 	MinTier     int
 	ArriveBy    *time.Time
 	Sort        string
+	Text        string
+	Origin      *kernel.Point
+}
+
+type Place struct {
+	CityName       string
+	Latitude       float64
+	Longitude      float64
+	PhotoFileIDs   []uuid.UUID
+	DistanceMeters *float64
 }
 
 type OpenSession struct {
 	Session     Session
 	Tier        int
 	OrdersTaken int
+	Place       Place
 }
 
 type Rating struct {
@@ -60,6 +72,7 @@ type SessionCard struct {
 	OrdersLeft int
 	TrustLeft  int64
 	Rating     *Rating
+	Place      Place
 }
 
 func (s *Service) OpenSessions(ctx context.Context, filter SessionFilter) ([]SessionCard, error) {
@@ -116,7 +129,7 @@ func (s *Service) cardsOf(ctx context.Context, repo Repository, sessions []OpenS
 		}
 		cards = append(cards, SessionCard{
 			Session: open.Session, Tier: open.Tier, OrdersLeft: max(open.Session.OrderQuota-open.OrdersTaken, 0),
-			TrustLeft: facts.trustLeft, Rating: facts.rating,
+			TrustLeft: facts.trustLeft, Rating: facts.rating, Place: open.Place,
 		})
 	}
 	return cards, nil

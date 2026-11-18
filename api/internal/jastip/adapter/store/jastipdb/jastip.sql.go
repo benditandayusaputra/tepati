@@ -1204,33 +1204,59 @@ WITH usage AS (
     GROUP BY q.session_id
 )
 SELECT s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, o.name AS jastiper_name, COALESCE(p.tier, 1)::integer AS tier,
-    COALESCE(u.orders_taken, 0)::integer AS orders_taken
+    COALESCE(u.orders_taken, 0)::integer AS orders_taken,
+    ci.name AS city_name,
+    ST_Y(COALESCE(o.location_public, ci.center)::geometry)::float8 AS latitude,
+    ST_X(COALESCE(o.location_public, ci.center)::geometry)::float8 AS longitude,
+    (ARRAY(SELECT op.file_id FROM org_photos op WHERE op.organization_id = o.id ORDER BY op.position)
+        || ARRAY_REMOVE(ARRAY[o.logo_file_id], NULL))::uuid[] AS photo_file_ids,
+    COALESCE(
+        CASE WHEN $1::boolean THEN ST_Distance(
+            COALESCE(o.location_public, ci.center),
+            ST_SetSRID(ST_MakePoint($2::float8, $3::float8), 4326)::geography
+        ) END,
+        -1
+    )::float8 AS distance_m
 FROM jastip_sessions s
 JOIN organizations o ON o.id = s.jastiper_org_id
+JOIN cities ci ON ci.code = o.city_code
 LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
 LEFT JOIN usage u ON u.session_id = s.id
-WHERE s.status = 'OPEN' AND s.order_deadline > $1 AND o.status = 'ACTIVE' AND p.frozen_at IS NULL
+WHERE s.status = 'OPEN' AND s.order_deadline > $4 AND o.status = 'ACTIVE' AND p.frozen_at IS NULL
     AND COALESCE(u.orders_taken, 0) < s.order_quota AND COALESCE(u.units_taken, 0) < s.unit_quota
-    AND ($2::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR s.jastiper_org_id = $2::uuid)
-    AND ($3::text IS NULL OR s.handover = $3::text)
-    AND (NOT $4::boolean OR 'DEPOSIT' = ANY(s.schemes))
-    AND COALESCE(p.tier, 1) >= $5::integer
-    AND ($6::date IS NULL OR s.arrive_to <= $6::date)
+    AND ($5::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR s.jastiper_org_id = $5::uuid)
+    AND ($6::text IS NULL OR s.handover = $6::text)
+    AND (NOT $7::boolean OR 'DEPOSIT' = ANY(s.schemes))
+    AND COALESCE(p.tier, 1) >= $8::integer
+    AND ($9::date IS NULL OR s.arrive_to <= $9::date)
+    AND ($10::text = '' OR s.title ILIKE '%' || $10::text || '%' OR s.description ILIKE '%' || $10::text || '%'
+        OR o.name ILIKE '%' || $10::text || '%' OR ci.name ILIKE '%' || $10::text || '%'
+        OR EXISTS (
+            SELECT 1 FROM jastip_catalog_items ci2 WHERE ci2.session_id = s.id AND ci2.name ILIKE '%' || $10::text || '%'
+        ))
 ORDER BY
-    CASE WHEN $7::text = 'arrival' THEN s.arrive_to END,
-    CASE WHEN $7::text = 'tier' THEN COALESCE(p.tier, 1) END DESC,
+    CASE WHEN $11::text = 'distance' AND $1::boolean THEN ST_Distance(
+        COALESCE(o.location_public, ci.center),
+        ST_SetSRID(ST_MakePoint($2::float8, $3::float8), 4326)::geography
+    ) END,
+    CASE WHEN $11::text = 'arrival' THEN s.arrive_to END,
+    CASE WHEN $11::text = 'tier' THEN COALESCE(p.tier, 1) END DESC,
     s.order_deadline, s.id
 LIMIT 50
 `
 
 type OpenSessionsParams struct {
-	Now           time.Time
-	JastiperOrgID uuid.UUID
-	Handover      *string
-	DepositOnly   bool
-	MinTier       int32
-	ArriveBy      *time.Time
-	Sort          string
+	HasOrigin       bool
+	OriginLongitude float64
+	OriginLatitude  float64
+	Now             time.Time
+	JastiperOrgID   uuid.UUID
+	Handover        *string
+	DepositOnly     bool
+	MinTier         int32
+	ArriveBy        *time.Time
+	Query           string
+	Sort            string
 }
 
 type OpenSessionsRow struct {
@@ -1238,16 +1264,25 @@ type OpenSessionsRow struct {
 	JastiperName  string
 	Tier          int32
 	OrdersTaken   int32
+	CityName      string
+	Latitude      float64
+	Longitude     float64
+	PhotoFileIds  []uuid.UUID
+	DistanceM     float64
 }
 
 func (q *Queries) OpenSessions(ctx context.Context, arg OpenSessionsParams) ([]OpenSessionsRow, error) {
 	rows, err := q.db.Query(ctx, openSessions,
+		arg.HasOrigin,
+		arg.OriginLongitude,
+		arg.OriginLatitude,
 		arg.Now,
 		arg.JastiperOrgID,
 		arg.Handover,
 		arg.DepositOnly,
 		arg.MinTier,
 		arg.ArriveBy,
+		arg.Query,
 		arg.Sort,
 	)
 	if err != nil {
@@ -1292,6 +1327,11 @@ func (q *Queries) OpenSessions(ctx context.Context, arg OpenSessionsParams) ([]O
 			&i.JastiperName,
 			&i.Tier,
 			&i.OrdersTaken,
+			&i.CityName,
+			&i.Latitude,
+			&i.Longitude,
+			&i.PhotoFileIds,
+			&i.DistanceM,
 		); err != nil {
 			return nil, err
 		}

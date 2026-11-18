@@ -141,6 +141,8 @@ func TestFR_JST_13_SearchFiltersHandoverDepositTierArrival(t *testing.T) {
 		{"bisa bayar DP", usecase.SessionFilter{DepositOnly: true}, map[string]bool{expedition: true}},
 		{"tingkat 2 ke atas", usecase.SessionFilter{MinTier: 2}, map[string]bool{}},
 		{"tiba paling lambat 4 Desember", usecase.SessionFilter{ArriveBy: &arriveBy}, map[string]bool{h.code: true}},
+		{"cari nama barang katalog", usecase.SessionFilter{Text: "bakpia"}, map[string]bool{h.code: true}},
+		{"cari nama jastiper", usecase.SessionFilter{Text: "bima"}, map[string]bool{h.code: true}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -214,5 +216,21 @@ func TestBR_JST_61_ProfileRatingNeedsThreeReviews(t *testing.T) {
 	h.must(err)
 	if profile.Rating == nil || profile.Rating.AverageTenths != 47 || profile.Rating.Count != 3 {
 		t.Fatalf("rating = %+v", profile.Rating)
+	}
+}
+
+func TestFR_JST_14_NearestSortShowsDistanceFromOrigin(t *testing.T) {
+	h := newHarness(t)
+	h.openSession(caseJ1())
+	origin := &kernel.Point{Latitude: -6.99, Longitude: 110.42}
+	cards, err := h.jastip.OpenSessions(h.ctx, usecase.SessionFilter{Sort: "distance", Origin: origin})
+	h.must(err)
+	if len(cards) != 1 || cards[0].Place.DistanceMeters == nil || cards[0].Place.CityName == "" {
+		t.Fatalf("cards = %+v", cards)
+	}
+	plain, err := h.jastip.OpenSessions(h.ctx, usecase.SessionFilter{})
+	h.must(err)
+	if plain[0].Place.DistanceMeters != nil {
+		t.Fatalf("distance without origin = %v", *plain[0].Place.DistanceMeters)
 	}
 }

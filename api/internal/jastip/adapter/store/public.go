@@ -34,7 +34,13 @@ func (r repository) OpenSessions(ctx context.Context, filter usecase.SessionFilt
 		if err != nil {
 			return nil, err
 		}
-		sessions = append(sessions, usecase.OpenSession{Session: session, Tier: int(row.Tier), OrdersTaken: int(row.OrdersTaken)})
+		sessions = append(sessions, usecase.OpenSession{
+			Session: session, Tier: int(row.Tier), OrdersTaken: int(row.OrdersTaken),
+			Place: usecase.Place{
+				CityName: row.CityName, Latitude: row.Latitude, Longitude: row.Longitude, PhotoFileIDs: row.PhotoFileIds,
+				DistanceMeters: distanceOf(row.DistanceM),
+			},
+		})
 	}
 	return sessions, nil
 }
@@ -43,6 +49,10 @@ func openSessionsParams(filter usecase.SessionFilter, now time.Time) jastipdb.Op
 	params := jastipdb.OpenSessionsParams{
 		Now: now, JastiperOrgID: filter.JastiperID, DepositOnly: filter.DepositOnly,
 		MinTier: int32OrZero(int64(max(filter.MinTier, minTier))), ArriveBy: filter.ArriveBy, Sort: filter.Sort,
+		Query: filter.Text,
+	}
+	if filter.Origin != nil {
+		params.HasOrigin, params.OriginLatitude, params.OriginLongitude = true, filter.Origin.Latitude, filter.Origin.Longitude
 	}
 	if filter.Handover != "" {
 		params.Handover = &filter.Handover
@@ -51,4 +61,11 @@ func openSessionsParams(filter usecase.SessionFilter, now time.Time) jastipdb.Op
 		params.Sort = sortByDefault
 	}
 	return params
+}
+
+func distanceOf(meters float64) *float64 {
+	if meters < 0 {
+		return nil
+	}
+	return &meters
 }

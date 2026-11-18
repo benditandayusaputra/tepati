@@ -5,9 +5,12 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
 
+	directory "github.com/benditandayusaputra/tepati/api/internal/directory/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 )
 
 const (
@@ -23,10 +26,20 @@ type ratingView struct {
 
 type sessionCardView struct {
 	sessionView
-	Tier       int         `json:"tier"`
-	OrdersLeft int         `json:"orders_left"`
-	TrustLeft  int64       `json:"trust_left"`
-	Rating     *ratingView `json:"rating"`
+	Tier          int          `json:"tier"`
+	OrdersLeft    int          `json:"orders_left"`
+	TrustLeft     int64        `json:"trust_left"`
+	Rating        *ratingView  `json:"rating"`
+	CityName      string       `json:"city_name"`
+	Location      locationView `json:"location"`
+	PhotoFileIDs  []uuid.UUID  `json:"photo_file_ids"`
+	DistanceKm    *float64     `json:"distance_km"`
+	DistanceLabel string       `json:"distance_label"`
+}
+
+type locationView struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
 }
 
 type publicReviewView struct {
@@ -56,11 +69,11 @@ func knownHandovers() map[string]bool {
 }
 
 func knownSorts() map[string]bool {
-	return map[string]bool{"deadline": true, "arrival": true, "tier": true}
+	return map[string]bool{"deadline": true, "arrival": true, "tier": true, "distance": true}
 }
 
 func filterOf(c fiber.Ctx) usecase.SessionFilter {
-	filter := usecase.SessionFilter{DepositOnly: c.Query("deposit") == depositOnlyValue}
+	filter := usecase.SessionFilter{DepositOnly: c.Query("deposit") == depositOnlyValue, Text: c.Query("q")}
 	if tier, err := strconv.Atoi(c.Query("min_tier")); err == nil && tier >= minTierFilter && tier <= maxTierFilter {
 		filter.MinTier = tier
 	}
@@ -69,6 +82,11 @@ func filterOf(c fiber.Ctx) usecase.SessionFilter {
 	}
 	if sort := c.Query("sort"); knownSorts()[sort] {
 		filter.Sort = sort
+	}
+	latitude, latErr := strconv.ParseFloat(c.Query("lat"), 64)
+	longitude, lngErr := strconv.ParseFloat(c.Query("lng"), 64)
+	if latErr == nil && lngErr == nil {
+		filter.Origin = &kernel.Point{Latitude: latitude, Longitude: longitude}
 	}
 	if arriveBy, err := time.Parse(dateLayout, c.Query("arrive_by")); err == nil {
 		filter.ArriveBy = &arriveBy
@@ -86,10 +104,17 @@ func ratingViewOf(rating *usecase.Rating) *ratingView {
 func sessionCardsOf(cards []usecase.SessionCard) []sessionCardView {
 	views := make([]sessionCardView, 0, len(cards))
 	for _, card := range cards {
-		views = append(views, sessionCardView{
+		view := sessionCardView{
 			sessionView: sessionViewOf(card.Session), Tier: card.Tier, OrdersLeft: card.OrdersLeft, TrustLeft: card.TrustLeft,
-			Rating: ratingViewOf(card.Rating),
-		})
+			Rating: ratingViewOf(card.Rating), CityName: card.Place.CityName,
+			Location:     locationView{Latitude: card.Place.Latitude, Longitude: card.Place.Longitude},
+			PhotoFileIDs: card.Place.PhotoFileIDs,
+		}
+		if meters := card.Place.DistanceMeters; meters != nil {
+			km := directory.KmOf(*meters)
+			view.DistanceKm, view.DistanceLabel = &km, directory.FormatKm(km)
+		}
+		views = append(views, view)
 	}
 	return views
 }

@@ -52,14 +52,14 @@ func (r Repository) CityCenter(ctx context.Context, code string) (usecase.Point,
 }
 
 func (r Repository) SearchStores(ctx context.Context, search usecase.Search) ([]usecase.StoreRow, error) {
-	offset, offsetErr := database.Int32(search.Offset)
-	limit, limitErr := database.Int32(search.Limit)
-	if offsetErr != nil || limitErr != nil {
-		return nil, kernel.Invalid("cursor", "NUMBER_RANGE")
+	offset, limit, err := pageBounds(search)
+	if err != nil {
+		return nil, err
 	}
 	params := directorydb.SearchStoresParams{
 		RadiusM: domain.MetersOf(search.RadiusKm), PageOffset: offset, PageSize: limit,
 		ViewerOrgID: search.ViewerOrg, Query: search.Text, Category: search.Category,
+		StoreKind: search.StoreKind, Model: search.Model,
 	}
 	if search.Origin != nil {
 		params.HasOrigin, params.OriginLatitude, params.OriginLongitude = true, search.Origin.Latitude, search.Origin.Longitude
@@ -77,16 +77,37 @@ func (r Repository) SearchStores(ctx context.Context, search usecase.Search) ([]
 
 func storeOf(row directorydb.SearchStoresRow) usecase.StoreRow {
 	store := usecase.StoreRow{
-		ID: row.ID, Name: row.Name, Slug: row.Slug, WhatsApp: row.Whatsapp, CityName: row.CityName, LogoFileID: row.LogoFileID,
-		StoreKind: row.StoreKind, AcceptedModels: row.AcceptedModels, Categories: row.Categories,
+		ID: row.ID, Name: row.Name, Slug: row.Slug, WhatsApp: row.Whatsapp, Description: row.Description,
+		CityName: row.CityName, LogoFileID: row.LogoFileID, PhotoFileIDs: row.PhotoFileIds,
+		Location: pointOf(row.HasLocation, row.Latitude, row.Longitude), StoreKind: row.StoreKind, AcceptedModels: row.AcceptedModels, Categories: row.Categories,
 		LastActiveAt: row.LastActiveAt, IsOwn: row.IsOwn, IsPartner: row.IsPartner,
 		CommissionMinBPS: intOf(row.CommissionMinBps), CommissionMaxBPS: intOf(row.CommissionMaxBps),
 	}
-	if row.DistanceM >= 0 {
-		distance := row.DistanceM
-		store.DistanceMeters = &distance
-	}
+	store.DistanceMeters = distanceOf(row.DistanceM)
 	return store
+}
+
+func pageBounds(search usecase.Search) (int32, int32, error) {
+	offset, offsetErr := database.Int32(search.Offset)
+	limit, limitErr := database.Int32(search.Limit)
+	if offsetErr != nil || limitErr != nil {
+		return 0, 0, kernel.Invalid("cursor", "NUMBER_RANGE")
+	}
+	return offset, limit, nil
+}
+
+func pointOf(hasLocation bool, latitude, longitude float64) *usecase.Point {
+	if !hasLocation {
+		return nil
+	}
+	return &usecase.Point{Latitude: latitude, Longitude: longitude}
+}
+
+func distanceOf(meters float64) *float64 {
+	if meters < 0 {
+		return nil
+	}
+	return &meters
 }
 
 func intOf(value *int32) *int {

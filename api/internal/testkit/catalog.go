@@ -144,3 +144,13 @@ func (s Seeder) ListStore(spec ListedStore) {
 		s.T.Fatalf("seed listed store: %v", err)
 	}
 }
+
+func (s Seeder) PlaceOrganization(id uuid.UUID, latitude, longitude float64) {
+	s.T.Helper()
+	err := testhooksdb.New(s.Pool).SetOrganizationLocation(context.Background(), testhooksdb.SetOrganizationLocationParams{
+		Longitude: longitude, Latitude: latitude, IsListed: true, ID: id,
+	})
+	if err != nil {
+		s.T.Fatalf("seed organization location: %v", err)
+	}
+}

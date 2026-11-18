@@ -29,6 +29,7 @@ type Repository interface {
 	Viewer(ctx context.Context, userID uuid.UUID) (Viewer, error)
 	CityCenter(ctx context.Context, code string) (Point, error)
 	SearchStores(ctx context.Context, search Search) ([]StoreRow, error)
+	SearchConsignors(ctx context.Context, search Search) ([]ConsignorRow, error)
 }
 
 type Point struct {
@@ -46,13 +47,17 @@ type Viewer struct {
 }
 
 type Search struct {
-	Text      string
-	Category  string
-	Origin    *Point
-	RadiusKm  int
-	ViewerOrg uuid.UUID
-	Offset    int
-	Limit     int
+	Text         string
+	Category     string
+	StoreKind    string
+	Model        string
+	IsHalalOnly  bool
+	IsPermitOnly bool
+	Origin       *Point
+	RadiusKm     int
+	ViewerOrg    uuid.UUID
+	Offset       int
+	Limit        int
 }
 
 type StoreRow struct {
@@ -60,8 +65,11 @@ type StoreRow struct {
 	Name              string
 	Slug              string
 	WhatsApp          string
+	Description       string
 	CityName          string
 	LogoFileID        *uuid.UUID
+	PhotoFileIDs      []uuid.UUID
+	Location          *Point
 	StoreKind         string
 	CommissionMinBPS  *int
 	CommissionMaxBPS  *int
@@ -75,15 +83,19 @@ type StoreRow struct {
 }
 
 type Query struct {
-	Text      string
-	Category  string
-	Origin    string
-	Device    *Point
-	CityCode  string
-	RadiusKm  int
-	Cursor    string
-	ViewerID  *uuid.UUID
-	PageLimit int
+	Text         string
+	Category     string
+	StoreKind    string
+	Model        string
+	IsHalalOnly  bool
+	IsPermitOnly bool
+	Origin       string
+	Device       *Point
+	CityCode     string
+	RadiusKm     int
+	Cursor       string
+	ViewerID     *uuid.UUID
+	PageLimit    int
 }
 
 type StoreCard struct {
@@ -105,30 +117,39 @@ type Service struct {
 }
 
 func (s *Service) SearchStores(ctx context.Context, query Query) (Result, error) {
+	viewer, search, err := s.searchOf(ctx, query)
+	if err != nil {
+		return Result{}, err
+	}
+	rows, widened, isWider, err := widen(ctx, search, s.Repository.SearchStores)
+	if err != nil {
+		return Result{}, err
+	}
+	return s.resultOf(rows, viewer, searchOutcome{search: widened, isWider: isWider}), nil
+}
+
+func (s *Service) searchOf(ctx context.Context, query Query) (Viewer, Search, error) {
 	if !domain.IsKnownRadius(query.RadiusKm) {
-		return Result{}, kernel.Invalid("radius", "OPTION_UNKNOWN")
+		return Viewer{}, Search{}, kernel.Invalid("radius", "OPTION_UNKNOWN")
 	}
 	viewer, err := s.viewerOf(ctx, query.ViewerID)
 	if err != nil {
-		return Result{}, err
+		return Viewer{}, Search{}, err
 	}
 	origin, err := s.originOf(ctx, query, viewer)
 	if err != nil {
-		return Result{}, err
+		return Viewer{}, Search{}, err
 	}
 	offset, _ := strconv.Atoi(query.Cursor)
 	search := Search{
-		Text: query.Text, Category: query.Category, Origin: origin, RadiusKm: query.RadiusKm,
+		Text: query.Text, Category: query.Category, StoreKind: query.StoreKind, Model: query.Model,
+		IsHalalOnly: query.IsHalalOnly, IsPermitOnly: query.IsPermitOnly, Origin: origin, RadiusKm: query.RadiusKm,
 		ViewerOrg: viewer.OrgID, Offset: max(offset, 0), Limit: domain.PageSize + 1,
 	}
 	if origin == nil {
 		search.RadiusKm = 0
 	}
-	rows, isWider, err := s.searchWidening(ctx, search)
-	if err != nil {
-		return Result{}, err
-	}
-	return s.resultOf(rows, viewer, searchOutcome{search: search, isWider: isWider}), nil
+	return viewer, search, nil
 }
 
 func (s *Service) viewerOf(ctx context.Context, viewerID *uuid.UUID) (Viewer, error) {
@@ -156,15 +177,22 @@ func (s *Service) originOf(ctx context.Context, query Query, viewer Viewer) (*Po
 	return viewer.Location, nil
 }
 
-func (s *Service) searchWidening(ctx context.Context, search Search) ([]StoreRow, bool, error) {
-	rows, err := s.Repository.SearchStores(ctx, search)
+func widen[T any](ctx context.Context, search Search, find func(context.Context, Search) ([]T, error)) ([]T, Search, bool, error) {
+	rows, err := find(ctx, search)
 	isWider := false
 	for err == nil && search.Offset == 0 && search.RadiusKm > 0 && len(rows) < domain.MinResultsBeforeWider {
 		search.RadiusKm, _ = domain.WiderRadius(search.RadiusKm)
 		isWider = true
-		rows, err = s.Repository.SearchStores(ctx, search)
+		rows, err = find(ctx, search)
 	}
-	return rows, isWider, err
+	return rows, search, isWider, err
+}
+
+func pageOf[T any](rows []T, offset int) ([]T, string) {
+	if len(rows) <= domain.PageSize {
+		return rows, ""
+	}
+	return rows[:domain.PageSize], strconv.Itoa(offset + domain.PageSize)
 }
 
 type searchOutcome struct {
@@ -173,12 +201,12 @@ type searchOutcome struct {
 }
 
 func (s *Service) resultOf(rows []StoreRow, viewer Viewer, outcome searchOutcome) Result {
-	result := Result{Stores: []StoreCard{}, RadiusKm: outcome.search.RadiusKm, IsRadiusWider: outcome.isWider, NeedsOrigin: outcome.search.Origin == nil}
-	if len(rows) > domain.PageSize {
-		rows = rows[:domain.PageSize]
-		result.NextCursor = strconv.Itoa(outcome.search.Offset + domain.PageSize)
+	page, nextCursor := pageOf(rows, outcome.search.Offset)
+	result := Result{
+		Stores: []StoreCard{}, RadiusKm: outcome.search.RadiusKm, IsRadiusWider: outcome.isWider,
+		NeedsOrigin: outcome.search.Origin == nil, NextCursor: nextCursor,
 	}
-	for _, row := range rows {
+	for _, row := range page {
 		card := StoreCard{StoreRow: row}
 		if viewer.Type == consignorType {
 			match := domain.Score(s.matchInput(row, viewer))

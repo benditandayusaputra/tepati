@@ -186,9 +186,22 @@ WITH usage AS (
     GROUP BY q.session_id
 )
 SELECT sqlc.embed(s), o.name AS jastiper_name, COALESCE(p.tier, 1)::integer AS tier,
-    COALESCE(u.orders_taken, 0)::integer AS orders_taken
+    COALESCE(u.orders_taken, 0)::integer AS orders_taken,
+    ci.name AS city_name,
+    ST_Y(COALESCE(o.location_public, ci.center)::geometry)::float8 AS latitude,
+    ST_X(COALESCE(o.location_public, ci.center)::geometry)::float8 AS longitude,
+    (ARRAY(SELECT op.file_id FROM org_photos op WHERE op.organization_id = o.id ORDER BY op.position)
+        || ARRAY_REMOVE(ARRAY[o.logo_file_id], NULL))::uuid[] AS photo_file_ids,
+    COALESCE(
+        CASE WHEN @has_origin::boolean THEN ST_Distance(
+            COALESCE(o.location_public, ci.center),
+            ST_SetSRID(ST_MakePoint(@origin_longitude::float8, @origin_latitude::float8), 4326)::geography
+        ) END,
+        -1
+    )::float8 AS distance_m
 FROM jastip_sessions s
 JOIN organizations o ON o.id = s.jastiper_org_id
+JOIN cities ci ON ci.code = o.city_code
 LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
 LEFT JOIN usage u ON u.session_id = s.id
 WHERE s.status = 'OPEN' AND s.order_deadline > @now AND o.status = 'ACTIVE' AND p.frozen_at IS NULL
@@ -198,7 +211,16 @@ WHERE s.status = 'OPEN' AND s.order_deadline > @now AND o.status = 'ACTIVE' AND 
     AND (NOT @deposit_only::boolean OR 'DEPOSIT' = ANY(s.schemes))
     AND COALESCE(p.tier, 1) >= @min_tier::integer
     AND (sqlc.narg(arrive_by)::date IS NULL OR s.arrive_to <= sqlc.narg(arrive_by)::date)
+    AND (@query::text = '' OR s.title ILIKE '%' || @query::text || '%' OR s.description ILIKE '%' || @query::text || '%'
+        OR o.name ILIKE '%' || @query::text || '%' OR ci.name ILIKE '%' || @query::text || '%'
+        OR EXISTS (
+            SELECT 1 FROM jastip_catalog_items ci2 WHERE ci2.session_id = s.id AND ci2.name ILIKE '%' || @query::text || '%'
+        ))
 ORDER BY
+    CASE WHEN @sort::text = 'distance' AND @has_origin::boolean THEN ST_Distance(
+        COALESCE(o.location_public, ci.center),
+        ST_SetSRID(ST_MakePoint(@origin_longitude::float8, @origin_latitude::float8), 4326)::geography
+    ) END,
     CASE WHEN @sort::text = 'arrival' THEN s.arrive_to END,
     CASE WHEN @sort::text = 'tier' THEN COALESCE(p.tier, 1) END DESC,
     s.order_deadline, s.id

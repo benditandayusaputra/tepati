@@ -1,6 +1,6 @@
 import { redirect, type RequestEvent } from '@sveltejs/kit';
 import { failFrom, optionalNumber, sendJson, text, texts } from '#lib/server/forms.ts';
-import { baseValues } from '#lib/server/organization-form.ts';
+import { baseValues, jastiperBody } from '#lib/server/organization-form.ts';
 import { loadMyOrganization } from '#lib/server/organization.ts';
 import { loadCategories, loadProvinces } from '#lib/server/regions.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -73,12 +73,7 @@ export const actions: Actions = {
     const form = await event.request.formData();
     return save(event, {
       path: '/orgs/mine/jastiper-profile',
-      body: {
-        home_city_code: text(form, 'home_city_code'),
-        frequent_city_codes: [],
-        categories: texts(form, 'categories'),
-        bio: text(form, 'bio'),
-      },
+      body: jastiperBody(form),
       section: 'jastiper',
     });
   },

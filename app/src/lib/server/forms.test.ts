@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { optionalNumber, text, texts } from './forms';
-import { baseValues } from './organization-form';
+import { baseValues, jastiperBody } from './organization-form';
 import { summaryOf } from './organization';
 import type { MyOrganization } from '#lib/features/usaha/types.ts';
 
@@ -53,6 +53,23 @@ describe('formulir usaha', () => {
       slug: 'warung',
       name: 'Warung',
       timezone: 'Asia/Jayapura',
+    });
+  });
+});
+
+describe('formulir profil jastiper', () => {
+  it('FR-ORG-07 simpan profil jastiper membawa kota yang sering dikunjungi', () => {
+    const form = new FormData();
+    form.set('home_city_code', '33.74');
+    form.append('frequent_city_codes', '31.71');
+    form.append('frequent_city_codes', '34.71');
+    form.append('categories', 'FASHION');
+    form.set('bio', 'Jastip Jakarta tiap pekan.');
+    expect(jastiperBody(form)).toEqual({
+      home_city_code: '33.74',
+      frequent_city_codes: ['31.71', '34.71'],
+      categories: ['FASHION'],
+      bio: 'Jastip Jakarta tiap pekan.',
     });
   });
 });

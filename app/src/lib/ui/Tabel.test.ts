@@ -1,0 +1,68 @@
+import type { TableColumn, TableRow } from '#lib/domain/tabel.ts';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import Tabel from './Tabel.svelte';
+
+const NARROW_COLUMNS: TableColumn[] = [
+  { key: 'mitra', label: 'Mitra' },
+  { key: 'omzet', label: 'Omzet', isNumeric: true },
+];
+
+const WIDE_COLUMNS: TableColumn[] = [
+  ...NARROW_COLUMNS,
+  { key: 'terjual', label: 'Terjual', isNumeric: true },
+  { key: 'hak', label: 'Hak penitip', isNumeric: true },
+];
+
+function rowOf(partner: string, gross: number): TableRow {
+  return {
+    key: partner,
+    cells: { mitra: partner, omzet: `Rp${gross}`, terjual: '1 unit', hak: 'Rp1' },
+    sortValues: { omzet: gross },
+  };
+}
+
+const ROWS = [rowOf('Warung Bu Sri', 200), rowOf('Kios Ani', 900), rowOf('Toko Pak Dedi', 50)];
+const BY_GROSS = { key: 'omzet', direction: 'descending' } as const;
+
+describe('FR-RPT-02 tabel laporan', () => {
+  it('kolom terurut ditandai aria-sort dan baris mengikuti urutan', () => {
+    const { body } = render(Tabel, {
+      props: {
+        caption: 'Penjualan per mitra',
+        columns: NARROW_COLUMNS,
+        rows: ROWS,
+        initialSort: BY_GROSS,
+      },
+    });
+    expect(body).toMatch(/<th[^>]*aria-sort="descending"[^>]*>(?:(?!<\/th>)[\s\S])*Omzet/);
+    expect(body.match(/aria-sort=/g)).toHaveLength(1);
+    expect(body).toMatch(/<caption[^>]*>Penjualan per mitra<\/caption>/);
+    const order = ['Kios Ani', 'Warung Bu Sri', 'Toko Pak Dedi'].map((name) => body.indexOf(name));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
+  });
+
+  it('tabel dua kolom tetap tabel di semua lebar', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Penjualan', columns: NARROW_COLUMNS, rows: ROWS },
+    });
+    expect(body).not.toContain('<ul');
+  });
+
+  it('tabel empat kolom juga punya tampilan kartu untuk HP', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Penjualan', columns: WIDE_COLUMNS, rows: ROWS },
+    });
+    expect(body).toContain('<table');
+    expect(body).toMatch(/<ul aria-label="Penjualan"/);
+  });
+
+  it('tabel tanpa baris menampilkan keadaan kosong', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Penjualan', columns: NARROW_COLUMNS, rows: [], emptyMessage: 'Kosong.' },
+    });
+    expect(body).toContain('Kosong.');
+    expect(body).not.toContain('<table');
+  });
+});

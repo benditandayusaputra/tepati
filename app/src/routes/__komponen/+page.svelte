@@ -12,6 +12,9 @@
   import NavAplikasi from '#lib/ui/NavAplikasi.svelte';
   import Penghitung from '#lib/ui/Penghitung.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
+  import BagianData from './BagianData.svelte';
+  import BagianGrafik from './BagianGrafik.svelte';
+  import BagianUmpanBalik from './BagianUmpanBalik.svelte';
 
   const ICON_NAMES = Object.keys(ikonMentah) as IconName[];
   let remaining = $state(2);
@@ -116,6 +119,10 @@
       {/each}
     </ul>
   </section>
+
+  <BagianData />
+  <BagianGrafik />
+  <BagianUmpanBalik />
 </div>
 
 <NavAplikasi label="Contoh navigasi toko" items={NAVIGATION.toko.primary} currentHref="/app" />

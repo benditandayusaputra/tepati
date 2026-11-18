@@ -3,9 +3,12 @@
   import type { Snippet } from 'svelte';
   import PitaPwa from '#lib/features/pwa/PitaPwa.svelte';
   import { providePwa } from '#lib/features/pwa/pwa.svelte.ts';
+  import Toast from '#lib/ui/Toast.svelte';
+  import { provideToasts } from '#lib/ui/toast.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
   const pwa = providePwa();
+  provideToasts();
 
   $effect(() => {
     document.documentElement.dataset.hydrated = 'true';
@@ -15,3 +18,4 @@
 
 <PitaPwa />
 {@render children()}
+<Toast />

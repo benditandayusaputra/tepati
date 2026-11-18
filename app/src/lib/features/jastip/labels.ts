@@ -25,6 +25,8 @@ export const SESSION_STATUS: Record<string, string> = {
   DRAFT: 'Draf',
   OPEN: 'Menerima pesanan',
   CLOSED: 'Ditutup',
+  SHOPPING: 'Sedang belanja',
+  DELIVERING: 'Dalam pengiriman',
   COMPLETED: 'Selesai',
   CANCELLED: 'Dibatalkan',
 };

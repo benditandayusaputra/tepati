@@ -1,7 +1,7 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import Captcha from '#lib/features/akun/Captcha.svelte';
-  import KotakTugas from '#lib/features/tugas/KotakTugas.svelte';
+  import Dasbor from '#lib/features/dasbor/Dasbor.svelte';
   import JalanPintas from '#lib/features/tugas/JalanPintas.svelte';
   import KartuUsaha from '#lib/features/usaha/KartuUsaha.svelte';
   import IkonTile from '#lib/ui/IkonTile.svelte';
@@ -18,14 +18,8 @@
 
 <h1 class="text-judul font-extrabold">Halo, {data.user.fullName}</h1>
 
+<Dasbor home={data.home} inbox={data.inbox} />
 {#if data.organization}
-  <section aria-labelledby="kotak-tugas" class="mt-5">
-    <div class="mb-3 flex items-center justify-between gap-3">
-      <h2 id="kotak-tugas" class="text-judul-kartu font-bold">Kotak Tugas</h2>
-      <a href="/app/tugas" class="text-kecil">Lihat semua</a>
-    </div>
-    <KotakTugas tasks={data.inbox.tasks} serverTime={data.inbox.server_time} limit={5} />
-  </section>
   <JalanPintas type={data.organization.type} />
 {/if}
 

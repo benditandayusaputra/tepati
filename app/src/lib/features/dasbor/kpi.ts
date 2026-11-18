@@ -1,0 +1,174 @@
+import { sumOf, type ChartTone, type DonutSlice } from '#lib/domain/grafik.ts';
+import { formatRupiah, formatThousands } from '#lib/domain/rupiah.ts';
+import { formatDateTimeInZone } from '#lib/domain/zones.ts';
+import type { KpiTone } from '#lib/ui/types.ts';
+import type {
+  BusinessDashboard,
+  BuyerSummary,
+  CountAmount,
+  JastiperSummary,
+  Kpi,
+  Side,
+} from './types';
+
+const DUE_SOON_DAYS = 3;
+
+type BusinessKpiBuilder = (dashboard: BusinessDashboard) => Kpi[];
+
+const BUSINESS_KPIS: Record<Side, BusinessKpiBuilder> = {
+  CONSIGNOR: consignorKpis,
+  STORE: storeKpis,
+};
+
+export function businessKpis(dashboard: BusinessDashboard): Kpi[] {
+  return BUSINESS_KPIS[dashboard.side](dashboard);
+}
+
+function kpi(key: string, label: string, value: string): Omit<Kpi, 'caption' | 'tone'> {
+  return { key, label, value };
+}
+
+function overdueText(overdue: CountAmount): string {
+  return `${overdue.count} lewat tempo, ${formatRupiah(overdue.amount)}`;
+}
+
+function consignorKpis({ totals, settlements, net_profit }: BusinessDashboard): Kpi[] {
+  const hasOverdue = settlements.overdue.count > 0;
+  const hasBook = net_profit !== null;
+  return [
+    {
+      ...kpi('stok', 'Unit di semua toko', formatThousands(totals.units_on_hand)),
+      caption: `Di ${totals.active_partners} toko mitra`,
+      tone: 'umum',
+    },
+    {
+      ...kpi('hak', 'Hak penitip 30 hari', formatRupiah(totals.consignor_share_amount)),
+      caption: `${formatThousands(totals.units_sold)} unit terjual`,
+      tone: 'umum',
+    },
+    {
+      ...kpi('setoran', 'Setoran belum lunas', formatRupiah(settlements.unpaid.amount)),
+      caption: hasOverdue ? overdueText(settlements.overdue) : 'Tidak ada yang lewat tempo',
+      tone: hasOverdue ? 'bahaya' : 'umum',
+    },
+    {
+      ...kpi('laba', 'Laba 30 hari', hasBook ? formatRupiah(net_profit) : 'Belum aktif'),
+      caption: hasBook ? 'Sesuai jurnal Buku' : 'Aktifkan pembukuan di menu Buku',
+      tone: 'umum',
+    },
+  ];
+}
+
+function storeKpis({ totals, settlements }: BusinessDashboard): Kpi[] {
+  return [
+    {
+      ...kpi('stok', 'Unit titipan', formatThousands(totals.units_on_hand)),
+      caption: `Dari ${totals.active_partners} mitra aktif`,
+      tone: 'umum',
+    },
+    {
+      ...kpi('omzet', 'Omzet 30 hari', formatRupiah(totals.gross_amount)),
+      caption: `${formatThousands(totals.units_sold)} unit terjual`,
+      tone: 'umum',
+    },
+    {
+      ...kpi('untung', 'Untung toko 30 hari', formatRupiah(totals.store_share_amount)),
+      caption: 'Bagian toko dari omzet',
+      tone: 'umum',
+    },
+    {
+      ...kpi('setor', 'Harus setor', formatRupiah(settlements.unpaid.amount)),
+      caption: storeDueCaption(settlements),
+      tone: storeDueTone(settlements),
+    },
+  ];
+}
+
+function storeDueCaption(settlements: BusinessDashboard['settlements']): string {
+  const dueSoon =
+    settlements.due_soon.count > 0
+      ? `${formatRupiah(settlements.due_soon.amount)} jatuh tempo dalam ${DUE_SOON_DAYS} hari`
+      : `Tidak ada yang jatuh tempo ${DUE_SOON_DAYS} hari lagi`;
+  if (settlements.overdue.count === 0) return dueSoon;
+  return `${dueSoon}. ${overdueText(settlements.overdue)}`;
+}
+
+function storeDueTone(settlements: BusinessDashboard['settlements']): KpiTone {
+  if (settlements.overdue.count > 0) return 'bahaya';
+  return settlements.due_soon.count > 0 ? 'peringatan' : 'umum';
+}
+
+export function jastiperKpis(summary: JastiperSummary): Kpi[] {
+  return [
+    {
+      ...kpi('pesanan', 'Pesanan 30 hari', formatThousands(summary.orders_count)),
+      caption: `${summary.sessions.length} sesi berjalan`,
+      tone: 'umum',
+    },
+    {
+      ...kpi('diterima', 'Uang diterima 30 hari', formatRupiah(summary.money_received)),
+      caption: 'Pembayaran terkonfirmasi dikurangi pengembalian',
+      tone: 'umum',
+    },
+    {
+      ...kpi('upah', 'Upah jastip 30 hari', formatRupiah(summary.fee_earned)),
+      caption: 'Dari pesanan selesai',
+      tone: 'umum',
+    },
+    {
+      ...kpi('kembali', 'Wajib dikembalikan', formatRupiah(summary.refunds.amount)),
+      caption: refundCaption(summary),
+      tone: refundTone(summary.refunds),
+    },
+  ];
+}
+
+function refundCaption({ refunds, timezone }: JastiperSummary): string {
+  if (refunds.count === 0) return 'Tidak ada pengembalian tertunda';
+  if (refunds.next_due_at === null) return `${refunds.count} pesanan menunggu pengembalian`;
+  return `Paling lambat ${formatDateTimeInZone(refunds.next_due_at, timezone)}`;
+}
+
+function refundTone(refunds: JastiperSummary['refunds']): KpiTone {
+  if (refunds.count === 0) return 'umum';
+  return refunds.overdue_count > 0 ? 'bahaya' : 'peringatan';
+}
+
+export function heldTotalOf(summary: BuyerSummary): number {
+  return sumOf(summary.held.map((funds) => funds.amount));
+}
+
+const HELD_TONES: ChartTone[] = ['karbon', 'magenta', 'kuning', 'hijau'];
+
+export function heldSlices(summary: BuyerSummary): DonutSlice[] {
+  return summary.held.map((funds, index) => ({
+    key: funds.jastiper_org_id,
+    label: funds.jastiper_name,
+    value: funds.amount,
+    valueLabel: formatRupiah(funds.amount),
+    tone: HELD_TONES[index % HELD_TONES.length] ?? 'karbon',
+  }));
+}
+
+export function buyerKpis(summary: BuyerSummary): Kpi[] {
+  return [
+    {
+      ...kpi('berjalan', 'Pesanan berjalan', formatThousands(summary.orders.length)),
+      caption: 'Belum selesai',
+      tone: 'umum',
+    },
+    {
+      ...kpi('tertahan', 'Uang di jastiper', formatRupiah(heldTotalOf(summary))),
+      caption:
+        summary.held.length === 0
+          ? 'Tidak ada yang tertahan'
+          : `Di ${summary.held.length} jastiper`,
+      tone: 'umum',
+    },
+    {
+      ...kpi('belanja', 'Pengeluaran 30 hari', formatRupiah(summary.spent_amount)),
+      caption: 'Pembayaran terkonfirmasi dikurangi pengembalian',
+      tone: 'umum',
+    },
+  ];
+}

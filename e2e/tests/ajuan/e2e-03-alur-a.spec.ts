@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { APP_URL } from '../../fixtures/env';
 import { expect, expectNoSevereA11yViolations, test } from '../../fixtures/actors';
@@ -6,6 +7,7 @@ import { DocumentCheckScreen, DocumentScreen } from '../../screens/dokumen';
 
 const SEMARANG = { latitude: -6.9667, longitude: 110.4167 };
 const KM_IN_DEGREES = 1 / 111;
+const RUN_TAG_LENGTH = 8;
 
 test(
   'E2E-03 Alur A cari toko, ajukan, tawar, tanda tangani, PDF sama, Cek Dokumen',
@@ -18,8 +20,9 @@ test(
   },
   async ({ asStore, asConsignor, factory }) => {
     const consignor = await asConsignor({ ownerName: 'Anton Wijaya', name: 'Roti Mas Anton' });
-    const store = await asStore({ ownerName: 'Sri Rahayu', name: `Warung Bu Sri ${Date.now()}` });
-    const farStore = await asStore({ ownerName: 'Pemilik Jauh', name: `Toko Jauh ${Date.now()}` });
+    const runTag = randomUUID().slice(0, RUN_TAG_LENGTH);
+    const store = await asStore({ ownerName: 'Sri Rahayu', name: `Warung Bu Sri ${runTag}` });
+    const farStore = await asStore({ ownerName: 'Pemilik Jauh', name: `Toko Jauh ${runTag}` });
     await factory.listing(consignor.organization.id, SEMARANG);
     const near = {
       latitude: SEMARANG.latitude + 1.2 * KM_IN_DEGREES,
@@ -36,7 +39,10 @@ test(
 
     const directory = new StoreDirectoryScreen(consignor.page);
     await directory.open();
+    await directory.search(runTag);
     const names = await directory.storeNames().allTextContents();
+    expect(names).toContain(store.organization.name);
+    expect(names).toContain(farStore.organization.name);
     expect(names.indexOf(store.organization.name)).toBeLessThan(
       names.indexOf(farStore.organization.name),
     );

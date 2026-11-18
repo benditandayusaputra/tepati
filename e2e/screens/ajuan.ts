@@ -7,6 +7,12 @@ export class StoreDirectoryScreen {
     await this.page.goto('/cari/toko');
   }
 
+  async search(text: string): Promise<void> {
+    await this.page.getByLabel('Cari nama toko').fill(text);
+    await this.page.getByRole('button', { name: 'Terapkan' }).click();
+    await this.page.waitForURL(/[?&]q=/);
+  }
+
   storeNames() {
     return this.page
       .getByRole('heading', { level: 2 })

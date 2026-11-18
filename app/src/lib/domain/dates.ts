@@ -21,6 +21,35 @@ export function pageHref(filters: Record<string, string>, cursor: string): strin
   return `?${query.toString()}`;
 }
 
+const ISO_DATE_LENGTH = 10;
+const ISO_MONTH_LENGTH = 7;
+const FIRST_DAY = '-01';
+
+const LOCAL_DATE_FORMAT = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const LOCAL_MONTH_FORMAT = new Intl.DateTimeFormat('id-ID', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+function utcMidnight(isoDate: string): Date {
+  return new Date(`${isoDate}T00:00:00Z`);
+}
+
+export function formatLocalDate(value: string): string {
+  return LOCAL_DATE_FORMAT.format(utcMidnight(value.slice(0, ISO_DATE_LENGTH)));
+}
+
+export function formatLocalMonth(value: string): string {
+  return LOCAL_MONTH_FORMAT.format(utcMidnight(value.slice(0, ISO_MONTH_LENGTH) + FIRST_DAY));
+}
+
 export function nowISO(): string {
   return new Date().toISOString();
 }

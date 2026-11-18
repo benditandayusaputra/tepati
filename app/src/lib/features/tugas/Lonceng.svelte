@@ -26,7 +26,7 @@
 {#if stream.urgent}
   <div
     role="alert"
-    class="fixed inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-cap-merah px-4 py-3 text-putih"
+    class="fixed inset-x-3 bottom-24 z-30 flex flex-wrap items-center justify-between gap-3 rounded-kartu bg-cap-merah px-4 py-3 text-putih shadow-lembar laptop:right-8 laptop:bottom-6 laptop:left-[296px]"
   >
     <span class="font-bold">{stream.urgent.title}</span>
     <span class="flex gap-2">

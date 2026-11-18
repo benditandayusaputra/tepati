@@ -20,7 +20,7 @@ describe('19.2 linimasa pesanan pemesan', () => {
     });
     expect(steps.map((step) => step.label)).toEqual([
       'Disepakati',
-      'Tagihan Akhir',
+      'Tagihan akhir',
       'Dikirim',
       'Diterima',
     ]);

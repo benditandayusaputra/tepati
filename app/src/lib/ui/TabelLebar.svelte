@@ -66,7 +66,9 @@
                 : ''} {toneClassOf(row, column.key)}"
             >
               {#if index === 0 && row.href}
-                <a href={row.href} class="inline-flex min-h-11 items-center font-semibold underline"
+                <a
+                  href={row.href}
+                  class="inline-flex min-h-11 items-center font-semibold whitespace-nowrap underline"
                   >{row.cells[column.key] ?? ''}</a
                 >
               {:else}

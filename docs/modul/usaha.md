@@ -30,6 +30,7 @@ Migrasi `00005_wilayah.sql` memuat 38 provinsi dengan zona waktu dan 514 kota da
 - `/app/usaha` berisi kelengkapan, lokasi dari peramban, logo, foto toko, profil per tipe, profil dasar, dan sakelar direktori.
 - `/app/usaha/pembayaran` untuk penitip dan jastiper. Bila API menjawab `STEP_UP_REQUIRED`, dialog konfirmasi identitas terbuka lalu aksi diulang.
 - Navigasi bawah mengikuti tipe usaha lewat `roleOf` di `features/navigasi/roles.ts`. Akun tanpa usaha memakai navigasi pemesan.
+- Bilah samping peran usaha tidak mengulang isi kepala aplikasi: Pemberitahuan lewat Lonceng, Pengaturan dan Profil usaha lewat menu Akun dan kartu ruang kerja. Pindai kode masuk kelompok Kelola usaha. Kelompok Buku berisi Ringkasan buku, Laporan, dan Laporan keuangan; Jurnal umum, Neraca saldo, dan halaman Buku lain dibuka dari Ringkasan buku. Penitip 17 butir, toko 16, jastiper 12.
 - Gambar dikecilkan ke lebar 1280 piksel dan dikodekan ulang JPEG 0,85 di peramban sebelum diunggah, yang sekaligus membuang metadata lokasi (BR-ORG-06).
 
 - Pilihan provinsi dan kota dipakai bersama profil dasar dan alamat kirim lewat `features/wilayah/PilihKota.svelte`.

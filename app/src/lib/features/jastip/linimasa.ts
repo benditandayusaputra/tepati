@@ -21,7 +21,7 @@ export const STEP_LABELS = {
   agreed: 'Disepakati',
   upfront: 'Pembayaran awal',
   shopping: 'Belanja',
-  bill: 'Tagihan Akhir',
+  bill: 'Tagihan akhir',
   shipped: 'Dikirim',
   received: 'Diterima',
 };

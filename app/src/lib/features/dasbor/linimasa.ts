@@ -9,7 +9,7 @@ type StepField = 'agreed_at' | 'bill_issued_at' | 'shipped_at' | 'received_at';
 
 const STEPS: { label: string; field: StepField }[] = [
   { label: 'Disepakati', field: 'agreed_at' },
-  { label: 'Tagihan Akhir', field: 'bill_issued_at' },
+  { label: 'Tagihan akhir', field: 'bill_issued_at' },
   { label: 'Dikirim', field: 'shipped_at' },
   { label: 'Diterima', field: 'received_at' },
 ];

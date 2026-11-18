@@ -18,7 +18,7 @@
   const id = $props.id();
 </script>
 
-<div class="flex flex-col gap-1.5">
+<div class="flex max-w-full min-w-0 flex-col gap-1.5">
   <label for={id} class="text-kecil font-semibold">{label}</label>
   <select
     {id}
@@ -26,7 +26,7 @@
     bind:value
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error ? `${id}-galat` : undefined}
-    class="min-h-11 rounded-kontrol border-[1.5px] bg-lembar px-3 py-2.5 text-isi text-tinta {error
+    class="min-h-11 max-w-full rounded-kontrol border-[1.5px] bg-lembar px-3 py-2.5 text-isi text-tinta {error
       ? 'border-cap-merah'
       : 'border-garis-isian'}"
     {...rest}

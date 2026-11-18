@@ -50,24 +50,10 @@ const LEDGER: NavGroup = {
     { label: 'Ringkasan buku', href: '/app/buku', icon: 'buku' },
     REPORTS,
     { label: 'Laporan keuangan', href: '/app/buku/laporan', icon: 'pembukuan' },
-    { label: 'Jurnal umum', href: '/app/buku/jurnal', icon: 'struk' },
-    { label: 'Neraca saldo', href: '/app/buku/neraca-saldo', icon: 'tagihan' },
   ],
 };
 
-function accountGroup(businessItem: NavItem): NavGroup {
-  return {
-    label: 'Akun',
-    items: [
-      { label: 'Pemberitahuan', href: '/app/pemberitahuan', icon: 'lonceng' },
-      { label: 'Pindai kode', href: '/app/pindai', icon: 'pindai' },
-      businessItem,
-      { label: 'Pengaturan', href: '/app/pengaturan', icon: 'akun' },
-    ],
-  };
-}
-
-const BUSINESS_PROFILE: NavItem = { label: 'Profil usaha', href: '/app/usaha', icon: 'toko' };
+const SCAN: NavItem = { label: 'Pindai kode', href: '/app/pindai', icon: 'pindai' };
 const OPEN_BUSINESS: NavItem = { label: 'Buka usaha', href: '/app/usaha/baru', icon: 'toko' };
 
 export const NAVIGATION: Record<Role, RoleNavigation> = {
@@ -85,10 +71,10 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
           PROPOSALS,
           { label: 'Cari toko', href: '/cari/toko', icon: 'lokasi' },
           DOCUMENTS,
+          SCAN,
         ],
       },
       LEDGER,
-      accountGroup(BUSINESS_PROFILE),
     ],
     primary: [HOME, PARTNERS, DELIVERY, SETTLEMENTS],
   },
@@ -105,19 +91,18 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
           PROPOSALS,
           { label: 'Jadwal toko', href: '/app/jadwal', icon: 'kalender' },
           DOCUMENTS,
+          SCAN,
         ],
       },
       LEDGER,
-      accountGroup(BUSINESS_PROFILE),
     ],
     primary: [HOME, { ...RECORD, label: 'Catat' }, PARTNERS, SETTLEMENTS],
   },
   jastiper: {
     groups: [
       { label: 'Ruang kerja', items: [HOME, TASKS, SESSIONS, SHOPPING, INCOMING, MONEY] },
-      { label: 'Kelola usaha', items: [NEW_SESSION, DOCUMENTS] },
+      { label: 'Kelola usaha', items: [NEW_SESSION, DOCUMENTS, SCAN] },
       LEDGER,
-      accountGroup(BUSINESS_PROFILE),
     ],
     primary: [HOME, SESSIONS, SHOPPING, MONEY],
   },
@@ -127,7 +112,7 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
         label: 'Belanja',
         items: [HOME, FIND_JASTIP, ORDERS, { ...REPORTS, label: 'Pengeluaran' }, TASKS],
       },
-      accountGroup(OPEN_BUSINESS),
+      { label: 'Akun', items: [SCAN, OPEN_BUSINESS] },
     ],
     primary: [HOME, FIND_JASTIP, { ...ORDERS, label: 'Pesanan' }, TASKS],
   },

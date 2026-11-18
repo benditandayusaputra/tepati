@@ -43,7 +43,7 @@ describe('FR-JST-22 linimasa pesanan yang berakhir', () => {
       'Disepakati',
       'Pembayaran awal',
       'Belanja',
-      'Tagihan Akhir',
+      'Tagihan akhir',
       'Wanprestasi pemesan',
     ]);
   });

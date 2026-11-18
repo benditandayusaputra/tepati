@@ -79,7 +79,8 @@
               <td class="pr-3">
                 <a
                   href="/app/buku/jurnal/{row.entry_id}"
-                  class="inline-flex min-h-11 items-center font-semibold angka">{row.number}</a
+                  class="inline-flex min-h-11 items-center font-semibold whitespace-nowrap angka"
+                  >{row.number}</a
                 >
               </td>
               <td class="pr-3">{row.description}</td>

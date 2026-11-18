@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import PitaPwa from '#lib/features/pwa/PitaPwa.svelte';
   import { providePwa } from '#lib/features/pwa/pwa.svelte.ts';
+  import BilahMuat from '#lib/ui/BilahMuat.svelte';
   import Toast from '#lib/ui/Toast.svelte';
   import { provideToasts } from '#lib/ui/toast.svelte.ts';
 
@@ -16,6 +17,7 @@
   });
 </script>
 
+<BilahMuat />
 <PitaPwa />
 {@render children()}
 <Toast />

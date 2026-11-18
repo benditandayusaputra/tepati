@@ -125,6 +125,19 @@
   animation: cap-jatuh 220ms ease-out 80ms both;
 }
 
+@keyframes muat-halaman {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+@utility muat-halaman {
+  animation: muat-halaman 8s cubic-bezier(0.1, 0.7, 0.2, 1) 120ms both;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:has([data-gulir-halus]) {
     scroll-behavior: smooth;
@@ -135,6 +148,11 @@
   .cap-jatuh,
   .cap-jatuh-tunda {
     animation: none;
+  }
+
+  .muat-halaman {
+    animation: none;
+    transform: scaleX(1);
   }
 }
 

@@ -18,6 +18,7 @@ Catatan ini menjelaskan komponen tampilan data di `app/src/lib/ui` dan logika mu
 - `TabPilihan` (`label`, `tabs`, `selected` yang bisa diikat, `panel`): tab ARIA dengan aktivasi otomatis. Panah kiri dan kanan berputar, Home dan End ke ujung (`rovingIndex`). Baris tab bergulir ke samping bila tidak muat (lima tab laporan toko di 390 piksel), padding menjaga garis fokus di dalam kotak gulir, dan baris tab tidak ikut tercetak.
 - `KeadaanKosong` (`message`, `icon`, `illustration`, `children`): pesan rata kiri dengan satu ajakan dari `children`.
 - `Kerangka` (`shape` teks, kpi, grafik, atau baris; `lines`; `label`): wilayah `role="status"` dengan teks tersembunyi. Satu-satunya animasi adalah `motion-safe:animate-pulse`.
+- `BilahMuat` (di tata letak akar): bilah `role="progressbar"` setinggi 4 piksel di tepi atas selama `navigating.to` terisi. Bilah baru tumbuh setelah 120 ms, jadi pindah halaman yang cepat tidak berkedip. Bilah melambat sampai 90 persen dan hilang saat halaman baru siap. Dengan `prefers-reduced-motion`, bilah langsung penuh tanpa gerak. Diuji di E2E-26 bilah muat dengan menahan `__data.json`.
 
 ## Daftar (`app/src/lib/features/daftar`)
 

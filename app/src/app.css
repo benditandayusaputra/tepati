@@ -138,6 +138,10 @@
   animation: muat-halaman 8s cubic-bezier(0.1, 0.7, 0.2, 1) 120ms both;
 }
 
+html:has([data-gulir-halus]) {
+  scroll-padding-top: 5rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:has([data-gulir-halus]) {
     scroll-behavior: smooth;

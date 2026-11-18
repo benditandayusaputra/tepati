@@ -28,6 +28,7 @@
     searchLabel?: string;
     emptyMessage?: string;
     initialSort?: TableSort | null;
+    isSortable?: boolean;
   }
 
   let {
@@ -39,6 +40,7 @@
     searchLabel = 'Cari di tabel',
     emptyMessage = 'Belum ada data.',
     initialSort = null,
+    isSortable = true,
   }: Props = $props();
 
   const id = $props.id();
@@ -73,10 +75,10 @@
   {#if filtered.length === 0}
     <KeadaanKosong message={query.trim() ? NO_MATCH : emptyMessage} />
   {:else if isNarrow}
-    <TabelLebar {caption} {columns} rows={current.rows} {sort} onSort={changeSort} />
+    <TabelLebar {caption} {columns} rows={current.rows} {sort} onSort={changeSort} {isSortable} />
   {:else}
     <div class="hidden tablet:block">
-      <TabelLebar {caption} {columns} rows={current.rows} {sort} onSort={changeSort} />
+      <TabelLebar {caption} {columns} rows={current.rows} {sort} onSort={changeSort} {isSortable} />
     </div>
     <div class="tablet:hidden">
       <TabelKartu {caption} {columns} rows={current.rows} />

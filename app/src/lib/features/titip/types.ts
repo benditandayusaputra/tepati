@@ -1,3 +1,5 @@
+import type { BatchStatus } from '#lib/domain/stok.ts';
+
 export type PricingModel = 'FIXED_DEPOSIT' | 'COMMISSION';
 export type Side = 'STORE' | 'CONSIGNOR';
 
@@ -112,6 +114,7 @@ export interface ProposalSummary {
   other_name: string;
   is_my_turn: boolean;
   revision_no: number;
+  is_incoming: boolean;
   expires_at: string;
   updated_at: string;
   consignor_org_id: string;
@@ -182,13 +185,15 @@ export interface PartnershipDetail extends PartnershipSummary {
 
 export interface Batch {
   id: string;
+  product_id: string;
   product_name: string;
   unit: string;
   expiry_date: string | null;
   stocked_at: string;
+  drop_id: string;
   drop_number: string;
   remaining: number;
-  status: 'SAFE' | 'NEAR_EXPIRY' | 'EXPIRED';
+  status: BatchStatus;
   age_days: number;
 }
 
@@ -199,4 +204,7 @@ export interface Holding {
   partnership_id: string;
   partner_name: string;
   units: number;
+  shelf_life_days: number | null;
+  nearest_expiry: string | null;
+  status: BatchStatus;
 }

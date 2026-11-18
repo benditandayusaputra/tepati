@@ -28,7 +28,9 @@ const TASKS: NavItem = { label: 'Tugas', href: '/app/tugas', icon: 'jam' };
 const PARTNERS: NavItem = { label: 'Mitra', href: '/app/mitra', icon: 'mitra' };
 const SETTLEMENTS: NavItem = { label: 'Setoran', href: '/app/setoran', icon: 'dompet' };
 const DISPUTES: NavItem = { label: 'Sanggahan', href: '/app/sanggahan', icon: 'masalah-sisa' };
-const STOCK: NavItem = { label: 'Stok', href: '/app/stok', icon: 'hitung-sisa' };
+const STOCK: NavItem = { label: 'Stok', href: '/app/stok', icon: 'kotak' };
+const DROPS: NavItem = { label: 'Titipan', href: '/app/titipan', icon: 'struk' };
+const COUNTS: NavItem = { label: 'Hitung Sisa', href: '/app/hitung', icon: 'hitung-sisa' };
 const PROPOSALS: NavItem = { label: 'Ajuan', href: '/app/ajuan', icon: 'perjanjian' };
 const DOCUMENTS: NavItem = { label: 'Dokumen', href: '/app/dokumen', icon: 'segel' };
 const DELIVERY: NavItem = { label: 'Antar', href: '/app/antar', icon: 'antar' };
@@ -65,11 +67,14 @@ const OPEN_BUSINESS: NavItem = { label: 'Buka usaha', href: '/app/usaha/baru', i
 export const NAVIGATION: Record<Role, RoleNavigation> = {
   penitip: {
     groups: [
-      { label: 'Ruang kerja', items: [HOME, TASKS, PARTNERS, DELIVERY, SETTLEMENTS, DISPUTES] },
+      {
+        label: 'Ruang kerja',
+        items: [HOME, TASKS, PARTNERS, DELIVERY, DROPS, COUNTS, SETTLEMENTS, DISPUTES],
+      },
       {
         label: 'Kelola usaha',
         items: [
-          { label: 'Produk', href: '/app/produk', icon: 'kotak' },
+          { label: 'Produk', href: '/app/produk', icon: 'keranjang' },
           STOCK,
           PROPOSALS,
           { label: 'Cari toko', href: '/cari/toko', icon: 'lokasi' },
@@ -83,7 +88,10 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
   },
   toko: {
     groups: [
-      { label: 'Ruang kerja', items: [HOME, TASKS, RECORD, PARTNERS, SETTLEMENTS, DISPUTES] },
+      {
+        label: 'Ruang kerja',
+        items: [HOME, TASKS, RECORD, PARTNERS, DROPS, COUNTS, SETTLEMENTS, DISPUTES],
+      },
       {
         label: 'Kelola usaha',
         items: [

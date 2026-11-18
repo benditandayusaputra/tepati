@@ -60,7 +60,11 @@
   </section>
   <section aria-labelledby="pengumuman">
     <h2 id="pengumuman" class="mb-3 text-judul-kartu font-bold">Pengumuman tutup</h2>
-    <DaftarTutup closures={data.closures} timezone={data.store.timezone} />
+    <DaftarTutup
+      closures={data.closures}
+      timezone={data.store.timezone}
+      emptyAction={{ label: 'Umumkan tutup', href: '/app/jadwal/tutup' }}
+    />
     <TandaTerima receipts={data.receipts} timezone={data.store.timezone} />
   </section>
 </div>

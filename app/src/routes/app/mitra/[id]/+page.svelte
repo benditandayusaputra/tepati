@@ -1,14 +1,20 @@
 <script lang="ts">
   import { formatRupiah } from '#lib/domain/rupiah.ts';
+  import { MITRA_FULL_LIST, MITRA_TAB_EMPTY } from '#lib/features/daftar/mitra.ts';
+  import { settlementStatusText } from '#lib/features/daftar/setoran.ts';
+  import { STATUS_LABELS, type DocumentStatus } from '#lib/features/dokumen/types.ts';
   import DaftarCatatan from '#lib/features/titip/DaftarCatatan.svelte';
-  import { COUNT_STATUS, DROP_STATUS, SETTLEMENT_STATUS } from '#lib/features/titip/labels.ts';
+  import { COUNT_STATUS, DROP_STATUS } from '#lib/features/titip/labels.ts';
   import RingkasanMitra from '#lib/features/titip/RingkasanMitra.svelte';
   import TabelStok from '#lib/features/titip/TabelStok.svelte';
   import TabKesepakatan from '#lib/features/titip/TabKesepakatan.svelte';
+  import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
   let partnership = $derived(data.partnership);
+  let side = $derived(partnership.my_type);
+  let timezone = $derived(partnership.store_timezone);
 
   const TABS = [
     { id: 'ringkasan', label: 'Ringkasan' },
@@ -46,8 +52,7 @@
       href: `/app/setoran/${settlement.id}`,
       title: formatRupiah(settlement.amount_due),
       number: settlement.number,
-      detail:
-        SETTLEMENT_STATUS[settlement.status] + (settlement.is_overdue ? ', lewat jatuh tempo' : ''),
+      detail: settlementStatusText(settlement),
       at: settlement.issued_at,
     })),
   );
@@ -57,11 +62,19 @@
       href: `/app/dokumen/${document.id}`,
       title: 'Dokumen',
       number: document.number,
-      detail: document.status,
+      detail: STATUS_LABELS[document.status as DocumentStatus] ?? document.status,
       at: document.created_at,
     })),
   );
 </script>
+
+{#snippet fullList(tab: keyof typeof MITRA_FULL_LIST, count: number)}
+  {#if count > 0}
+    <Tombol variant="garis" class="mt-4" href="{MITRA_FULL_LIST[tab].href}?mitra={partnership.id}"
+      >{MITRA_FULL_LIST[tab].label}</Tombol
+    >
+  {/if}
+{/snippet}
 
 <svelte:head>
   <title>{partnership.partner_name}: Tepati</title>
@@ -96,18 +109,29 @@
       </section>
     {/if}
     <h2 class="mt-6 mb-3 text-judul-kartu font-bold">Stok saat ini</h2>
-    <TabelStok batches={data.stock} />
+    <TabelStok
+      batches={data.stock}
+      partnershipID={partnership.id}
+      empty={MITRA_TAB_EMPTY.stok[side]}
+    />
   {:else if data.tab === 'dokumen'}
-    <DaftarCatatan entries={documents} icon="perjanjian" emptyText="Belum ada dokumen." />
+    <DaftarCatatan entries={documents} {timezone} empty={MITRA_TAB_EMPTY.dokumen[side]} />
   {:else if data.tab === 'kesepakatan'}
     <TabKesepakatan agreements={partnership.agreements} />
   {:else if data.tab === 'stok'}
-    <TabelStok batches={data.stock} />
+    <TabelStok
+      batches={data.stock}
+      partnershipID={partnership.id}
+      empty={MITRA_TAB_EMPTY.stok[side]}
+    />
   {:else if data.tab === 'titipan'}
-    <DaftarCatatan entries={drops} icon="kotak" emptyText="Belum ada titipan." />
+    <DaftarCatatan entries={drops} {timezone} empty={MITRA_TAB_EMPTY.titipan[side]} />
+    {@render fullList('titipan', drops.length)}
   {:else if data.tab === 'hitung'}
-    <DaftarCatatan entries={counts} icon="hitung-sisa" emptyText="Belum ada Hitung Sisa." />
+    <DaftarCatatan entries={counts} {timezone} empty={MITRA_TAB_EMPTY.hitung[side]} />
+    {@render fullList('hitung', counts.length)}
   {:else}
-    <DaftarCatatan entries={settlements} icon="dompet" emptyText="Belum ada Setoran." />
+    <DaftarCatatan entries={settlements} {timezone} empty={MITRA_TAB_EMPTY.setoran[side]} />
+    {@render fullList('setoran', settlements.length)}
   {/if}
 </div>

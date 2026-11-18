@@ -3,6 +3,7 @@
   import FormCaraBayar from '#lib/features/usaha/FormCaraBayar.svelte';
   import { PaymentState } from '#lib/features/usaha/payment.svelte.ts';
   import { formatDateTimeInZone } from '#lib/domain/zones.ts';
+  import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
@@ -47,7 +48,11 @@
   <section aria-labelledby="daftar-cara-bayar">
     <h2 id="daftar-cara-bayar" class="text-judul-kartu font-bold">Tersimpan</h2>
     {#if data.methods.length === 0}
-      <p class="mt-3 rounded-kontrol bg-lembar p-4 text-tinta-redup">Belum ada cara bayar.</p>
+      <div class="mt-3">
+        <KeadaanKosong icon="dompet" message="Belum ada cara bayar.">
+          <Tombol variant="garis" href="#tambah-cara-bayar">Tambah cara bayar</Tombol>
+        </KeadaanKosong>
+      </div>
     {:else}
       <ul class="mt-3 flex flex-col gap-3">
         {#each data.methods as method (method.id)}

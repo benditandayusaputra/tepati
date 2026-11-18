@@ -66,3 +66,53 @@ describe('FR-RPT-02 tabel laporan', () => {
     expect(body).not.toContain('<table');
   });
 });
+
+const LINKED_ROWS: TableRow[] = [
+  {
+    key: 'tm-1',
+    cells: { mitra: 'TM-0001', omzet: 'Rp200', terjual: 'Sengketa', hak: 'Rp1' },
+    href: '/app/titipan/tm-1',
+    tones: { terjual: 'bahaya' },
+  },
+];
+
+describe('26.8 tabel daftar dengan tautan baris dan tanda status', () => {
+  it('baris ber-href menaut dari sel pertama tabel dan judul kartu', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Daftar Titipan', columns: WIDE_COLUMNS, rows: LINKED_ROWS },
+    });
+    const links = body.match(/<a href="\/app\/titipan\/tm-1"[^>]*>TM-0001<\/a>/g) ?? [];
+    expect(links).toHaveLength(2);
+    expect(body).toMatch(/<a href="\/app\/titipan\/tm-1"[^>]*after:inset-0/);
+  });
+
+  it('tanda status menambah kelas warna, teksnya tetap menyebut keadaan', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Daftar Titipan', columns: WIDE_COLUMNS, rows: LINKED_ROWS },
+    });
+    expect(body).toMatch(/<td[^>]*text-cap-merah[^>]*>(?:<!--[^>]*-->)?Sengketa/);
+    expect(body).toMatch(/<dd[^>]*text-cap-merah[^>]*>\s*Sengketa/);
+  });
+
+  it('tabel tanpa urut tidak punya tombol dan aria-sort di kepala kolom', () => {
+    const { body } = render(Tabel, {
+      props: {
+        caption: 'Daftar Titipan',
+        columns: NARROW_COLUMNS,
+        rows: ROWS,
+        initialSort: BY_GROSS,
+        isSortable: false,
+      },
+    });
+    expect(body).not.toContain('aria-sort');
+    expect(body).not.toMatch(/<th[^>]*>(?:(?!<\/th>)[\s\S])*<button/);
+  });
+
+  it('baris tanpa href dan tanpa tanda tetap teks biasa', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Penjualan', columns: WIDE_COLUMNS, rows: ROWS },
+    });
+    expect(body).not.toContain('<a ');
+    expect(body).not.toContain('text-cap-');
+  });
+});

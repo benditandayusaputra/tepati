@@ -15,7 +15,7 @@ export interface ApiEnvelope<T> {
   message: string;
   data?: T;
   errors?: ApiFieldError[];
-  meta?: { request_id: string; server_time: string };
+  meta?: { request_id: string; server_time: string; next_cursor?: string; has_more?: boolean };
 }
 
 export interface ApiResult<T> {

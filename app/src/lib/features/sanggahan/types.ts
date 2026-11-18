@@ -12,6 +12,7 @@ export interface DisputeSummary {
   turn_side: DisputeSide | '';
   respond_by: string | null;
   created_at: string;
+  store_timezone: string;
 }
 
 export interface DisputeLine {

@@ -1,8 +1,32 @@
 <script lang="ts">
+  import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
+  import { stockByProduct } from '#lib/domain/stok.ts';
+  import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
+  import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
+  import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
+  import {
+    PARTNER_STOCK_VIEW,
+    PRODUCT_STOCK_VIEW,
+    STOCK_EMPTY,
+    stockFields,
+  } from '#lib/features/daftar/stok.ts';
+  import type { ListView } from '#lib/features/daftar/types.ts';
+  import type { TableRow } from '#lib/domain/tabel.ts';
+  import type { Holding } from '#lib/features/titip/types.ts';
+  import Tabel from '#lib/ui/Tabel.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
-  let total = $derived(data.holdings.reduce((sum, holding) => sum + holding.units, 0));
+
+  const PATH = '/app/stok';
+
+  function unitsOf(holdings: Holding[]): number {
+    return holdings.reduce((sum, holding) => sum + holding.units, 0);
+  }
+
+  function partnersOf(holdings: Holding[]): number {
+    return new Set(holdings.map((holding) => holding.partnership_id)).size;
+  }
 </script>
 
 <svelte:head>
@@ -10,32 +34,38 @@
 </svelte:head>
 
 <h1 class="text-judul font-extrabold">Stok titipan</h1>
-<p class="mt-1 text-tinta-redup">{total} unit di semua mitra.</p>
 
-{#if data.holdings.length === 0}
-  <p class="mt-6 rounded-kontrol bg-lembar p-4 text-tinta-redup">Belum ada stok titipan.</p>
-{:else}
-  <div class="mt-6 overflow-x-auto rounded-kartu bg-lembar p-4 shadow-lembar">
-    <table class="w-full text-kecil">
-      <caption class="sr-only">Stok gabungan per produk dan mitra</caption>
-      <thead>
-        <tr class="text-left text-tinta-redup">
-          <th scope="col" class="py-1 font-semibold">Produk</th>
-          <th scope="col" class="py-1 font-semibold">Mitra</th>
-          <th scope="col" class="py-1 text-right font-semibold">Sisa</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each data.holdings as holding (holding.partnership_id + holding.product_id)}
-          <tr>
-            <td class="py-1.5">{holding.product_name}</td>
-            <td class="py-1.5"
-              ><a href="/app/mitra/{holding.partnership_id}?tab=stok">{holding.partner_name}</a></td
-            >
-            <td class="py-1.5 text-right angka">{holding.units} {holding.unit}</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
-{/if}
+{#snippet card(view: ListView<never>, rows: TableRow[])}
+  <section
+    aria-label={view.caption}
+    class="flex flex-col gap-3 rounded-kartu bg-lembar p-4 shadow-lembar laptop:p-5"
+  >
+    <h2 class="text-judul-kartu font-bold">{view.caption}</h2>
+    <Tabel caption={view.caption} columns={view.columns} {rows} />
+  </section>
+{/snippet}
+
+<div class="mt-5 flex flex-col gap-5">
+  <SaringDaftar
+    label="Stok"
+    fields={stockFields(data.partnerships)}
+    values={data.filters}
+    clearHref={PATH}
+  />
+  <IsiDaftar
+    result={isPartnerRole(data.role) ? data.holdings : rowsOf<Holding>([])}
+    empty={STOCK_EMPTY[data.role]}
+    isFiltered={isFiltered(data.filters)}
+    clearHref={PATH}
+  >
+    {#snippet content(holdings)}
+      <div class="flex flex-col gap-5">
+        <p role="status" class="text-tinta-redup">
+          {unitsOf(holdings)} unit di {partnersOf(holdings)} mitra.
+        </p>
+        {@render card(PRODUCT_STOCK_VIEW, stockByProduct(holdings).map(PRODUCT_STOCK_VIEW.rowOf))}
+        {@render card(PARTNER_STOCK_VIEW, holdings.map(PARTNER_STOCK_VIEW.rowOf))}
+      </div>
+    {/snippet}
+  </IsiDaftar>
+</div>

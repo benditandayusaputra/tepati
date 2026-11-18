@@ -11,6 +11,8 @@ Catatan ini menjelaskan kode di `api/internal/product`, `api/internal/directory`
 | Arsip, pulihkan, dan tanda "sedang mencari toko" (FR-PRD-03, 04) | `usecase` |
 | QR kemasan membuka halaman produk publik (FR-PRD-07) | `GET /products/:id/qr` memakai `platform/qrcode`, halaman `GET /public/products/:slug/:sku` |
 
+Daftar `/app/produk` memakai pola `daftar.md`: cari nama atau SKU lewat `GET /products?q=` di server, lalu saring keadaan (`keadaan`: aktif, mencari toko, diarsipkan) dan kategori (`kategori`) di `load` (`filterProducts`, FR-PRD-05). Tabel menampilkan produk, SKU, kategori, harga jual, dan keadaan.
+
 Foto produk diunggah sebagai berkas `PRODUCT_PHOTO` yang publik. Produk yang diarsipkan tidak bisa dipakai di ajuan atau titipan baru (`PRODUCT_ARCHIVED`).
 
 ## Halaman produk publik
@@ -30,4 +32,5 @@ Foto produk diunggah sebagai berkas `PRODUCT_PHOTO` yang publik. Produk yang dia
 - Domain: `TestBR_PRD_01_SKUFromName`, `TestBR_PRD_05_PerishableFoodWithShortShelfLife`, `TestFR_DIR_09_MatchScoreRequiredCase77`, `TestBR_DIR_03_WiderRadiusSteps`.
 - Integrasi: `TestFR_PRD_02_AutomaticSKUAndPerishableFlag`, `TestFR_PRD_07_QRCodeOpensPublicProduct`, `TestFR_DIR_03_StoresOrderedNearestFirst`, `TestBR_DIR_03_FewResultsWidenRadius`.
 - Pembelajaran: `platform/qrcode` `TestEncoderProducesScaledPNG`.
+- Layar: `features/daftar/saring.test.ts` (`FR-PRD-05`).
 - E2E: `e2e/tests/ajuan/e2e-03-alur-a.spec.ts` bagian cari toko, `e2e/tests/publik/e2e-20-alur-h.spec.ts` halaman produk dari QR.

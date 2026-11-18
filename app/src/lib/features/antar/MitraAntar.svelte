@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PartnershipSummary } from '#lib/features/titip/types.ts';
+  import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
 
   interface Props {
@@ -13,7 +14,9 @@
 <section aria-labelledby="mitra-antar" class="flex flex-col gap-3">
   <h2 id="mitra-antar" class="text-judul-kartu font-bold">Toko mitra</h2>
   {#if active.length === 0}
-    <p class="rounded-kontrol bg-lembar p-4 text-tinta-redup">Belum ada mitra aktif.</p>
+    <KeadaanKosong message="Belum ada mitra aktif." icon="mitra">
+      <Tombol href="/cari/toko">Cari toko</Tombol>
+    </KeadaanKosong>
   {:else}
     <ul class="grid grid-cols-[minmax(0,1fr)] gap-3 laptop:grid-cols-2">
       {#each active as partnership (partnership.id)}

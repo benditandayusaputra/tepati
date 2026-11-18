@@ -1,11 +1,20 @@
 <script lang="ts">
-  import { formatRupiah } from '#lib/domain/rupiah.ts';
-  import { PARTNERSHIP_STATUS } from '#lib/features/titip/labels.ts';
-  import IkonTile from '#lib/ui/IkonTile.svelte';
+  import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
+  import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
+  import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
+  import {
+    PARTNERSHIP_EMPTY,
+    PARTNERSHIP_FIELDS,
+    PARTNERSHIP_VIEW,
+  } from '#lib/features/daftar/mitra.ts';
+  import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
+  import type { PartnershipSummary } from '#lib/features/titip/types.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
+
+  const PATH = '/app/mitra';
 </script>
 
 <svelte:head>
@@ -20,29 +29,13 @@
   </div>
 </div>
 
-{#if data.partnerships.length === 0}
-  <p class="mt-6 rounded-kontrol bg-lembar p-4 text-tinta-redup">
-    Belum ada mitra. Cari toko lalu ajukan kerja sama, atau tunggu ajuan dari penitip.
-  </p>
-{:else}
-  <ul class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 laptop:grid-cols-2">
-    {#each data.partnerships as partnership (partnership.id)}
-      <li>
-        <a
-          href="/app/mitra/{partnership.id}"
-          class="flex min-h-11 items-center gap-4 rounded-kartu bg-lembar p-4 no-underline shadow-lembar hover:outline-2"
-        >
-          <IkonTile name="mitra" />
-          <span class="flex min-w-0 flex-col">
-            <span class="font-bold">{partnership.partner_name}</span>
-            <span class="text-kecil text-tinta-redup">
-              {PARTNERSHIP_STATUS[partnership.status]}, stok {partnership.stock_units} unit, belum lunas
-              {formatRupiah(partnership.unpaid_amount)}
-              {#if partnership.open_disputes > 0}, {partnership.open_disputes} sanggahan terbuka{/if}
-            </span>
-          </span>
-        </a>
-      </li>
-    {/each}
-  </ul>
-{/if}
+<div class="mt-5 flex flex-col gap-5">
+  <SaringDaftar label="Mitra" fields={PARTNERSHIP_FIELDS} values={data.filters} clearHref={PATH} />
+  <IsiDaftar
+    result={isPartnerRole(data.role) ? data.partnerships : rowsOf<PartnershipSummary>([])}
+    empty={PARTNERSHIP_EMPTY[data.role]}
+    isFiltered={isFiltered(data.filters)}
+    clearHref={PATH}
+    view={PARTNERSHIP_VIEW}
+  />
+</div>

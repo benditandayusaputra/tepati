@@ -1,26 +1,40 @@
 <script lang="ts">
-  import { formatRupiah } from '#lib/domain/rupiah.ts';
-  import DaftarCatatan from '#lib/features/titip/DaftarCatatan.svelte';
-  import { SETTLEMENT_STATUS } from '#lib/features/titip/labels.ts';
+  import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
+  import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
+  import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
+  import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
+  import {
+    SETTLEMENT_EMPTY,
+    SETTLEMENT_VIEW,
+    settlementFields,
+  } from '#lib/features/daftar/setoran.ts';
+  import type { SettlementSummary } from '#lib/features/titip/records.ts';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
-  let entries = $derived(
-    data.settlements.map((settlement) => ({
-      id: settlement.id,
-      href: `/app/setoran/${settlement.id}`,
-      title: `${settlement.partner_name}, ${formatRupiah(settlement.amount_due)}`,
-      number: settlement.number,
-      detail:
-        SETTLEMENT_STATUS[settlement.status] + (settlement.is_overdue ? ', lewat jatuh tempo' : ''),
-      at: settlement.issued_at,
-    })),
-  );
+
+  const PATH = '/app/setoran';
 </script>
 
 <svelte:head>
   <title>Setoran: Tepati</title>
 </svelte:head>
 
-<h1 class="mb-6 text-judul font-extrabold">Setoran</h1>
-<DaftarCatatan {entries} icon="dompet" emptyText="Belum ada Setoran." />
+<h1 class="text-judul font-extrabold">Setoran</h1>
+
+<div class="mt-5 flex flex-col gap-5">
+  <SaringDaftar
+    label="Setoran"
+    fields={settlementFields(data.partnerships)}
+    values={data.filters}
+    clearHref={PATH}
+  />
+  <IsiDaftar
+    result={isPartnerRole(data.role) ? data.settlements : rowsOf<SettlementSummary>([])}
+    empty={SETTLEMENT_EMPTY[data.role]}
+    isFiltered={isFiltered(data.filters)}
+    clearHref={PATH}
+    view={SETTLEMENT_VIEW}
+    paging={{ filters: data.filters, pathname: PATH }}
+  />
+</div>

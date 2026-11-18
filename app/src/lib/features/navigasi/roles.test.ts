@@ -7,6 +7,8 @@ const EXISTING_ROUTES = [
   '/app/tugas',
   '/app/mitra',
   '/app/antar',
+  '/app/titipan',
+  '/app/hitung',
   '/app/setoran',
   '/app/sanggahan',
   '/app/produk',
@@ -51,7 +53,24 @@ describe('29.7 navigasi per peran', () => {
     expect(currentPlace(groups, '/app/buku/aset')?.item.label).toBe('Ringkasan buku');
     expect(currentPlace(groups, '/app/buku/aset')?.group).toBe('Buku');
   });
+});
 
+describe('29.7 daftar catatan titip jual di menu', () => {
+  it.each(['penitip', 'toko'] as const)(
+    '%s punya Titipan dan Hitung Sisa di Ruang kerja',
+    (role) => {
+      const groups = NAVIGATION[role].groups;
+      const workspace = groups.find((group) => group.label === 'Ruang kerja');
+      const labels = workspace?.items.map((item) => item.label);
+      expect(labels).toEqual(expect.arrayContaining(['Titipan', 'Hitung Sisa']));
+      expect(currentPlace(groups, '/app/titipan/surat-jalan')?.item.label).toBe('Titipan');
+      expect(currentPlace(groups, '/app/hitung/baru')?.item.label).toBe('Hitung Sisa');
+      expect(currentPlace(groups, '/app/stok/a/b')?.item.label).toBe('Stok');
+    },
+  );
+});
+
+describe('29.7 navigasi peran tanpa titip jual', () => {
   it('jastiper dan pemesan tidak lagi menaut ke halaman yang tidak ada', () => {
     const hrefs = [...NAVIGATION.jastiper.primary, ...NAVIGATION.pemesan.primary].map(
       (i) => i.href,

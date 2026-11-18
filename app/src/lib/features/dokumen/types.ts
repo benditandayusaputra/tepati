@@ -8,6 +8,7 @@ export interface DocumentSummary {
   status: DocumentStatus;
   created_at: string;
   effective_at: string | null;
+  other_name: string;
 }
 
 export interface Party {

@@ -59,6 +59,6 @@ test(
     await expect(consignor.page.getByText(/Disegel dengan kode/)).toBeVisible();
 
     await store.page.goto('/app/setoran');
-    await expect(store.page.getByText(/Rp17\.500/)).toBeVisible();
+    await expect(store.page.getByRole('row', { name: /Rp17\.500/ }).first()).toBeVisible();
   },
 );

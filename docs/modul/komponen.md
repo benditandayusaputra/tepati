@@ -5,15 +5,28 @@ Catatan ini menjelaskan komponen tampilan data di `app/src/lib/ui` dan logika mu
 ## Angka dan tabel
 
 - `KartuKpi` (`label`, `value`, `caption`, `tone`): satu pasangan `dt` dan `dd` di dalam `<dl>` milik pemanggil. Nilai tidak pernah patah baris, 17px di HP dan `text-judul-kartu` mulai `hp:`. Nada `peringatan` dan `bahaya` hanya mewarnai keterangan.
-- `Tabel` (`caption`, `columns`, `rows`, `pageSize` 10, `isSearchable`, `searchLabel`, `emptyMessage`, `initialSort`): menyimpan pencarian, urutan, dan halaman. Mengubah pencarian atau urutan kembali ke halaman 1. Isinya dipecah ke `TabelLebar` (tabel dengan tombol urut dan `aria-sort`), `TabelKartu` (daftar kartu untuk HP), dan `TabelHalaman` (Sebelumnya dan Berikutnya dengan `aria-disabled`, bukan `disabled`, agar fokus tidak hilang).
+- `Tabel` (`caption`, `columns`, `rows`, `pageSize` 10, `isSearchable`, `searchLabel`, `emptyMessage`, `initialSort`, `isSortable` bawaan benar): menyimpan pencarian, urutan, dan halaman. Mengubah pencarian atau urutan kembali ke halaman 1. Isinya dipecah ke `TabelLebar` (tabel dengan tombol urut dan `aria-sort`), `TabelKartu` (daftar kartu untuk HP), dan `TabelHalaman` (Sebelumnya dan Berikutnya dengan `aria-disabled`, bukan `disabled`, agar fokus tidak hilang).
 - Aturan tiga kolom: tabel dengan paling banyak tiga kolom tetap tabel di semua lebar. Tabel dengan empat kolom atau lebih menjadi kartu di bawah `tablet:`. Urut hanya tersedia di tampilan tabel; kartu mengikuti urutan terakhir.
 - `sortRows` memakai `sortValues` bila ada (angka dibandingkan sebagai angka), selain itu teks sel dengan susunan `id-ID`. Urutan stabil.
+- `pageOf<T>(rows, page, size)` generik dan mengembalikan `TablePage<T>` (bawaan `TableRow`), jadi daftar lain boleh memakainya untuk halaman lokal.
+- `TableRow.href`: sel kolom pertama menjadi tautan setinggi 44 piksel, dan judul kartu di HP menjadi tautan yang direntangkan (`after:inset-0`) sehingga seluruh kartu bisa diketuk dengan nama tautan tetap judulnya.
+- `TableRow.tones` (`aman`, `peringatan`, `bahaya`): kelas warna dari `lib/ui/cell-tone.ts` (`CELL_TONE_CLASS`, `toneOn`). Teks sel selalu menyebut keadaannya, jadi warna bukan satu-satunya penanda.
+- `isSortable={false}` membuat kepala kolom teks biasa tanpa tombol dan tanpa `aria-sort`. Dipakai daftar berhalaman di server, karena mengurutkan satu halaman menyesatkan.
 
 ## Tab, keadaan kosong, dan kerangka
 
 - `TabPilihan` (`label`, `tabs`, `selected` yang bisa diikat, `panel`): tab ARIA dengan aktivasi otomatis. Panah kiri dan kanan berputar, Home dan End ke ujung (`rovingIndex`).
 - `KeadaanKosong` (`message`, `icon`, `illustration`, `children`): pesan rata kiri dengan satu ajakan dari `children`.
 - `Kerangka` (`shape` teks, kpi, grafik, atau baris; `lines`; `label`): wilayah `role="status"` dengan teks tersembunyi. Satu-satunya animasi adalah `motion-safe:animate-pulse`.
+
+## Daftar (`app/src/lib/features/daftar`)
+
+Pola layar daftar dijelaskan lengkap di `daftar.md`. Komponennya:
+
+- `SaringDaftar` (`label`, `fields`, `values`, `clearHref`): formulir GET `role="search"`. Baris pertama isian cari (`maxlength` 100) dan tombol "Cari"; isian lain di `<details>` "Saringan lain" yang terbuka bila ada saringan aktif, dalam grid `auto-fit` sehingga tidak ada kolom kosong. Tanggal "Dari" dan "Sampai" saling membatasi lewat `max` dan `min`. "Hapus saringan" hanya tampil bila ada saringan. Kursor bukan isian, jadi menerapkan saringan kembali ke halaman 1.
+- `IsiDaftar` (`result` janji atau nilai `ListResult`, `empty`, `isFiltered`, `clearHref`, `view`, `paging`, `content`): kerangka selama dimuat, galat dengan satu ajakan ("Hapus saringan", "Halaman pertama", atau "Coba lagi" lewat muat penuh), "Tidak ada yang cocok dengan saringan ini." dengan "Tampilkan semua", keadaan kosong per peran, lalu kartu putih berisi baris jumlah (`role="status"`) dan `Tabel`. `paging` berarti daftar berhalaman di server: tanpa urut dan tanpa halaman lokal. `content` mengganti tabel bawaan (Stok, Tugas).
+- `HalamanDaftar` (`label`, `hrefs`): tautan "Halaman pertama" dan "Halaman berikutnya"; tidak merender apa pun bila keduanya kosong.
+- `loadResult<T>(event, path)` di `lib/server/load.ts` tidak pernah melempar: 200 menjadi `{ ok: true, data, nextCursor }`, selain itu `{ ok: false, message, field }` dari galat isian pertama atau pesan amplop. Laporan boleh memakainya juga.
 
 ## Grafik
 
@@ -35,6 +48,7 @@ Catatan ini menjelaskan komponen tampilan data di `app/src/lib/ui` dan logika mu
 
 ## Uji
 
-- Logika murni: `grafik.test.ts`, `tabel.test.ts`, `roving.test.ts`, `toast.test.ts`.
+- Logika murni: `grafik.test.ts`, `tabel.test.ts`, `roving.test.ts`, `toast.test.ts`, `daftar.test.ts`, `stok.test.ts`.
+- `Tabel.test.ts` memeriksa tautan baris, tanda status, dan tabel tanpa urut. `features/daftar/*.test.ts` memeriksa saringan, tautan halaman, pemeta baris, dan keadaan kosong setiap peran.
 - Komponen: `app/src/lib/ui/<Komponen>.test.ts` merender di server dengan `render` dari `svelte/server` dan memeriksa markah serta atribut ARIA. `toast.svelte.test.ts` memeriksa pewaktu dengan jam palsu.
 - E2E-26 (`e2e/tests/komponen/e2e-26-komponen.spec.ts`) membuka grafik sebagai tabel, dialog, dan toast, lalu menjalankan axe.

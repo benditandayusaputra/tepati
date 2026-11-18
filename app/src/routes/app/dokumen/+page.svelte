@@ -1,10 +1,13 @@
 <script lang="ts">
-  import { STATUS_LABELS } from '#lib/features/dokumen/types.ts';
-  import { formatDate } from '#lib/domain/dates.ts';
-  import IkonTile from '#lib/ui/IkonTile.svelte';
+  import { isFiltered } from '#lib/domain/daftar.ts';
+  import { DOCUMENT_EMPTY, DOCUMENT_FIELDS, DOCUMENT_VIEW } from '#lib/features/daftar/dokumen.ts';
+  import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
+  import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
+
+  const PATH = '/app/dokumen';
 </script>
 
 <svelte:head>
@@ -16,26 +19,14 @@
   Perjanjian, adendum, dan berita acara yang melibatkan usaha Anda.
 </p>
 
-{#if data.documents.length === 0}
-  <p class="mt-6 rounded-kontrol bg-lembar p-4 text-tinta-redup">Belum ada dokumen.</p>
-{:else}
-  <ul class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 laptop:grid-cols-2">
-    {#each data.documents as document (document.id)}
-      <li>
-        <a
-          href="/app/dokumen/{document.id}"
-          class="flex min-h-11 items-center gap-4 rounded-kartu bg-lembar p-4 no-underline shadow-lembar hover:outline-2"
-        >
-          <IkonTile name="perjanjian" />
-          <span class="flex min-w-0 flex-col">
-            <span class="font-bold">{document.kind_label}</span>
-            <span class="font-mono text-kecil">{document.number}</span>
-            <span class="text-kecil text-tinta-redup">
-              {STATUS_LABELS[document.status]}, {formatDate(document.created_at)}
-            </span>
-          </span>
-        </a>
-      </li>
-    {/each}
-  </ul>
-{/if}
+<div class="mt-5 flex flex-col gap-5">
+  <SaringDaftar label="Dokumen" fields={DOCUMENT_FIELDS} values={data.filters} clearHref={PATH} />
+  <IsiDaftar
+    result={data.documents}
+    empty={DOCUMENT_EMPTY[data.role]}
+    isFiltered={isFiltered(data.filters)}
+    clearHref={PATH}
+    view={DOCUMENT_VIEW}
+    paging={{ filters: data.filters, pathname: PATH }}
+  />
+</div>

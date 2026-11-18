@@ -11,6 +11,10 @@ Catatan ini menjelaskan kode di `api/internal/delivery` dan layar di `app/src/ro
 - Titipan yang tiba di jendela rencana mengubah rencana menjadi `FULFILLED` (`assembly.arrivalRecorder`).
 - Toko boleh mencatat penitip tidak datang 60 menit setelah jendela berakhir (`NO_SHOW`).
 
+## Keadaan kosong
+
+"Antar hari ini dan besok" (`DaftarRencana`) menampilkan ilustrasi IL-03 dengan "Lihat toko mitra" ke `/app/antar#mitra-antar`, juga di beranda. "Toko mitra" (`MitraAntar`) tanpa mitra aktif menampilkan "Cari toko". Kedua daftar pendek ini tidak diberi saringan.
+
 ## Jadwal antar tetap
 
 Hari dan jam tetap per kemitraan. `GenerateStanding` dijalankan tenggat `PLAN_STANDING` pukul 00.05 di setiap zona usaha dan membuat rencana `SOURCE_STANDING` yang langsung dikonfirmasi, kecuali hari itu toko tutup.

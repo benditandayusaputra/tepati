@@ -70,7 +70,7 @@ test(
     await expect(store.page.getByRole('link', { name: /^Sanggahan SG-/ })).toBeVisible();
 
     await store.page.goto('/app/setoran');
-    await expect(store.page.getByText(/Rp8\.750/)).toBeVisible();
-    await expect(store.page.getByText('Diganti')).toBeVisible();
+    await expect(store.page.getByRole('row', { name: /Rp8\.750/ }).first()).toBeVisible();
+    await expect(store.page.getByRole('cell', { name: 'Diganti', exact: true })).toBeVisible();
   },
 );

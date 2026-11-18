@@ -1,5 +1,7 @@
 <script lang="ts">
   import { formatDateTimeInZone } from '#lib/domain/zones.ts';
+  import type { LinkAction } from '#lib/features/daftar/types.ts';
+  import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
   import { CLOSURE_KIND_LABELS, TIMELINESS_LABELS, type Closure } from './types';
 
@@ -7,13 +9,18 @@
     closures: Closure[];
     timezone: string;
     canCancel?: boolean;
+    emptyAction?: LinkAction;
   }
 
-  let { closures, timezone, canCancel = true }: Props = $props();
+  let { closures, timezone, canCancel = true, emptyAction }: Props = $props();
 </script>
 
 {#if closures.length === 0}
-  <p class="rounded-kontrol bg-lembar p-4 text-tinta-redup">Belum ada pengumuman tutup.</p>
+  <KeadaanKosong icon="toko-tutup" message="Belum ada pengumuman tutup.">
+    {#if emptyAction}
+      <Tombol variant="garis" href={emptyAction.href}>{emptyAction.label}</Tombol>
+    {/if}
+  </KeadaanKosong>
 {:else}
   <ul class="flex flex-col gap-3">
     {#each closures as closure (closure.id)}

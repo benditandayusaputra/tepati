@@ -23,6 +23,8 @@ Penangan yang terdaftar di `cmd/api/consignment.go`: ajuan kedaluwarsa, titipan 
 
 - Satu kueri `UNION` di `db/queries/task.sql` mengumpulkan tugas yang menunggu pengguna: tinjau titipan, tandai tiba, bukti terima, tinjau Hitung Sisa, tanggapan ajuan, tinjau pembayaran, dan bayar setoran, lengkap dengan tenggat.
 - Layar menampilkan hitung mundur dari `app/src/lib/domain/countdown.ts`.
+- Urutan dan ikon empat kelompok ada di `features/tugas/groups.ts` (`TASK_GROUPS`, `TASK_GROUP_ICONS`), dipakai `KotakTugas` dan saringan.
+- `/app/tugas` punya saringan "Kelompok" (`?kelompok=`, FR-DSH-03) yang disaring di `load` (`filterTasks`). Bila tidak ada tugas, halaman menampilkan keadaan kosong "Tidak ada tugas. Semua catatan sudah beres." dengan "Kembali ke beranda"; bila saringan tidak cocok, "Tampilkan semua". Kalimat kosong milik `KotakTugas` sendiri hanya tampil di beranda.
 
 ## Beranda per peran
 

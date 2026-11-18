@@ -11,14 +11,18 @@ export interface TableColumn {
   isNumeric?: boolean;
 }
 
+export type CellTone = 'aman' | 'peringatan' | 'bahaya';
+
 export interface TableRow {
   key: string;
   cells: Record<string, string>;
   sortValues?: Record<string, number | string>;
+  href?: string;
+  tones?: Record<string, CellTone>;
 }
 
-export interface TablePage {
-  rows: TableRow[];
+export interface TablePage<T = TableRow> {
+  rows: T[];
   page: number;
   pageCount: number;
 }
@@ -42,7 +46,7 @@ export function filterRows(rows: TableRow[], query: string): TableRow[] {
   );
 }
 
-export function pageOf(rows: TableRow[], page: number, size: number): TablePage {
+export function pageOf<T>(rows: T[], page: number, size: number): TablePage<T> {
   const pageCount = Math.max(1, Math.ceil(rows.length / size));
   const current = Math.min(Math.max(1, page), pageCount);
   const start = (current - 1) * size;

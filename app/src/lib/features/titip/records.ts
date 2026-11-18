@@ -20,6 +20,7 @@ export interface DropSummary {
   partner_name: string;
   delivery_method: string;
   qty_declared: number;
+  store_timezone: string;
 }
 
 export interface DropItem {
@@ -51,7 +52,6 @@ export interface DropDetail extends DropSummary {
   my_side: Side;
   consignor_name: string;
   store_name: string;
-  store_timezone: string;
   courier: { name: string; service: string; ref: string };
   dispatched_at: string | null;
   arrived_at: string | null;
@@ -123,13 +123,13 @@ export interface CountSummary {
   partnership_id: string;
   partner_name: string;
   sold_qty: number;
+  store_timezone: string;
 }
 
 export interface CountDetail extends CountSummary {
   my_side: Side;
   consignor_name: string;
   store_name: string;
-  store_timezone: string;
   confirm_method: string;
   lines: {
     product_id: string;
@@ -166,6 +166,7 @@ export interface SettlementSummary {
   due_date: string;
   issued_at: string;
   is_overdue: boolean;
+  store_timezone: string;
 }
 
 export interface Payment {
@@ -185,7 +186,6 @@ export interface Payment {
 export interface SettlementDetail extends SettlementSummary {
   consignor_name: string;
   store_name: string;
-  store_timezone: string;
   schedule: string;
   gross_amount: number;
   store_amount: number;

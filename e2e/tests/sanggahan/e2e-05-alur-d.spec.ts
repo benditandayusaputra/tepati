@@ -45,7 +45,7 @@ test(
     await expect(consignor.page.getByRole('link', { name: /^Sanggahan SG-/ })).toBeVisible();
 
     await store.page.goto('/app/setoran');
-    await expect(store.page.getByText(/Rp31\.500/)).toBeVisible();
+    await expect(store.page.getByRole('row', { name: /Rp31\.500/ }).first()).toBeVisible();
 
     const storeCount = new CountScreen(store.page);
     await storeCount.open(countID);
@@ -59,7 +59,7 @@ test(
     await expect(store.page.getByText(/Dokumen Koreksi KR-/)).toBeVisible();
 
     await consignor.page.goto('/app/setoran');
-    await expect(consignor.page.getByText(/Rp1\.750/)).toBeVisible();
-    await expect(consignor.page.getByText(/Rp31\.500/)).toBeVisible();
+    await expect(consignor.page.getByRole('row', { name: /Rp1\.750/ }).first()).toBeVisible();
+    await expect(consignor.page.getByRole('row', { name: /Rp31\.500/ }).first()).toBeVisible();
   },
 );

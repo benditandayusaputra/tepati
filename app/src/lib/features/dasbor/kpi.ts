@@ -11,7 +11,7 @@ import type {
   Side,
 } from './types';
 
-const DUE_SOON_DAYS = 3;
+export const DUE_SOON_DAYS = 3;
 
 type BusinessKpiBuilder = (dashboard: BusinessDashboard) => Kpi[];
 

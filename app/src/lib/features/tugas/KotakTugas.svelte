@@ -3,7 +3,7 @@
   import { formatRupiah } from '#lib/domain/rupiah.ts';
   import type { Task } from '#lib/features/titip/records.ts';
   import KartuTugas from '#lib/ui/KartuTugas.svelte';
-  import type { IconName } from '#lib/ui/ikon.ts';
+  import { TASK_GROUP_ICONS, TASK_GROUPS } from './groups';
 
   interface Props {
     tasks: Task[];
@@ -15,13 +15,6 @@
 
   const SLOW_TICK_MS = 30_000;
   const FAST_TICK_MS = 1_000;
-  const GROUP_ORDER = ['Perlu persetujuan Anda', 'Uang', 'Antar dan jadwal', 'Menunggu pihak lain'];
-  const ICONS: Record<string, IconName> = {
-    'Perlu persetujuan Anda': 'catat',
-    Uang: 'dompet',
-    'Antar dan jadwal': 'antar',
-    'Menunggu pihak lain': 'jam',
-  };
 
   let offset = $derived(new Date(serverTime).getTime() - Date.now());
   let now = $state(Date.now());
@@ -30,7 +23,7 @@
     shown.some((task) => countdown(task.consequence, task.due_at, now + offset).isLive),
   );
   let groups = $derived(
-    GROUP_ORDER.map((group) => ({
+    TASK_GROUPS.map((group) => ({
       group,
       items: shown.filter((task) => task.group === group),
     })).filter((entry) => entry.items.length > 0),
@@ -54,7 +47,7 @@
         {#each entry.items as task (task.link + task.kind)}
           {@const timer = countdown(task.consequence, task.due_at, now + offset)}
           <KartuTugas
-            icon={ICONS[task.group] ?? 'catat'}
+            icon={TASK_GROUP_ICONS[task.group] ?? 'catat'}
             title={task.title}
             detail={task.amount > 0
               ? `${task.partner_name}, ${formatRupiah(task.amount)}`

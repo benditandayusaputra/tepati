@@ -1,11 +1,16 @@
 <script lang="ts">
-  import { formatDate } from '#lib/domain/dates.ts';
-  import { PROPOSAL_STATUS } from '#lib/features/titip/labels.ts';
-  import IkonTile from '#lib/ui/IkonTile.svelte';
+  import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
+  import { PROPOSAL_EMPTY, PROPOSAL_FIELDS, PROPOSAL_VIEW } from '#lib/features/daftar/ajuan.ts';
+  import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
+  import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
+  import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
+  import type { ProposalSummary } from '#lib/features/titip/types.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
+
+  const PATH = '/app/ajuan';
 </script>
 
 <svelte:head>
@@ -17,28 +22,13 @@
   <Tombol href="/cari/toko" variant="garis">Cari toko</Tombol>
 </div>
 
-{#if data.proposals.length === 0}
-  <p class="mt-6 rounded-kontrol bg-lembar p-4 text-tinta-redup">Belum ada ajuan.</p>
-{:else}
-  <ul class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 laptop:grid-cols-2">
-    {#each data.proposals as proposal (proposal.id)}
-      <li>
-        <a
-          href="/app/ajuan/{proposal.id}"
-          class="flex min-h-11 items-center gap-4 rounded-kartu bg-lembar p-4 no-underline shadow-lembar hover:outline-2"
-        >
-          <IkonTile name="perjanjian" />
-          <span class="flex min-w-0 flex-col">
-            <span class="font-bold">{proposal.other_name}</span>
-            <span class="font-mono text-kecil">{proposal.number}</span>
-            <span class="text-kecil text-tinta-redup">
-              {PROPOSAL_STATUS[proposal.status]}{proposal.is_my_turn ? ', giliran Anda' : ''}, {formatDate(
-                proposal.updated_at,
-              )}
-            </span>
-          </span>
-        </a>
-      </li>
-    {/each}
-  </ul>
-{/if}
+<div class="mt-5 flex flex-col gap-5">
+  <SaringDaftar label="Ajuan" fields={PROPOSAL_FIELDS} values={data.filters} clearHref={PATH} />
+  <IsiDaftar
+    result={isPartnerRole(data.role) ? data.proposals : rowsOf<ProposalSummary>([])}
+    empty={PROPOSAL_EMPTY[data.role]}
+    isFiltered={isFiltered(data.filters)}
+    clearHref={PATH}
+    view={PROPOSAL_VIEW}
+  />
+</div>

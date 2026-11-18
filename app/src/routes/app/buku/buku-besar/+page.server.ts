@@ -2,17 +2,8 @@ import { loadData } from '#lib/server/load.ts';
 import { activeBook, periodFor } from '#lib/server/ledger.ts';
 import { periodQuery } from '#lib/features/buku/period.ts';
 import type { Account } from '#lib/features/buku/types.ts';
+import type { AccountLedger } from '#lib/features/buku/types-laporan.ts';
 import type { PageServerLoad } from './$types';
-
-interface LedgerRow {
-  entry_id: string;
-  number: string;
-  date: string;
-  description: string;
-  debit: number;
-  credit: number;
-  balance: number;
-}
 
 const DEFAULT_ACCOUNT = '1101';
 
@@ -21,13 +12,14 @@ export const load: PageServerLoad = async (event) => {
   const period = periodFor(event, book);
   const account = event.url.searchParams.get('akun') ?? DEFAULT_ACCOUNT;
   const query = `${periodQuery(period)}&account=${encodeURIComponent(account)}`;
+  const [accounts, ledger] = await Promise.all([
+    loadData<Account[]>(event, '/ledger/accounts'),
+    loadData<AccountLedger>(event, `/ledger/account-ledger?${query}`),
+  ]);
   return {
     period,
     account,
-    accounts: await loadData<Account[]>(event, '/ledger/accounts'),
-    ledger: await loadData<{ opening: number; rows: LedgerRow[] }>(
-      event,
-      `/ledger/account-ledger?${query}`,
-    ),
+    accounts: accounts.filter((item) => item.is_active || item.balance !== 0),
+    ledger,
   };
 };

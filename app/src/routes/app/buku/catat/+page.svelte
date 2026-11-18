@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { CASH_ACCOUNTS, QUICK_TYPES } from '#lib/features/buku/labels.ts';
+  import { accountLabel, cashOptions } from '#lib/features/buku/akun.ts';
+  import { QUICK_TYPES } from '#lib/features/buku/labels.ts';
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import { optionsOf } from '#lib/features/titip/labels.ts';
   import Isian from '#lib/ui/Isian.svelte';
@@ -26,11 +27,14 @@
   let partnershipID = $state('');
   let accountOptions = $derived(
     data.accounts
-      .filter((item) =>
-        (ACCOUNT_PREFIXES[type] ?? []).some((prefix) => item.code.startsWith(prefix)),
+      .filter(
+        (item) =>
+          item.is_active &&
+          (ACCOUNT_PREFIXES[type] ?? []).some((prefix) => item.code.startsWith(prefix)),
       )
-      .map((item) => ({ value: item.code, label: `${item.code} ${item.name}` })),
+      .map((item) => ({ value: item.code, label: accountLabel(item) })),
   );
+  let cashChoices = $derived(cashOptions(data.accounts));
   let partnerOptions = $derived(
     data.partnerships.map((partnership) => ({
       value: partnership.id,
@@ -84,19 +88,9 @@
       bind:value={account}
     />
   {/if}
-  <Pilihan
-    label="Kas atau bank"
-    name="cash"
-    options={optionsOf(CASH_ACCOUNTS)}
-    bind:value={cashAccount}
-  />
+  <Pilihan label="Kas atau bank" name="cash" options={cashChoices} bind:value={cashAccount} />
   {#if type === 'TRANSFER'}
-    <Pilihan
-      label="Pindah ke"
-      name="target"
-      options={optionsOf(CASH_ACCOUNTS)}
-      bind:value={targetAccount}
-    />
+    <Pilihan label="Pindah ke" name="target" options={cashChoices} bind:value={targetAccount} />
   {/if}
   {#if type === 'MONEY_OUT' && partnerOptions.length > 0}
     <Pilihan

@@ -37,7 +37,10 @@
   }
 </script>
 
-<form class="flex flex-col gap-3 rounded-kartu bg-lembar p-5 shadow-lembar" onsubmit={submit}>
+<form
+  class="flex flex-col gap-3 rounded-kartu border border-garis-tipis bg-lembar p-5"
+  onsubmit={submit}
+>
   <h2 class="text-judul-kartu font-bold">Catat produksi</h2>
   {#if action.error}
     <p role="alert" class="font-semibold text-cap-merah">

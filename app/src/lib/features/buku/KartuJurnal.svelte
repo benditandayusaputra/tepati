@@ -14,10 +14,10 @@
 
 <article
   aria-labelledby="jurnal-{entry.id}"
-  class="flex flex-col gap-2 rounded-kartu bg-lembar p-4 shadow-lembar"
+  class="flex flex-col gap-2 rounded-kartu border border-garis-tipis bg-lembar p-4"
 >
   <header class="flex flex-wrap items-baseline justify-between gap-2">
-    <h2 id="jurnal-{entry.id}" class="font-mono font-bold">
+    <h2 id="jurnal-{entry.id}" class="font-bold angka">
       <a href="/app/buku/jurnal/{entry.id}" class="underline">{entry.number}</a>
     </h2>
     <span class="text-kecil text-tinta-redup">
@@ -38,8 +38,8 @@
       {#each entry.lines as line, index (index)}
         <tr>
           <td>{line.account} {line.account_name}</td>
-          <td class="text-right font-mono">{line.debit ? formatRupiah(line.debit) : ''}</td>
-          <td class="text-right font-mono">{line.credit ? formatRupiah(line.credit) : ''}</td>
+          <td class="text-right angka">{line.debit ? formatRupiah(line.debit) : ''}</td>
+          <td class="text-right angka">{line.credit ? formatRupiah(line.credit) : ''}</td>
         </tr>
       {/each}
     </tbody>

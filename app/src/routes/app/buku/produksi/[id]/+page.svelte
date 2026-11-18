@@ -18,7 +18,7 @@
 
 <h1 class="text-judul font-extrabold">Resep dan produksi {data.product?.name ?? ''}</h1>
 
-<section aria-labelledby="hpp" class="mt-6 rounded-kartu bg-lembar p-5 shadow-lembar">
+<section aria-labelledby="hpp" class="mt-6 rounded-kartu border border-garis-tipis bg-lembar p-5">
   <h2 id="hpp" class="text-judul-kartu font-bold">HPP dan harga saran</h2>
   {#if data.cost.standard_cost > 0}
     <p class="mt-2">HPP standar {unitCost} per unit</p>

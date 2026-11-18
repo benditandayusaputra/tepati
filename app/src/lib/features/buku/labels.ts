@@ -40,11 +40,6 @@ export const QUICK_TYPES: Record<string, string> = {
   PAY_DEBT: 'Bayar utang',
 };
 
-export const CASH_ACCOUNTS: Record<string, string> = {
-  '1101': 'Kas',
-  '1102': 'Bank dan dompet digital',
-};
-
 export const ASSET_ACCOUNTS: Record<string, string> = {
   '1503': 'Peralatan dan mesin',
   '1504': 'Kendaraan',

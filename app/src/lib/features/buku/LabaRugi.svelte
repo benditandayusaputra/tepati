@@ -11,7 +11,7 @@
 
 <section
   aria-labelledby="laba-rugi"
-  class="flex flex-col gap-3 rounded-kartu bg-lembar p-5 shadow-lembar"
+  class="flex flex-col gap-3 rounded-kartu border border-garis-tipis bg-lembar p-5"
 >
   <h2 id="laba-rugi" class="text-judul-kartu font-bold">Laporan Laba Rugi</h2>
   <BarisLaporan

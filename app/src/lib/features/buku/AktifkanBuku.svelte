@@ -35,7 +35,7 @@
 </script>
 
 <form
-  class="mt-6 flex max-w-lg flex-col gap-4 rounded-kartu bg-lembar p-5 shadow-lembar"
+  class="mt-6 flex max-w-lg flex-col gap-4 rounded-kartu border border-garis-tipis bg-lembar p-5"
   onsubmit={enable}
 >
   <h2 class="text-judul-kartu font-bold">Aktifkan pembukuan</h2>

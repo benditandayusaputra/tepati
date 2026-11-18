@@ -16,7 +16,7 @@
 </p>
 <ul class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 tablet:grid-cols-2">
   {#each data.products as product (product.product_id)}
-    <li class="flex flex-col gap-1 rounded-kartu bg-lembar p-4 shadow-lembar">
+    <li class="flex flex-col gap-1 rounded-kartu border border-garis-tipis bg-lembar p-4">
       <a href="/app/buku/produksi/{product.product_id}" class="font-bold underline"
         >{product.name}</a
       >

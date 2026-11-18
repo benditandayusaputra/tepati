@@ -9,8 +9,9 @@ export const load: PageServerLoad = async (event) => {
   activeBook((await event.parent()).book);
   const accounts = await loadData<Account[]>(event, '/ledger/accounts');
   return {
-    accounts: accounts.filter((account) =>
-      OPENING_PREFIXES.some((prefix) => account.code.startsWith(prefix)),
+    accounts: accounts.filter(
+      (account) =>
+        account.is_active && OPENING_PREFIXES.some((prefix) => account.code.startsWith(prefix)),
     ),
   };
 };

@@ -12,7 +12,7 @@
 
 <section
   aria-labelledby="posisi-keuangan"
-  class="flex flex-col gap-3 rounded-kartu bg-lembar p-5 shadow-lembar"
+  class="flex flex-col gap-3 rounded-kartu border border-garis-tipis bg-lembar p-5"
 >
   <h2 id="posisi-keuangan" class="text-judul-kartu font-bold">Laporan Posisi Keuangan</h2>
   <BarisLaporan

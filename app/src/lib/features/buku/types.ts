@@ -4,6 +4,7 @@ export interface Book {
   name: string;
   timezone: string;
   started_on?: string;
+  taxpayer_form?: string;
   today: string;
   target_margin_bps?: number;
 }
@@ -11,7 +12,14 @@ export interface Book {
 export interface Account {
   code: string;
   name: string;
+  default_name: string;
   group: string;
+  parent_code: string;
+  is_system: boolean;
+  is_active: boolean;
+  is_cash: boolean;
+  balance: number;
+  can_deactivate: boolean;
 }
 
 export interface JournalLine {
@@ -116,12 +124,35 @@ export interface Asset {
   book_value: number;
   monthly: number;
   is_disposed: boolean;
+  disposed_on: string | null;
+  disposal_proceeds: number | null;
 }
 
-export interface PartnerProfit {
-  partnership_id: string;
-  name: string;
+export interface ProfitComponents {
   sales: number;
+  commission: number;
+  cogs: number;
+  unsold: number;
+  shrinkage: number;
+  compensation: number;
+  delivery: number;
   profit: number;
   margin_permil: number;
+}
+
+export interface PartnerProfit extends ProfitComponents {
+  partnership_id: string;
+  name: string;
+}
+
+export interface PartnerReport {
+  partners: PartnerProfit[];
+  total: ProfitComponents;
+}
+
+export interface EntriesPage {
+  entries: JournalEntry[];
+  total: number;
+  page: number;
+  size: number;
 }

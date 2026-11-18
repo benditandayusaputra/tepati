@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
+  import { activeOptions } from '#lib/features/buku/akun.ts';
   import { ActionState } from '#lib/features/titip/action.svelte.ts';
   import Isian from '#lib/ui/Isian.svelte';
   import IsianRupiah from '#lib/ui/IsianRupiah.svelte';
@@ -23,12 +24,7 @@
   let lines = $state<DraftLine[]>(
     Array.from({ length: LINE_COUNT }, () => ({ account: '', debit: null, credit: null })),
   );
-  let options = $derived(
-    data.accounts.map((account) => ({
-      value: account.code,
-      label: `${account.code} ${account.name}`,
-    })),
-  );
+  let options = $derived(activeOptions(data.accounts));
   let totalDebit = $derived(lines.reduce((sum, line) => sum + (line.debit ?? 0), 0));
   let totalCredit = $derived(lines.reduce((sum, line) => sum + (line.credit ?? 0), 0));
 

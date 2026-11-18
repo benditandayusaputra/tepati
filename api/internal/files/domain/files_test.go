@@ -22,6 +22,12 @@ func TestBR_ORG_11_AND_NFR_10_UploadVisibility(t *testing.T) {
 	}
 }
 
+func TestFR_AUTH_07_AvatarUploadIsPrivate(t *testing.T) {
+	if got, err := UploadVisibility(PurposeAvatar); err != nil || got != VisibilityPrivate {
+		t.Fatalf("want private, got %s %v", got, err)
+	}
+}
+
 func TestBR_SIG_06_SourceMustBeCameraOrGallery(t *testing.T) {
 	if ValidateUploadSource(SourceCamera) != nil || ValidateUploadSource(SourceGallery) != nil {
 		t.Fatal("want camera and gallery accepted")

@@ -17,12 +17,15 @@ const (
 	emailPasskeyAdded    = "passkey_added"
 	emailPasskeyRemoved  = "passkey_removed"
 	emailPasskeySuspend  = "passkey_suspended"
+	emailChangeEmail     = "change_email"
+	emailEmailChanged    = "email_changed"
 )
 
 const (
 	securitySettingsPath = "/app/pengaturan/keamanan"
 	verifyEmailPath      = "/verifikasi/"
 	resetPasswordPath    = "/atur-sandi/"
+	changeEmailPath      = "/ganti-email/"
 )
 
 type Limits struct {
@@ -30,6 +33,7 @@ type Limits struct {
 	Registration      RateLimiter
 	PasswordReset     RateLimiter
 	PasskeyLogin      RateLimiter
+	EmailChange       RateLimiter
 }
 
 type Dependencies struct {

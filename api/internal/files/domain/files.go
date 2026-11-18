@@ -12,6 +12,7 @@ const (
 	PurposeDocumentPDF Purpose = "DOCUMENT_PDF"
 	PurposeProduct     Purpose = "PRODUCT_PHOTO"
 	PurposePayment     Purpose = "PAYMENT_PROOF"
+	PurposeAvatar      Purpose = "AVATAR"
 )
 
 type Visibility string
@@ -44,6 +45,7 @@ var uploadVisibility = map[Purpose]Visibility{
 	PurposeEvidence: VisibilityPrivate,
 	PurposeProduct:  VisibilityPublic,
 	PurposePayment:  VisibilityPrivate,
+	PurposeAvatar:   VisibilityPrivate,
 }
 
 func UploadVisibility(purpose Purpose) (Visibility, error) {

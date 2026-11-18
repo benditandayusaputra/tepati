@@ -65,6 +65,7 @@ type Repository interface {
 	EmailTokenStore
 	PasskeyStore
 	ChallengeStore
+	AddressStore
 	Recorder
 }
 
@@ -79,6 +80,16 @@ type UserStore interface {
 	UpdatePasswordHash(ctx context.Context, id uuid.UUID, hash string, at time.Time) error
 	RotateConfirmationKey(ctx context.Context, id uuid.UUID, at time.Time) error
 	SnoozePasskeyPrompt(ctx context.Context, id uuid.UUID, until, at time.Time) error
+	UpdateProfile(ctx context.Context, id uuid.UUID, profile domain.AccountProfile, at time.Time) error
+	SetAvatar(ctx context.Context, id uuid.UUID, fileID *uuid.UUID, at time.Time) error
+	OwnFilePurpose(ctx context.Context, userID, fileID uuid.UUID) (string, error)
+	UpdateEmail(ctx context.Context, id uuid.UUID, email string, at time.Time) error
+}
+
+type AddressStore interface {
+	DeliveryAddresses(ctx context.Context, userID uuid.UUID) ([]DeliveryAddressRecord, error)
+	InsertDeliveryAddress(ctx context.Context, record DeliveryAddressRecord) (bool, error)
+	DeleteDeliveryAddress(ctx context.Context, userID, addressID uuid.UUID) (bool, error)
 }
 
 type SessionStore interface {
@@ -96,6 +107,7 @@ type EmailTokenStore interface {
 	IssueEmailToken(ctx context.Context, token NewEmailToken) error
 	ConsumeEmailToken(ctx context.Context, tokenHash []byte, purpose domain.EmailTokenPurpose, now time.Time) (uuid.UUID, error)
 	CountEmailTokensSince(ctx context.Context, userID uuid.UUID, purpose domain.EmailTokenPurpose, since time.Time) (int64, error)
+	ConsumeEmailChangeToken(ctx context.Context, tokenHash []byte, now time.Time) (EmailChange, error)
 }
 
 type PasskeyStore interface {

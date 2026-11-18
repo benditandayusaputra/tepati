@@ -32,14 +32,18 @@ Migrasi `00005_wilayah.sql` memuat 38 provinsi dengan zona waktu dan 514 kota da
 - Navigasi bawah mengikuti tipe usaha lewat `roleOf` di `features/navigasi/roles.ts`. Akun tanpa usaha memakai navigasi pemesan.
 - Gambar dikecilkan ke lebar 1280 piksel dan dikodekan ulang JPEG 0,85 di peramban sebelum diunggah, yang sekaligus membuang metadata lokasi (BR-ORG-06).
 
+- Pilihan provinsi dan kota dipakai bersama profil dasar dan alamat kirim lewat `features/wilayah/PilihKota.svelte`.
+
 ## Jalan pintas yang diketahui
 
-- `ActiveProductCount` selalu 0 sampai modul produk (K-14) ada, sehingga penitip belum bisa tampil di direktori.
-- Kota yang sering dikunjungi jastiper belum punya isian di layar. API sudah menerimanya.
+- `ActiveProductCount` menghitung produk yang tidak diarsipkan (`CountActiveProducts`), jadi penitip dengan satu produk aktif bisa tampil di direktori (BR-ORG-05).
+- Kota yang sering dikunjungi jastiper belum punya isian di layar (isu I49). Menyimpan profil jastiper tidak lagi menghapusnya: nilai yang ada ikut terkirim lewat isian tersembunyi dan `jastiperBody` di `lib/server/organization-form.ts`.
+- Bio jastiper boleh sampai 500 karakter, sama dengan `maxBioLength` di API (FR-ORG-07).
 - Peringatan masa tenang dengan centang wajib di layar pembayar (EC-29) dibuat bersama Setoran (K-28). Modul ini menyimpan `cooling_until` yang dipakai layar itu.
 
 ## Uji
 
 - Domain: `org/domain/*_test.go`.
-- Integrasi: `org/usecase/org_integration_test.go`, termasuk `TestBR_ORG_01_*`, `TestBR_ORG_02_SlugClashGetsSuffix`, `TestFR_ORG_04_TimezoneFollowsProvince` untuk WIB, WITA, WIT, `TestBR_ORG_09_EC_29_*`, dan isolasi `TestFR_ORG_08_OtherBusinessCannotRemovePaymentMethod`.
+- Integrasi: `org/usecase/listing_integration_test.go` (`TestBR_ORG_05_ConsignorWithActiveProductCanBeListed`) dan `org/usecase/org_integration_test.go`, termasuk `TestBR_ORG_01_*`, `TestBR_ORG_02_SlugClashGetsSuffix`, `TestFR_ORG_04_TimezoneFollowsProvince` untuk WIB, WITA, WIT, `TestBR_ORG_09_EC_29_*`, dan isolasi `TestFR_ORG_08_OtherBusinessCannotRemovePaymentMethod`.
+- Web: `lib/server/forms.test.ts` (kota yang sering dikunjungi ikut tersimpan) dan `features/usaha/ProfilJastiper.test.ts` (bio 500 karakter).
 - E2E: `e2e/tests/usaha/e2e-26-usaha.spec.ts`.

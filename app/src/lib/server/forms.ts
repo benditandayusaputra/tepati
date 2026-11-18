@@ -6,6 +6,7 @@ export interface FormFailure {
   errors: Record<string, string>;
   values: Record<string, string>;
   section?: string;
+  status: number;
 }
 
 export function text(form: FormData, name: string): string {
@@ -48,5 +49,6 @@ export function failFrom(
     errors: fieldErrorsOf(result.envelope),
     values,
     section,
+    status: result.status,
   });
 }

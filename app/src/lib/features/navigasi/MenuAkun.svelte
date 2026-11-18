@@ -7,9 +7,12 @@
     email: string;
     workspaceName: string;
     workspaceHref: string;
+    avatarFileID: string | null;
   }
 
-  let { fullName, email, workspaceName, workspaceHref }: Props = $props();
+  const MENU_AVATAR_SIZE = 28;
+  const MENU_ICON_SIZE = 20;
+  let { fullName, email, workspaceName, workspaceHref, avatarFileID }: Props = $props();
   const uid = $props.id();
   const menuID = `${uid}-menu-akun`;
 
@@ -27,7 +30,17 @@
   popovertarget={menuID}
   class="inline-flex min-h-11 items-center gap-2 rounded-kontrol border border-garis-tipis bg-lembar px-3 font-semibold hover:border-tinta"
 >
-  <Ikon name="akun" size={20} />
+  {#if avatarFileID}
+    <img
+      src="/api/files/{avatarFileID}"
+      alt=""
+      width={MENU_AVATAR_SIZE}
+      height={MENU_AVATAR_SIZE}
+      class="size-7 rounded-full object-cover"
+    />
+  {:else}
+    <Ikon name="akun" size={MENU_ICON_SIZE} />
+  {/if}
   <span class="sr-only hp:not-sr-only hp:max-w-[160px] hp:truncate">{fullName}</span>
 </button>
 <div

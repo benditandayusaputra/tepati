@@ -105,6 +105,12 @@ func TestFR_AUTH_02_AND_04_LinkLifetimes(t *testing.T) {
 	}
 }
 
+func TestFR_AUTH_11_ChangeEmailLinkLasts24Hours(t *testing.T) {
+	if PurposeChangeEmail.Lifetime() != 24*time.Hour {
+		t.Fatalf("got %v", PurposeChangeEmail.Lifetime())
+	}
+}
+
 func TestBR_AUTH_14_Max10Passkeys(t *testing.T) {
 	if !CanAddPasskey(9) || CanAddPasskey(10) {
 		t.Fatal("want limit at 10")

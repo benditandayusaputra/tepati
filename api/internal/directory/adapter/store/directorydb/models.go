@@ -351,6 +351,7 @@ type EmailToken struct {
 	UsedAt    *time.Time
 	RevokedAt *time.Time
 	CreatedAt time.Time
+	NewEmail  *string
 }
 
 type FailedDelivery struct {
@@ -1062,6 +1063,18 @@ type User struct {
 	IsDemo                    bool
 	CreatedAt                 time.Time
 	UpdatedAt                 time.Time
+}
+
+type UserAddress struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Label      string
+	Recipient  string
+	Phone      string
+	Address    string
+	CityCode   string
+	PostalCode string
+	CreatedAt  time.Time
 }
 
 type WebauthnChallenge struct {

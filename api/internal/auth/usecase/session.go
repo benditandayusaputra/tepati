@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/benditandayusaputra/tepati/api/internal/auth/domain"
 )
 
@@ -68,7 +70,10 @@ func (s *Service) revokeReusedFamily(ctx context.Context, repo Repository, sessi
 type Profile struct {
 	FullName            string
 	Email               string
+	WhatsApp            string
+	AvatarFileID        *uuid.UUID
 	IsVerified          bool
+	IsDemo              bool
 	ShouldPromptPasskey bool
 	StepUpUntil         *time.Time
 }
@@ -89,7 +94,10 @@ func (s *Service) CurrentUser(ctx context.Context, principal Principal) (Profile
 	return Profile{
 		FullName:            user.FullName,
 		Email:               user.Email,
+		WhatsApp:            user.WhatsApp,
+		AvatarFileID:        user.AvatarFileID,
 		IsVerified:          user.IsVerified(),
+		IsDemo:              user.IsDemo,
 		ShouldPromptPasskey: domain.ShouldPromptPasskey(prompt, s.Clock.Now()),
 		StepUpUntil:         principal.StepUpUntil,
 	}, nil

@@ -155,14 +155,27 @@ func (q *Queries) LatestNotification(ctx context.Context, userID uuid.UUID) (Lat
 	return i, err
 }
 
-const listNotifications = `-- name: ListNotifications :many
-SELECT id, type, urgency, title, body, link, read_at, created_at FROM notifications
-WHERE user_id = $1
-ORDER BY created_at DESC
-LIMIT 50
+const listNotificationsPage = `-- name: ListNotificationsPage :many
+SELECT n.id, n.type, n.urgency, n.title, n.body, n.link, n.read_at, n.created_at FROM notifications n
+WHERE n.user_id = $1
+    AND (NOT $2::boolean OR n.read_at IS NULL)
+    AND (NOT $3::boolean OR n.urgency = 'URGENT')
+    AND ($4::uuid IS NULL OR (n.created_at, n.id) < (
+        SELECT c.created_at, c.id FROM notifications c
+        WHERE c.id = $4::uuid AND c.user_id = $1))
+ORDER BY n.created_at DESC, n.id DESC
+LIMIT $5::bigint
 `
 
-type ListNotificationsRow struct {
+type ListNotificationsPageParams struct {
+	UserID     uuid.UUID
+	OnlyUnread bool
+	OnlyUrgent bool
+	AfterID    *uuid.UUID
+	RowLimit   int64
+}
+
+type ListNotificationsPageRow struct {
 	ID        uuid.UUID
 	Type      string
 	Urgency   string
@@ -173,15 +186,21 @@ type ListNotificationsRow struct {
 	CreatedAt time.Time
 }
 
-func (q *Queries) ListNotifications(ctx context.Context, userID uuid.UUID) ([]ListNotificationsRow, error) {
-	rows, err := q.db.Query(ctx, listNotifications, userID)
+func (q *Queries) ListNotificationsPage(ctx context.Context, arg ListNotificationsPageParams) ([]ListNotificationsPageRow, error) {
+	rows, err := q.db.Query(ctx, listNotificationsPage,
+		arg.UserID,
+		arg.OnlyUnread,
+		arg.OnlyUrgent,
+		arg.AfterID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListNotificationsRow{}
+	items := []ListNotificationsPageRow{}
 	for rows.Next() {
-		var i ListNotificationsRow
+		var i ListNotificationsPageRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Type,

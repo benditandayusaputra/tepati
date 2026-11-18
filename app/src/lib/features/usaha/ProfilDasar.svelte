@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { requestApi } from '#lib/features/akun/client.ts';
+  import PilihKota from '#lib/features/wilayah/PilihKota.svelte';
   import Isian from '#lib/ui/Isian.svelte';
   import IsianPanjang from '#lib/ui/IsianPanjang.svelte';
-  import Pilihan from '#lib/ui/Pilihan.svelte';
   import type { Region } from './types';
 
   interface Props {
@@ -13,26 +12,6 @@
 
   let { provinces, values, errors }: Props = $props();
   const initialValue = (field: string) => values[field] ?? '';
-  let provinceCode = $state(initialValue('province_code'));
-  let cityCode = $state(initialValue('city_code'));
-  let cities: Region[] = $state([]);
-
-  $effect(() => {
-    void loadCities(provinceCode);
-  });
-
-  async function loadCities(code: string) {
-    if (!code) {
-      cities = [];
-      return;
-    }
-    const result = await requestApi<Region[]>('GET', `/regions/provinces/${code}/cities`);
-    cities = result.ok ? result.value : [];
-    if (!cities.some((city) => city.code === cityCode)) cityCode = '';
-  }
-
-  const asOptions = (regions: Region[]) =>
-    regions.map((region) => ({ value: region.code, label: region.name }));
 </script>
 
 <Isian
@@ -61,26 +40,12 @@
   error={errors.whatsapp}
 />
 <Isian label="Alamat" name="address" required value={values.address ?? ''} error={errors.address} />
-<div class="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-2">
-  <Pilihan
-    label="Provinsi"
-    name="province_code"
-    required
-    placeholder="Pilih provinsi"
-    options={asOptions(provinces)}
-    bind:value={provinceCode}
-    error={errors.province_code}
-  />
-  <Pilihan
-    label="Kota atau kabupaten"
-    name="city_code"
-    required
-    placeholder="Pilih kota"
-    options={asOptions(cities)}
-    bind:value={cityCode}
-    error={errors.city_code}
-  />
-</div>
+<PilihKota
+  {provinces}
+  provinceCode={initialValue('province_code')}
+  cityCode={initialValue('city_code')}
+  {errors}
+/>
 <Isian
   label="Kecamatan"
   name="district"

@@ -18,6 +18,14 @@ Penangan yang terdaftar di `cmd/api/consignment.go`: ajuan kedaluwarsa, titipan 
 - `Hub` mendengar kanal itu dan meneruskan ke pelanggan SSE di `GET /notifications/stream` (kejadian `notification` berisi jumlah belum dibaca dan pemberitahuan terbaru).
 - Di peramban, `NotificationStream` memakai SSE dan beralih ke polling 30 detik bila sambungan putus. `Lonceng` menampilkan jumlah belum dibaca dan spanduk untuk pemberitahuan mendesak.
 - Proxy SvelteKit meneruskan aliran tanpa penyangga (`x-accel-buffering: no`).
+- `MarkRead` dan `MarkAllRead` juga mengirim `pg_notify`, jadi jumlah di Lonceng langsung turun setelah ditandai dibaca.
+- `NotificationStream` mengingat ID pemberitahuan terbaru yang terakhir dilihat. Bila ada yang baru, termasuk pemberitahuan pertama sejak akun dibuat, aliran memanggil `invalidate('app:pemberitahuan')` sehingga daftar di `/app/pemberitahuan` ikut segar (`hasNewArrival` di `features/pemberitahuan/inbox.ts`).
+
+## Halaman Pemberitahuan
+
+- `GET /notifications?saring=semua|belum-dibaca|mendesak&cursor=<id>` memberi 20 pemberitahuan terbaru dengan `items`, `unread`, `filter`, `next_cursor`, dan `has_more` di `data`. Saringan tak dikenal menjadi `semua`. Kursor adalah ID pemberitahuan terakhir yang tampil; halaman berikutnya memakai kunci `(created_at, id)` sehingga tidak bergeser saat pemberitahuan baru datang. Kursor rusak dijawab 404, kursor milik orang lain memberi daftar kosong. `unread` selalu menghitung semua yang belum dibaca.
+- Layar memakai tautan saringan (`aria-current="page"`, jumlah belum dibaca di "Belum dibaca"), "Lihat yang lebih lama", dan "Kembali ke yang terbaru". Membuka pemberitahuan menandainya dibaca; setiap yang belum dibaca juga punya tombol "Tandai dibaca" di luar tautan. Keadaan kosong punya satu ajakan per saringan.
+- Kursor masih di `data`, sama dengan direktori. Pemindahan ke `meta` bersama direktori dicatat di isu I40.
 
 ## Kotak Tugas
 
@@ -41,15 +49,16 @@ Penangan yang terdaftar di `cmd/api/consignment.go`: ajuan kedaluwarsa, titipan 
 - `POST /push/subscriptions` menyimpan langganan. Endpoint hanya dari layanan dorong yang dikenal (`domain.IsAllowedEndpoint`). Loopback hanya di lingkungan uji.
 - `Hub.Observe` memanggil `PushService.Dispatch` setiap ada pemberitahuan baru. Pemberitahuan mendesak dan jenis bertanda D diklaim sekali (`pushed_at`) lalu dikirim ke semua perangkat. Langganan yang dijawab 404 atau 410 dihapus.
 - `static/sw.js` menampilkan pemberitahuan dan memanggil `POST /notifications/:id/delivered`. Aliran SSE juga mencatat terkirim saat pemberitahuan sampai di tab yang terbuka.
-- Pengaturan di `/app/pengaturan` (tombol aktifkan dan uji kirim). E2E-23 memakai langganan tiruan ke `/__test/push-sink/:id` dan `ServiceWorker.deliverPushMessage` lewat CDP.
+- Pengaturan di `/app/pengaturan/pemberitahuan`: keadaan perangkat dibaca dari `pushManager.getSubscription()`, lalu tombol "Aktifkan pemberitahuan dorong", atau "Matikan di perangkat ini" (`POST /push/subscriptions/remove`) dan "Uji kirim". Kartu kedua mengingatkan bahwa email tetap dikirim (BR-NTF-08). E2E-23 memakai langganan tiruan ke `/__test/push-sink/:id` dan `ServiceWorker.deliverPushMessage` lewat CDP.
 
 ## Belum dikerjakan
 
 - Email untuk semua peristiwa bertanda E dan cache service worker untuk luring.
+- Pengaturan jenis pemberitahuan per kanal (FR-NTF-12, isu I37), daftar perangkat yang berlangganan (I38), kerangka saat pindah halaman dan jumlah per saringan (I39).
 
 ## Uji
 
-- Integrasi: `TestFR_DSH_01_NTF_01_DropShowsTaskStockAndNotification`, dan semua uji tenggat di modul lain (`TestBR_PRP_08_...`, `TestBR_DRP_08_...`, `TestEC_80_...`, `TestFR_STL_02_...`).
-- Domain: `TestFR_DSH_03_KindsHaveGroupTitleAndLink`, `app/src/lib/domain/countdown.test.ts`.
+- Integrasi: `TestFR_DSH_01_NTF_01_DropShowsTaskStockAndNotification`, `notify/usecase/inbox_integration_test.go` (halaman 20 dengan kursor, waktu sama, saringan, tandai semua, sinyal Lonceng, isolasi), dan semua uji tenggat di modul lain (`TestBR_PRP_08_...`, `TestBR_DRP_08_...`, `TestEC_80_...`, `TestFR_STL_02_...`).
+- Domain: `TestFR_DSH_03_KindsHaveGroupTitleAndLink`, `TestFR_NTF_04_*` di `notify/domain/inbox_test.go`, `app/src/lib/domain/countdown.test.ts`, `features/pemberitahuan/inbox.test.ts`.
 - E2E: `e2e/tests/titipan/e2e-09-alur-j.spec.ts` memeriksa pemberitahuan tiba di konteks toko dalam 3 detik.
 - Beranda: `app/src/lib/features/dasbor/*.test.ts` (angka kunci, saran, tanggal grafik, metrik, linimasa, Hitung cepat) dan `e2e/tests/aksesibilitas/e2e-26-beranda-peran.spec.ts` (axe pada beranda empat peran, grafik sebagai tabel, angka dasbor sama dengan Setoran).

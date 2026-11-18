@@ -1,0 +1,9 @@
+Subject: Konfirmasi email baru Tepati Anda
+
+Halo {{.full_name}},
+
+Anda meminta mengganti email akun Tepati ke alamat ini. Buka tautan ini untuk memakainya. Tautan berlaku 24 jam dan hanya bisa dipakai sekali.
+
+{{.confirm_url}}
+
+Bila Anda tidak meminta penggantian ini, abaikan email ini. Email akun tidak berubah.

@@ -44,8 +44,46 @@ export class LoginScreen {
   }
 }
 
+export interface DeliveryAddressInput {
+  label: string;
+  recipient: string;
+  phone: string;
+  address: string;
+  provinceName: string;
+  cityName: string;
+}
+
 export class AccountScreen {
   constructor(private readonly page: Page) {}
+
+  async open(): Promise<void> {
+    await this.page.goto('/app/pengaturan');
+  }
+
+  async saveProfile(profile: { fullName: string; whatsApp: string }): Promise<void> {
+    await this.page.getByLabel('Nama lengkap').fill(profile.fullName);
+    await this.page.getByLabel('Nomor WhatsApp').fill(profile.whatsApp);
+    await this.page.getByRole('button', { name: 'Simpan profil' }).click();
+  }
+
+  async addAddress(address: DeliveryAddressInput): Promise<void> {
+    await this.page.getByRole('button', { name: 'Tambah alamat' }).click();
+    const dialog = this.page.getByRole('dialog', { name: 'Tambah alamat kirim' });
+    await dialog.getByLabel('Nama alamat').fill(address.label);
+    await dialog.getByLabel('Nama penerima').fill(address.recipient);
+    await dialog.getByLabel('Nomor HP penerima').fill(address.phone);
+    await dialog.getByLabel('Alamat lengkap').fill(address.address);
+    await dialog.getByLabel('Provinsi').selectOption({ label: address.provinceName });
+    await dialog.getByLabel('Kota atau kabupaten').selectOption({ label: address.cityName });
+    await dialog.getByRole('button', { name: 'Simpan alamat' }).click();
+  }
+
+  async requestEmailChange(email: string): Promise<void> {
+    await this.page.getByRole('button', { name: 'Ganti email' }).click();
+    const dialog = this.page.getByRole('dialog', { name: 'Ganti email' });
+    await dialog.getByLabel('Email baru').fill(email);
+    await dialog.getByRole('button', { name: 'Kirim tautan' }).click();
+  }
 
   async logout(): Promise<void> {
     await this.page.goto('/app/pengaturan');
@@ -85,11 +123,31 @@ export class SecurityScreen {
     await dialog.getByRole('button', { name: 'Konfirmasi dengan passkey' }).click();
   }
 
+  async changePassword(current: string, next: string): Promise<void> {
+    await this.page.getByLabel('Kata sandi saat ini').fill(current);
+    await this.page.getByLabel('Kata sandi baru', { exact: true }).fill(next);
+    await this.page.getByLabel('Ulangi kata sandi baru').fill(next);
+    await this.page.getByRole('button', { name: 'Ganti kata sandi' }).click();
+  }
+
   async deletePasskey(name: string): Promise<void> {
     await this.page.getByRole('button', { name: `Hapus ${name}` }).click();
+    await this.page
+      .getByRole('dialog', { name: `Hapus passkey ${name}?` })
+      .getByRole('button', { name: 'Hapus passkey' })
+      .click();
   }
 
   async logoutEverywhere(): Promise<void> {
     await this.page.getByRole('button', { name: 'Keluar dari semua perangkat' }).click();
+  }
+}
+
+export class ChangeEmailScreen {
+  constructor(private readonly page: Page) {}
+
+  async confirm(path: string): Promise<void> {
+    await this.page.goto(path);
+    await this.page.getByRole('button', { name: 'Pakai email ini' }).click();
   }
 }

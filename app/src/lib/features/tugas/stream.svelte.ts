@@ -1,4 +1,6 @@
+import { invalidate } from '$app/navigation';
 import { requestApi } from '#lib/features/akun/client.ts';
+import { hasNewArrival, NOTIFICATIONS_DEPENDENCY } from '#lib/features/pemberitahuan/inbox.ts';
 import type { AppNotification } from '#lib/features/titip/records.ts';
 
 const STREAM_URL = '/api/notifications/stream';
@@ -32,6 +34,13 @@ export class NotificationStream {
   }
 
   #acknowledged = '';
+  #lastSeenID: string | null | undefined = undefined;
+
+  #refreshInbox(latest: AppNotification | null) {
+    const latestID = latest?.id ?? null;
+    if (hasNewArrival(this.#lastSeenID, latestID)) void invalidate(NOTIFICATIONS_DEPENDENCY);
+    this.#lastSeenID = latestID;
+  }
 
   #acknowledge(latest: AppNotification | null) {
     if (!latest || this.#acknowledged === latest.id) return;
@@ -42,6 +51,7 @@ export class NotificationStream {
   #apply(snapshot: Snapshot) {
     this.unread = snapshot.unread;
     const latest = snapshot.latest;
+    this.#refreshInbox(latest);
     this.#acknowledge(latest);
     this.urgent = latest && latest.urgency === 'URGENT' && !latest.read_at ? latest : this.urgent;
   }

@@ -32,6 +32,30 @@ func (q *Queries) ConsumeChallenge(ctx context.Context, arg ConsumeChallengePara
 	return user_id, err
 }
 
+const consumeEmailChangeToken = `-- name: ConsumeEmailChangeToken :one
+UPDATE email_tokens SET used_at = $1::timestamptz
+WHERE token_hash = $2 AND purpose = 'CHANGE_EMAIL' AND used_at IS NULL AND revoked_at IS NULL
+    AND expires_at > $1
+RETURNING user_id, coalesce(new_email, '')::text AS new_email
+`
+
+type ConsumeEmailChangeTokenParams struct {
+	Now       time.Time
+	TokenHash []byte
+}
+
+type ConsumeEmailChangeTokenRow struct {
+	UserID   uuid.UUID
+	NewEmail string
+}
+
+func (q *Queries) ConsumeEmailChangeToken(ctx context.Context, arg ConsumeEmailChangeTokenParams) (ConsumeEmailChangeTokenRow, error) {
+	row := q.db.QueryRow(ctx, consumeEmailChangeToken, arg.Now, arg.TokenHash)
+	var i ConsumeEmailChangeTokenRow
+	err := row.Scan(&i.UserID, &i.NewEmail)
+	return i, err
+}
+
 const consumeEmailToken = `-- name: ConsumeEmailToken :one
 UPDATE email_tokens SET used_at = $1::timestamptz
 WHERE token_hash = $2 AND purpose = $3 AND used_at IS NULL AND revoked_at IS NULL AND expires_at > $1
@@ -80,8 +104,8 @@ func (q *Queries) CountEmailTokensSince(ctx context.Context, arg CountEmailToken
 }
 
 const createEmailToken = `-- name: CreateEmailToken :exec
-INSERT INTO email_tokens (id, user_id, purpose, token_hash, expires_at, created_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO email_tokens (id, user_id, purpose, token_hash, new_email, expires_at, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type CreateEmailTokenParams struct {
@@ -89,6 +113,7 @@ type CreateEmailTokenParams struct {
 	UserID    uuid.UUID
 	Purpose   string
 	TokenHash []byte
+	NewEmail  *string
 	ExpiresAt time.Time
 	CreatedAt time.Time
 }
@@ -99,6 +124,7 @@ func (q *Queries) CreateEmailToken(ctx context.Context, arg CreateEmailTokenPara
 		arg.UserID,
 		arg.Purpose,
 		arg.TokenHash,
+		arg.NewEmail,
 		arg.ExpiresAt,
 		arg.CreatedAt,
 	)
@@ -169,6 +195,23 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 		arg.CreatedAt,
 	)
 	return err
+}
+
+const deleteDeliveryAddress = `-- name: DeleteDeliveryAddress :execrows
+DELETE FROM user_addresses WHERE id = $1 AND user_id = $2
+`
+
+type DeleteDeliveryAddressParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) DeleteDeliveryAddress(ctx context.Context, arg DeleteDeliveryAddressParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteDeliveryAddress, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deletePasskey = `-- name: DeletePasskey :execrows
@@ -248,6 +291,22 @@ func (q *Queries) GetActiveSessionByAccessHash(ctx context.Context, arg GetActiv
 		&i.IsDemo,
 	)
 	return i, err
+}
+
+const getOwnFilePurpose = `-- name: GetOwnFilePurpose :one
+SELECT purpose FROM files WHERE id = $1 AND owner_user_id = $2
+`
+
+type GetOwnFilePurposeParams struct {
+	ID          uuid.UUID
+	OwnerUserID uuid.UUID
+}
+
+func (q *Queries) GetOwnFilePurpose(ctx context.Context, arg GetOwnFilePurposeParams) (string, error) {
+	row := q.db.QueryRow(ctx, getOwnFilePurpose, arg.ID, arg.OwnerUserID)
+	var purpose string
+	err := row.Scan(&purpose)
+	return purpose, err
 }
 
 const getPasskeyByCredentialID = `-- name: GetPasskeyByCredentialID :one
@@ -420,6 +479,44 @@ func (q *Queries) InsertChallenge(ctx context.Context, arg InsertChallengeParams
 	return err
 }
 
+const insertDeliveryAddress = `-- name: InsertDeliveryAddress :execrows
+INSERT INTO user_addresses (id, user_id, label, recipient, phone, address, city_code, postal_code, created_at)
+SELECT $1::uuid, $2::uuid, $3::text, $4::text, $5::text, $6::text, c.code,
+    $7::text, $8::timestamptz
+FROM cities c
+WHERE c.code = $9::text
+`
+
+type InsertDeliveryAddressParams struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Label      string
+	Recipient  string
+	Phone      string
+	Address    string
+	PostalCode string
+	CreatedAt  time.Time
+	CityCode   string
+}
+
+func (q *Queries) InsertDeliveryAddress(ctx context.Context, arg InsertDeliveryAddressParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertDeliveryAddress,
+		arg.ID,
+		arg.UserID,
+		arg.Label,
+		arg.Recipient,
+		arg.Phone,
+		arg.Address,
+		arg.PostalCode,
+		arg.CreatedAt,
+		arg.CityCode,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const insertPasskey = `-- name: InsertPasskey :exec
 INSERT INTO webauthn_credentials (id, user_id, credential_id, public_key_cose, sign_count, transports, aaguid, backup_eligible, backup_state, nickname, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -454,6 +551,56 @@ func (q *Queries) InsertPasskey(ctx context.Context, arg InsertPasskeyParams) er
 		arg.CreatedAt,
 	)
 	return err
+}
+
+const listDeliveryAddresses = `-- name: ListDeliveryAddresses :many
+SELECT a.id, a.label, a.recipient, a.phone, a.address, a.city_code, c.name AS city_name, a.postal_code, a.created_at
+FROM user_addresses a
+JOIN cities c ON c.code = a.city_code
+WHERE a.user_id = $1
+ORDER BY a.created_at, a.id
+`
+
+type ListDeliveryAddressesRow struct {
+	ID         uuid.UUID
+	Label      string
+	Recipient  string
+	Phone      string
+	Address    string
+	CityCode   string
+	CityName   string
+	PostalCode string
+	CreatedAt  time.Time
+}
+
+func (q *Queries) ListDeliveryAddresses(ctx context.Context, userID uuid.UUID) ([]ListDeliveryAddressesRow, error) {
+	rows, err := q.db.Query(ctx, listDeliveryAddresses, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDeliveryAddressesRow{}
+	for rows.Next() {
+		var i ListDeliveryAddressesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Label,
+			&i.Recipient,
+			&i.Phone,
+			&i.Address,
+			&i.CityCode,
+			&i.CityName,
+			&i.PostalCode,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listPasskeys = `-- name: ListPasskeys :many
@@ -701,6 +848,21 @@ func (q *Queries) SetSessionStepUp(ctx context.Context, arg SetSessionStepUpPara
 	return err
 }
 
+const setUserAvatar = `-- name: SetUserAvatar :exec
+UPDATE users SET avatar_file_id = $1, updated_at = $2 WHERE id = $3
+`
+
+type SetUserAvatarParams struct {
+	AvatarFileID *uuid.UUID
+	UpdatedAt    time.Time
+	ID           uuid.UUID
+}
+
+func (q *Queries) SetUserAvatar(ctx context.Context, arg SetUserAvatarParams) error {
+	_, err := q.db.Exec(ctx, setUserAvatar, arg.AvatarFileID, arg.UpdatedAt, arg.ID)
+	return err
+}
+
 const snoozePasskeyPrompt = `-- name: SnoozePasskeyPrompt :exec
 UPDATE users SET passkey_prompt_snoozed_until = $1, updated_at = $2 WHERE id = $3
 `
@@ -764,5 +926,42 @@ type UpdatePasswordHashParams struct {
 
 func (q *Queries) UpdatePasswordHash(ctx context.Context, arg UpdatePasswordHashParams) error {
 	_, err := q.db.Exec(ctx, updatePasswordHash, arg.PasswordHash, arg.UpdatedAt, arg.ID)
+	return err
+}
+
+const updateUserEmail = `-- name: UpdateUserEmail :exec
+UPDATE users SET email = $1, email_verified_at = $2::timestamptz, updated_at = $2::timestamptz
+WHERE id = $3
+`
+
+type UpdateUserEmailParams struct {
+	Email      string
+	VerifiedAt time.Time
+	ID         uuid.UUID
+}
+
+func (q *Queries) UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) error {
+	_, err := q.db.Exec(ctx, updateUserEmail, arg.Email, arg.VerifiedAt, arg.ID)
+	return err
+}
+
+const updateUserProfile = `-- name: UpdateUserProfile :exec
+UPDATE users SET full_name = $1, whatsapp = $2, updated_at = $3 WHERE id = $4
+`
+
+type UpdateUserProfileParams struct {
+	FullName  string
+	Whatsapp  string
+	UpdatedAt time.Time
+	ID        uuid.UUID
+}
+
+func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) error {
+	_, err := q.db.Exec(ctx, updateUserProfile,
+		arg.FullName,
+		arg.Whatsapp,
+		arg.UpdatedAt,
+		arg.ID,
+	)
 	return err
 }

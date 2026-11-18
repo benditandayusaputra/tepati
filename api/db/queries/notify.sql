@@ -8,11 +8,16 @@ SELECT pg_notify('tepati_notifications', @user_id::text);
 -- name: OwnerOfOrganization :one
 SELECT user_id FROM memberships WHERE organization_id = @organization_id AND role = 'OWNER' AND is_active;
 
--- name: ListNotifications :many
-SELECT id, type, urgency, title, body, link, read_at, created_at FROM notifications
-WHERE user_id = @user_id
-ORDER BY created_at DESC
-LIMIT 50;
+-- name: ListNotificationsPage :many
+SELECT n.id, n.type, n.urgency, n.title, n.body, n.link, n.read_at, n.created_at FROM notifications n
+WHERE n.user_id = @user_id
+    AND (NOT @only_unread::boolean OR n.read_at IS NULL)
+    AND (NOT @only_urgent::boolean OR n.urgency = 'URGENT')
+    AND (sqlc.narg(after_id)::uuid IS NULL OR (n.created_at, n.id) < (
+        SELECT c.created_at, c.id FROM notifications c
+        WHERE c.id = sqlc.narg(after_id)::uuid AND c.user_id = @user_id))
+ORDER BY n.created_at DESC, n.id DESC
+LIMIT @row_limit::bigint;
 
 -- name: CountUnreadNotifications :one
 SELECT count(*) FROM notifications WHERE user_id = @user_id AND read_at IS NULL;

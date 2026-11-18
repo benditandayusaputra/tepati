@@ -93,7 +93,7 @@ func assertStock(t *testing.T, service stockusecase.Service, userID, partnership
 func assertNotifications(t *testing.T, service notifyusecase.Service, userID uuid.UUID) {
 	t.Helper()
 	ctx := context.Background()
-	inbox, err := service.Inbox(ctx, userID)
+	inbox, err := service.Inbox(ctx, userID, notifyusecase.InboxQuery{})
 	if err != nil || inbox.Unread != 1 || inbox.Items[0].Link == "" {
 		t.Fatalf("FR-NTF-01 inbox = %+v err %v", inbox, err)
 	}

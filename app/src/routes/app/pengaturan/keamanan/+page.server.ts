@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { callApi } from '#lib/server/api.ts';
+import { failFrom, postJson, text } from '#lib/server/forms.ts';
 import type { PasskeySummary } from '#lib/features/akun/types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -26,6 +27,16 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
+  password: async (event) => {
+    const form = await event.request.formData();
+    const result = await postJson(event, '/auth/password', {
+      current_password: text(form, 'current_password'),
+      password: text(form, 'password'),
+      password_repeat: text(form, 'password_repeat'),
+    });
+    if (result.status !== 200) return failFrom(result, {}, 'password');
+    return { savedSection: 'password' };
+  },
   logoutEverywhere: async (event) => {
     await callApi(event, { method: 'POST', path: '/auth/logout-all' });
     redirect(303, '/masuk');

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { formatDate } from '#lib/domain/dates.ts';
   import Cap from '#lib/ui/Cap.svelte';
+  import Dialog from '#lib/ui/Dialog.svelte';
   import Isian from '#lib/ui/Isian.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PasskeySummary } from './types';
@@ -8,12 +9,13 @@
   interface Props {
     passkey: PasskeySummary;
     isBusy: boolean;
-    onRename: (name: string) => Promise<void>;
-    onDelete: () => Promise<void>;
+    onRename: (name: string) => Promise<unknown>;
+    onDelete: () => Promise<unknown>;
   }
 
   let { passkey, isBusy, onRename, onDelete }: Props = $props();
   let isRenaming = $state(false);
+  let isConfirmingDelete = $state(false);
   let draftName = $state('');
 
   function startRename() {
@@ -25,6 +27,11 @@
     event.preventDefault();
     await onRename(draftName);
     isRenaming = false;
+  }
+
+  async function confirmDelete() {
+    isConfirmingDelete = false;
+    await onDelete();
   }
 </script>
 
@@ -55,7 +62,19 @@
   {:else}
     <div class="flex flex-wrap gap-3">
       <Tombol variant="garis" onclick={startRename}>Ganti nama {passkey.name}</Tombol>
-      <Tombol variant="tolak" {isBusy} onclick={onDelete}>Hapus {passkey.name}</Tombol>
+      <Tombol variant="tolak" {isBusy} onclick={() => (isConfirmingDelete = true)}>
+        Hapus {passkey.name}
+      </Tombol>
     </div>
   {/if}
+  <Dialog title="Hapus passkey {passkey.name}?" bind:isOpen={isConfirmingDelete}>
+    <p class="mt-2">
+      Passkey ini tidak bisa dipakai lagi untuk masuk dan konfirmasi identitas. Bila ini passkey
+      terakhir, konfirmasi berikutnya memakai kata sandi.
+    </p>
+    {#snippet actions()}
+      <Tombol variant="garis" onclick={() => (isConfirmingDelete = false)}>Batal</Tombol>
+      <Tombol variant="tolak" {isBusy} onclick={confirmDelete}>Hapus passkey</Tombol>
+    {/snippet}
+  </Dialog>
 </li>

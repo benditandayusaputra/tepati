@@ -92,6 +92,7 @@ func newHarness(t *testing.T) *harness {
 			Registration:      ratelimit.NewWindow(clock, 100, time.Hour),
 			PasswordReset:     ratelimit.NewWindow(clock, 100, time.Hour),
 			PasskeyLogin:      ratelimit.NewWindow(clock, 100, time.Minute),
+			EmailChange:       ratelimit.NewWindow(clock, domain.EmailChangesPerHour, time.Hour),
 		},
 		AppBaseURL: testOrigin,
 	})

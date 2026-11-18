@@ -18,3 +18,6 @@ export function demoAccountOf(role: string | null): DemoAccount | null {
   if (role === null || !Object.hasOwn(DEMO_ACCOUNTS, role)) return null;
   return DEMO_ACCOUNTS[role as DemoRole];
 }
+
+export const DEMO_CREDENTIALS_NOTE =
+  'Akun demo dipakai bersama, jadi email dan kata sandinya tidak bisa diganti.';

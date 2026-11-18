@@ -34,8 +34,16 @@ func (h *Handler) Register(router fiber.Router) {
 	auth.Post("/password-reset/confirm", h.resetPassword)
 	auth.Post("/passkeys/login/options", h.beginPasskeyLogin)
 	auth.Post("/passkeys/login", h.finishPasskeyLogin)
+	auth.Post("/email-change/confirm", h.confirmEmailChange)
 
 	auth.Get("/me", h.RequireSession, h.me)
+	auth.Patch("/me", h.RequireSession, h.updateProfile)
+	auth.Put("/me/avatar", h.RequireSession, h.setAvatar)
+	auth.Get("/me/addresses", h.RequireSession, h.listAddresses)
+	auth.Post("/me/addresses", h.RequireSession, h.addAddress)
+	auth.Delete("/me/addresses/:id", h.RequireSession, h.removeAddress)
+	auth.Post("/password", h.RequireSession, h.changePassword)
+	auth.Post("/email-change", h.RequireSession, h.requestEmailChange)
 	auth.Post("/logout", h.RequireSession, h.logout)
 	auth.Post("/logout-all", h.RequireSession, h.logoutEverywhere)
 	auth.Post("/verify-email/resend", h.RequireSession, h.resendVerification)
@@ -70,6 +78,8 @@ var failureRules = []failureRule{
 	{domain.ErrPasskeyCloned, http.StatusForbidden, httpx.CodePasskeyCloned},
 	{domain.ErrPasskeyFailed, http.StatusBadRequest, httpx.CodePasskeyFailed},
 	{domain.ErrNotFound, http.StatusNotFound, httpx.CodeNotFound},
+	{domain.ErrDemoAccountProtected, http.StatusForbidden, httpx.CodeDemoAccountProtected},
+	{domain.ErrAddressLimitReached, http.StatusConflict, httpx.CodeAddressLimitReached},
 	{httpx.ErrMalformedBody, http.StatusBadRequest, httpx.CodeValidationFailed},
 }
 

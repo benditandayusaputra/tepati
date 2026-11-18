@@ -27,7 +27,7 @@ API dihentikan selama setel ulang. Bila API tetap jalan, mesin tenggatnya menyen
 
 | Bagian | Isi |
 |---|---|
-| Akun | `toko@`, `penitip@`, `jastiper@`, `pemesan@` di domain `demo.tepati.id`, kata sandi `coba-tepati-2026`, email terverifikasi, ditandai `is_demo` |
+| Akun | `toko@`, `penitip@`, `jastiper@`, `pemesan@` di domain `demo.tepati.id`, kata sandi `coba-tepati-2026`, email terverifikasi, ditandai `is_demo`. Kata sandi dan email akun demo tidak bisa diganti (`DEMO_ACCOUNT_PROTECTED`) karena dipakai bersama juri. Nama, foto, dan alamat kirim boleh diubah dan kembali saat setel ulang |
 | Usaha | Warung Bu Sri dan Kantin Pak Darto (toko, Lowokwaru), Roti Mas Anton (penitip), Keripik Bu Lilis (penitip, Batu), Jastip Mbak Laras, ditambah Toko Rina, Kedai Kopi Senja, dan Kue Bolu Dewi di direktori |
 | Jadwal | Warung Bu Sri dan Kantin Pak Darto buka 06.00 sampai 21.00, terima titipan 06.00 sampai 09.00, libur setiap Minggu |
 | Titip jual | Roti Manis harga setor Rp1.750 ke dua toko setiap hari kecuali Minggu, Hitung Sisa setiap malam dengan sisa dikembalikan, dan satu Titipan Masuk 30 bungkus keripik dengan komisi 20% dan setoran mingguan |

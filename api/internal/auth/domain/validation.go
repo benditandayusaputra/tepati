@@ -35,6 +35,14 @@ const (
 	CodeWhatsAppInvalid   = "WHATSAPP_INVALID"
 	CodeTermsNotAccepted  = "TERMS_NOT_ACCEPTED"
 	CodePasskeyNameLength = "PASSKEY_NAME_LENGTH"
+	CodeTextTooLong       = "TEXT_TOO_LONG"
+	CodePostalCodeInvalid = "POSTAL_CODE_INVALID"
+	CodeOptionUnknown     = "OPTION_UNKNOWN"
+
+	CodeCurrentPasswordWrong = "CURRENT_PASSWORD_WRONG"
+	CodePasswordRepeat       = "PASSWORD_REPEAT_MISMATCH"
+	CodeEmailUnchanged       = "EMAIL_UNCHANGED"
+	CodeFilePurpose          = "FILE_PURPOSE"
 )
 
 var namePattern = regexp.MustCompile(`^[\p{L} .'\-]+$`)
@@ -66,6 +74,42 @@ func ValidateRegistration(input Registration) []FieldError {
 	errors = appendIf(errors, NormalizeWhatsApp(input.WhatsApp) == "", "whatsapp", CodeWhatsAppInvalid)
 	errors = appendIf(errors, !input.AcceptsTerms, "accepts_terms", CodeTermsNotAccepted)
 	return errors
+}
+
+type AccountProfile struct {
+	FullName string
+	WhatsApp string
+}
+
+func ValidateProfile(profile AccountProfile) []FieldError {
+	errors := []FieldError{}
+	errors = appendIf(errors, !isValidName(profile.FullName), "full_name", CodeNameInvalid)
+	return appendIf(errors, NormalizeWhatsApp(profile.WhatsApp) == "", "whatsapp", CodeWhatsAppInvalid)
+}
+
+type PasswordChange struct {
+	NewPassword string
+	Repeat      string
+	Email       string
+}
+
+func ValidatePasswordChange(change PasswordChange) []FieldError {
+	errors := ValidatePassword(change.NewPassword, change.Email)
+	return appendIf(errors, change.Repeat != change.NewPassword, "password_repeat", CodePasswordRepeat)
+}
+
+func WrongCurrentPassword() FieldError {
+	return FieldError{"current_password", CodeCurrentPasswordWrong}
+}
+
+func ValidateNewEmail(newEmail, currentEmail string) []FieldError {
+	if !IsValidEmail(newEmail) {
+		return []FieldError{{"new_email", CodeEmailInvalid}}
+	}
+	if NormalizeEmail(newEmail) == NormalizeEmail(currentEmail) {
+		return []FieldError{{"new_email", CodeEmailUnchanged}}
+	}
+	return []FieldError{}
 }
 
 func ValidatePassword(password, email string) []FieldError {

@@ -42,6 +42,7 @@
     email={data.user.email}
     {workspaceName}
     {workspaceHref}
+    avatarFileID={data.user.avatarFileID}
   />
   <main
     class="mx-auto max-w-[1200px] px-4 py-5 laptop:px-[clamp(24px,3vw,40px)] laptop:py-[clamp(20px,3vw,32px)]"

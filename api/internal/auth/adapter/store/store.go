@@ -77,6 +77,7 @@ func (r repository) UserByID(ctx context.Context, id uuid.UUID) (usecase.User, e
 func toUser(row authdb.User) usecase.User {
 	return usecase.User{
 		ID: row.ID, Email: row.Email, FullName: row.FullName, PasswordHash: row.PasswordHash,
+		WhatsApp: row.Whatsapp, AvatarFileID: row.AvatarFileID,
 		EmailVerifiedAt: row.EmailVerifiedAt, IsDemo: row.IsDemo,
 		Failures:                  domain.LoginFailures{Count: int(row.FailedLoginCount), LockedUntil: row.LockedUntil},
 		PasswordLogins:            int(row.PasswordLoginCount),
@@ -130,8 +131,15 @@ func (r repository) IssueEmailToken(ctx context.Context, token usecase.NewEmailT
 	}
 	return r.queries.CreateEmailToken(ctx, authdb.CreateEmailTokenParams{
 		ID: token.ID, UserID: token.UserID, Purpose: string(token.Purpose),
-		TokenHash: token.TokenHash, ExpiresAt: token.ExpiresAt, CreatedAt: token.At,
+		TokenHash: token.TokenHash, NewEmail: textOrNil(token.NewEmail), ExpiresAt: token.ExpiresAt, CreatedAt: token.At,
 	})
+}
+
+func textOrNil(text string) *string {
+	if text == "" {
+		return nil
+	}
+	return &text
 }
 
 func (r repository) ConsumeEmailToken(ctx context.Context, tokenHash []byte, purpose domain.EmailTokenPurpose, now time.Time) (uuid.UUID, error) {

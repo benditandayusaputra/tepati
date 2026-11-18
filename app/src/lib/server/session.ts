@@ -5,7 +5,10 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from './cookies';
 export interface CurrentUser {
   fullName: string;
   email: string;
+  whatsApp: string;
+  avatarFileID: string | null;
   isVerified: boolean;
+  isDemo: boolean;
   shouldPromptPasskey: boolean;
   stepUpUntil: string | null;
 }
@@ -13,7 +16,10 @@ export interface CurrentUser {
 interface ProfileResponse {
   full_name: string;
   email: string;
+  whatsapp: string;
+  avatar_file_id: string | null;
   is_verified: boolean;
+  is_demo: boolean;
   should_prompt_passkey: boolean;
   step_up_until: string | null;
 }
@@ -48,7 +54,10 @@ async function fetchProfile(
     user: {
       fullName: profile.full_name,
       email: profile.email,
+      whatsApp: profile.whatsapp,
+      avatarFileID: profile.avatar_file_id,
       isVerified: profile.is_verified,
+      isDemo: profile.is_demo,
       shouldPromptPasskey: profile.should_prompt_passkey,
       stepUpUntil: profile.step_up_until,
     },

@@ -83,16 +83,24 @@ func (s *Service) sendVerification(ctx context.Context, repo Repository, user Us
 }
 
 func (s *Service) issueEmailToken(ctx context.Context, repo Repository, user User, purpose domain.EmailTokenPurpose) (string, error) {
+	token, raw := s.newEmailToken(user.ID, purpose)
+	return raw, saveEmailToken(ctx, repo, token)
+}
+
+func (s *Service) newEmailToken(userID uuid.UUID, purpose domain.EmailTokenPurpose) (NewEmailToken, string) {
 	raw := s.Tokens.NewToken()
 	now := s.Clock.Now()
-	token := NewEmailToken{
-		ID: s.IDs.NewID(), UserID: user.ID, Purpose: purpose,
+	return NewEmailToken{
+		ID: s.IDs.NewID(), UserID: userID, Purpose: purpose,
 		TokenHash: domain.HashToken(raw), ExpiresAt: now.Add(purpose.Lifetime()), At: now,
-	}
+	}, raw
+}
+
+func saveEmailToken(ctx context.Context, repo Repository, token NewEmailToken) error {
 	if err := repo.IssueEmailToken(ctx, token); err != nil {
-		return "", fmt.Errorf("issue %s token: %w", purpose, err)
+		return fmt.Errorf("issue %s token: %w", token.Purpose, err)
 	}
-	return raw, nil
+	return nil
 }
 
 type ResendInput struct {

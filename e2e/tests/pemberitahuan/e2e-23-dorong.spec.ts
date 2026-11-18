@@ -22,7 +22,7 @@ test(
     const sinkID = randomUUID();
     await stubPushSubscription(consignor.context, factory.pushSinkURL(sinkID));
 
-    await consignor.page.goto('/app/pengaturan');
+    await consignor.page.goto('/app/pengaturan/pemberitahuan');
     await expectNoSevereA11yViolations(consignor.page);
     await consignor.page.getByRole('button', { name: 'Aktifkan pemberitahuan dorong' }).click();
     await expect(

@@ -13,6 +13,7 @@ import (
 
 	authhttp "github.com/benditandayusaputra/tepati/api/internal/auth/adapter/http"
 	"github.com/benditandayusaputra/tepati/api/internal/kernel"
+	"github.com/benditandayusaputra/tepati/api/internal/notify/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/notify/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/httpx"
 )
@@ -71,17 +72,41 @@ type notificationView struct {
 }
 
 type inboxView struct {
-	Items  []notificationView `json:"items"`
-	Unread int                `json:"unread"`
+	Items      []notificationView `json:"items"`
+	Unread     int                `json:"unread"`
+	Filter     string             `json:"filter"`
+	NextCursor string             `json:"next_cursor"`
+	HasMore    bool               `json:"has_more"`
 }
 
 func (h *Handler) inbox(c fiber.Ctx) error {
-	inbox, err := h.service.Inbox(c.Context(), userOf(c))
-	view := inboxView{Items: make([]notificationView, 0, len(inbox.Items)), Unread: inbox.Unread}
+	query, err := inboxQueryOf(c)
+	if err != nil {
+		return h.responder.Error(c, h.logger, err)
+	}
+	inbox, err := h.service.Inbox(c.Context(), userOf(c), query)
+	view := inboxView{Items: make([]notificationView, 0, len(inbox.Items)), Unread: inbox.Unread, Filter: string(inbox.Filter)}
 	for _, item := range inbox.Items {
 		view.Items = append(view.Items, notificationView(item))
 	}
+	if inbox.NextCursor != nil {
+		view.NextCursor, view.HasMore = inbox.NextCursor.String(), true
+	}
 	return h.responder.Result(c, h.logger, view, err)
+}
+
+func inboxQueryOf(c fiber.Ctx) (usecase.InboxQuery, error) {
+	query := usecase.InboxQuery{Filter: domain.ParseInboxFilter(c.Query("saring"))}
+	raw := c.Query("cursor")
+	if raw == "" {
+		return query, nil
+	}
+	after, err := uuid.Parse(raw)
+	if err != nil {
+		return usecase.InboxQuery{}, kernel.ErrNotFound
+	}
+	query.After = &after
+	return query, nil
 }
 
 func (h *Handler) read(c fiber.Ctx) error {

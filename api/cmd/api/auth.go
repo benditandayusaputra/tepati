@@ -69,5 +69,6 @@ func newLimits(clock usecase.Clock, scale int) usecase.Limits {
 		Registration:      ratelimit.NewWindow(clock, registrationsPerHour*scale, time.Hour),
 		PasswordReset:     ratelimit.NewWindow(clock, passwordResetsPerHour*scale, time.Hour),
 		PasskeyLogin:      ratelimit.NewWindow(clock, passkeyLoginsPerMinute*scale, time.Minute),
+		EmailChange:       ratelimit.NewWindow(clock, domain.EmailChangesPerHour*scale, time.Hour),
 	}
 }

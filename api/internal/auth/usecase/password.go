@@ -80,7 +80,7 @@ func (s *Service) ResetPassword(ctx context.Context, rawToken, newPassword strin
 		if fields := domain.ValidatePassword(newPassword, user.Email); len(fields) > 0 {
 			return domain.ValidationError{Fields: fields}
 		}
-		return s.replacePassword(ctx, repo, user, newPassword)
+		return s.replacePassword(ctx, repo, passwordReplacement{user: user, newPassword: newPassword, auditAction: "PASSWORD_RESET"})
 	})
 	if err != nil {
 		return err
@@ -89,9 +89,16 @@ func (s *Service) ResetPassword(ctx context.Context, rawToken, newPassword strin
 	return nil
 }
 
-func (s *Service) replacePassword(ctx context.Context, repo Repository, user User, newPassword string) error {
+type passwordReplacement struct {
+	user        User
+	newPassword string
+	auditAction string
+}
+
+func (s *Service) replacePassword(ctx context.Context, repo Repository, replacement passwordReplacement) error {
 	now := s.Clock.Now()
-	if err := repo.UpdatePasswordHash(ctx, user.ID, s.Hasher.Hash(newPassword), now); err != nil {
+	user := replacement.user
+	if err := repo.UpdatePasswordHash(ctx, user.ID, s.Hasher.Hash(replacement.newPassword), now); err != nil {
 		return fmt.Errorf("update password hash: %w", err)
 	}
 	if err := repo.SaveLoginFailures(ctx, user.ID, domain.LoginFailures{}, now); err != nil {
@@ -103,5 +110,5 @@ func (s *Service) replacePassword(ctx context.Context, repo Repository, user Use
 	if err := s.enqueueEmail(ctx, repo, user, emailPasswordChanged, map[string]string{"security_url": s.link(securitySettingsPath)}); err != nil {
 		return err
 	}
-	return s.audit(ctx, repo, AuditEntry{ActorID: user.ID, Action: "PASSWORD_RESET"})
+	return s.audit(ctx, repo, AuditEntry{ActorID: user.ID, Action: replacement.auditAction})
 }

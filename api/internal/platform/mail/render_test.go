@@ -22,6 +22,8 @@ func TestRenderEveryTemplateWithItsPayload(t *testing.T) {
 		"passkey_removed":        {"passkey_name": "HP Android Anton"},
 		"passkey_suspended":      {"passkey_name": "HP Android Anton"},
 		"payment_method_changed": {"org_name": "Anton", "settings_url": "https://tepati.test/app/pengaturan/pembayaran"},
+		"change_email":           {"confirm_url": "https://tepati.test/ganti-email/abc"},
+		"email_changed":          {"new_email": "anton.baru@contoh.id"},
 	}
 	for name, extra := range cases {
 		t.Run(name, func(t *testing.T) {

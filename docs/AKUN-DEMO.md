@@ -11,6 +11,8 @@ Semua akun memakai kata sandi yang sama dan emailnya sudah terverifikasi. Dari b
 
 Semua nama orang dan usaha adalah rekaan. Data diatur ulang setiap malam pukul 02.00 WIB. Akun yang Anda daftarkan sendiri dan passkey yang Anda tambahkan juga ikut terhapus saat itu.
 
+Akun demo dipakai bersama, jadi kata sandi dan emailnya tidak bisa diganti. Nama, foto profil, dan alamat kirim di Pengaturan tetap bisa diubah, dan perubahan itu terlihat oleh pemakai lain akun yang sama sampai setel ulang malam. Untuk mencoba ganti kata sandi dan ganti email, daftarkan akun sendiri.
+
 ## Yang bisa dicoba
 
 **Sebagai toko (Warung Bu Sri)**

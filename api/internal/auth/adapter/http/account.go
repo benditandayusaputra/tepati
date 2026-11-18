@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
 
 	"github.com/benditandayusaputra/tepati/api/internal/auth/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/auth/usecase"
@@ -51,7 +52,10 @@ type passwordRequest struct {
 type profileResponse struct {
 	FullName            string     `json:"full_name"`
 	Email               string     `json:"email"`
+	WhatsApp            string     `json:"whatsapp"`
+	AvatarFileID        *uuid.UUID `json:"avatar_file_id"`
 	IsVerified          bool       `json:"is_verified"`
+	IsDemo              bool       `json:"is_demo"`
 	ShouldPromptPasskey bool       `json:"should_prompt_passkey"`
 	StepUpUntil         *time.Time `json:"step_up_until"`
 }

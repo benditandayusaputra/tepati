@@ -28,6 +28,8 @@ type User struct {
 	Email                     string
 	FullName                  string
 	PasswordHash              string
+	WhatsApp                  string
+	AvatarFileID              *uuid.UUID
 	EmailVerifiedAt           *time.Time
 	IsDemo                    bool
 	Failures                  domain.LoginFailures
@@ -95,8 +97,22 @@ type NewEmailToken struct {
 	UserID    uuid.UUID
 	Purpose   domain.EmailTokenPurpose
 	TokenHash []byte
+	NewEmail  string
 	ExpiresAt time.Time
 	At        time.Time
+}
+
+type EmailChange struct {
+	UserID   uuid.UUID
+	NewEmail string
+}
+
+type DeliveryAddressRecord struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Address   domain.DeliveryAddress
+	CityName  string
+	CreatedAt time.Time
 }
 
 type KnownDevice struct {

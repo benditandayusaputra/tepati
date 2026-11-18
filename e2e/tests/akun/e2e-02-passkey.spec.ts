@@ -21,7 +21,7 @@ test(
     await expectNoSevereA11yViolations(page);
     await security.addPasskey('Laptop Uji');
     await security.confirmIdentityWithPassword(user.password);
-    await expect(page.getByRole('status')).toHaveText('Passkey ditambahkan.');
+    await expect(page.getByText('Passkey ditambahkan.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Laptop Uji' })).toBeVisible();
     expect(await storedCredentialCount(authenticator)).toBe(1);
 
@@ -34,7 +34,7 @@ test(
     await security.open();
     await security.deletePasskey('Laptop Uji');
     await security.confirmIdentityWithPasskey();
-    await expect(page.getByRole('status')).toHaveText('Passkey dihapus.');
+    await expect(page.getByText('Passkey dihapus.')).toBeVisible();
     await expect(page.getByText('Belum ada passkey di akun ini.')).toBeVisible();
 
     const templates = (await mailbox.messagesTo(user.email)).map((message) => message.template);

@@ -12,9 +12,11 @@
     email: string;
     workspaceName: string;
     workspaceHref: string;
+    avatarFileID: string | null;
   }
 
-  let { place, waiting, fullName, email, workspaceName, workspaceHref }: Props = $props();
+  let { place, waiting, fullName, email, workspaceName, workspaceHref, avatarFileID }: Props =
+    $props();
 </script>
 
 <header
@@ -48,6 +50,6 @@
       >
     {/if}
     <Lonceng />
-    <MenuAkun {fullName} {email} {workspaceName} {workspaceHref} />
+    <MenuAkun {fullName} {email} {workspaceName} {workspaceHref} {avatarFileID} />
   </div>
 </header>

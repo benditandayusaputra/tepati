@@ -19,11 +19,14 @@ const (
 	passkeyPromptSnooze        = 30 * 24 * time.Hour
 )
 
+const EmailChangesPerHour = 3
+
 type EmailTokenPurpose string
 
 const (
 	PurposeVerifyEmail   EmailTokenPurpose = "VERIFY"
 	PurposeResetPassword EmailTokenPurpose = "RESET"
+	PurposeChangeEmail   EmailTokenPurpose = "CHANGE_EMAIL"
 )
 
 func (p EmailTokenPurpose) Lifetime() time.Duration {

@@ -65,8 +65,8 @@ UPDATE email_tokens SET revoked_at = @revoked_at
 WHERE user_id = @user_id AND purpose = @purpose AND used_at IS NULL AND revoked_at IS NULL;
 
 -- name: CreateEmailToken :exec
-INSERT INTO email_tokens (id, user_id, purpose, token_hash, expires_at, created_at)
-VALUES (@id, @user_id, @purpose, @token_hash, @expires_at, @created_at);
+INSERT INTO email_tokens (id, user_id, purpose, token_hash, new_email, expires_at, created_at)
+VALUES (@id, @user_id, @purpose, @token_hash, sqlc.narg(new_email), @expires_at, @created_at);
 
 -- name: ConsumeEmailToken :one
 UPDATE email_tokens SET used_at = @now::timestamptz
@@ -123,3 +123,39 @@ VALUES (@id, @user_id, @purpose, @challenge_hash, @expires_at, @created_at);
 UPDATE webauthn_challenges SET used_at = @now::timestamptz
 WHERE challenge_hash = @challenge_hash AND purpose = @purpose AND used_at IS NULL AND expires_at > @now
 RETURNING user_id;
+
+-- name: UpdateUserProfile :exec
+UPDATE users SET full_name = @full_name, whatsapp = @whatsapp, updated_at = @updated_at WHERE id = @id;
+
+-- name: SetUserAvatar :exec
+UPDATE users SET avatar_file_id = sqlc.narg(avatar_file_id), updated_at = @updated_at WHERE id = @id;
+
+-- name: GetOwnFilePurpose :one
+SELECT purpose FROM files WHERE id = @id AND owner_user_id = @owner_user_id;
+
+-- name: UpdateUserEmail :exec
+UPDATE users SET email = @email, email_verified_at = @verified_at::timestamptz, updated_at = @verified_at::timestamptz
+WHERE id = @id;
+
+-- name: ConsumeEmailChangeToken :one
+UPDATE email_tokens SET used_at = @now::timestamptz
+WHERE token_hash = @token_hash AND purpose = 'CHANGE_EMAIL' AND used_at IS NULL AND revoked_at IS NULL
+    AND expires_at > @now
+RETURNING user_id, coalesce(new_email, '')::text AS new_email;
+
+-- name: ListDeliveryAddresses :many
+SELECT a.id, a.label, a.recipient, a.phone, a.address, a.city_code, c.name AS city_name, a.postal_code, a.created_at
+FROM user_addresses a
+JOIN cities c ON c.code = a.city_code
+WHERE a.user_id = @user_id
+ORDER BY a.created_at, a.id;
+
+-- name: InsertDeliveryAddress :execrows
+INSERT INTO user_addresses (id, user_id, label, recipient, phone, address, city_code, postal_code, created_at)
+SELECT @id::uuid, @user_id::uuid, @label::text, @recipient::text, @phone::text, @address::text, c.code,
+    @postal_code::text, @created_at::timestamptz
+FROM cities c
+WHERE c.code = @city_code::text;
+
+-- name: DeleteDeliveryAddress :execrows
+DELETE FROM user_addresses WHERE id = @id AND user_id = @user_id;

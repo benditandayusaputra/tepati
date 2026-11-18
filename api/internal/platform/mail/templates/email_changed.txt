@@ -1,0 +1,7 @@
+Subject: Email akun Tepati Anda diganti
+
+Halo {{.full_name}},
+
+Email akun Tepati Anda baru saja diganti menjadi {{.new_email}}. Mulai sekarang, masuk dengan email itu.
+
+Bila bukan Anda yang menggantinya, masuk dengan email {{.new_email}} dan kata sandi Anda, lalu ganti kata sandi dan periksa keamanan akun di {{.security_url}}

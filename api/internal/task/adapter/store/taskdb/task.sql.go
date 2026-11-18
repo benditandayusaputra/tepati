@@ -30,6 +30,93 @@ func (q *Queries) GetOwnedOrganization(ctx context.Context, userID uuid.UUID) (G
 	return i, err
 }
 
+const listJastipTasks = `-- name: ListJastipTasks :many
+SELECT kind, subject_id, number, partner_name, amount, due_at FROM (
+    SELECT 'JASTIP_PAYMENT_REVIEW'::text AS kind, o.id AS subject_id, o.number, u.full_name::text AS partner_name, pay.amount,
+        (CASE WHEN o.status = 'AGREED' THEN o.upfront_due_at ELSE pay.created_at + interval '7 days' END)::timestamptz AS due_at
+    FROM jastip_payments pay
+    JOIN jastip_orders o ON o.id = pay.order_id
+    JOIN jastip_sessions js ON js.id = o.session_id
+    JOIN users u ON u.id = o.buyer_user_id
+    WHERE pay.kind = 'PAYMENT' AND pay.status = 'PENDING_CONFIRMATION' AND js.jastiper_org_id = $1::uuid
+    UNION ALL
+    SELECT 'JASTIP_REFUND_PAY', o.id, o.number, u.full_name, 0, o.refund_due_at
+    FROM jastip_orders o
+    JOIN jastip_sessions js ON js.id = o.session_id
+    JOIN users u ON u.id = o.buyer_user_id
+    WHERE o.refund_due_at IS NOT NULL AND js.jastiper_org_id = $1::uuid
+        AND NOT EXISTS (SELECT 1 FROM jastip_payments r WHERE r.order_id = o.id AND r.kind = 'REFUND' AND r.status = 'PENDING_CONFIRMATION')
+    UNION ALL
+    SELECT (CASE WHEN o.buyer_user_id = $2::uuid THEN 'JASTIP_LINE_APPROVAL' ELSE 'JASTIP_LINE_WAITING' END),
+        o.id, o.number, (CASE WHEN o.buyer_user_id = $2::uuid THEN org.name ELSE u.full_name END), COALESCE(l.approval_total, 0), l.approval_due_at
+    FROM jastip_order_lines l
+    JOIN jastip_orders o ON o.id = l.order_id
+    JOIN jastip_sessions js ON js.id = o.session_id
+    JOIN organizations org ON org.id = js.jastiper_org_id
+    JOIN users u ON u.id = o.buyer_user_id
+    WHERE l.status = 'AWAITING_APPROVAL' AND (o.buyer_user_id = $2::uuid OR js.jastiper_org_id = $1::uuid)
+    UNION ALL
+    SELECT (CASE WHEN o.buyer_user_id = $2::uuid THEN 'JASTIP_BILL_REVIEW' ELSE 'JASTIP_BILL_WAITING' END),
+        o.id, o.number, (CASE WHEN o.buyer_user_id = $2::uuid THEN org.name ELSE u.full_name END), COALESCE(o.bill_total, 0),
+        o.bill_issued_at + interval '48 hours'
+    FROM jastip_orders o
+    JOIN jastip_sessions js ON js.id = o.session_id
+    JOIN organizations org ON org.id = js.jastiper_org_id
+    JOIN users u ON u.id = o.buyer_user_id
+    WHERE o.status = 'BILLED' AND (o.buyer_user_id = $2::uuid OR js.jastiper_org_id = $1::uuid)
+    UNION ALL
+    SELECT 'JASTIP_UPFRONT_PAY', o.id, o.number, org.name, o.upfront, o.upfront_due_at
+    FROM jastip_orders o
+    JOIN jastip_sessions js ON js.id = o.session_id
+    JOIN organizations org ON org.id = js.jastiper_org_id
+    WHERE o.status = 'AGREED' AND o.buyer_user_id = $2::uuid
+        AND NOT EXISTS (SELECT 1 FROM jastip_payments p WHERE p.order_id = o.id AND p.status IN ('PENDING_CONFIRMATION', 'CONFIRMED'))
+) tasks
+ORDER BY due_at
+LIMIT 200
+`
+
+type ListJastipTasksParams struct {
+	OrgID  uuid.UUID
+	UserID uuid.UUID
+}
+
+type ListJastipTasksRow struct {
+	Kind        string
+	SubjectID   uuid.UUID
+	Number      string
+	PartnerName string
+	Amount      int64
+	DueAt       time.Time
+}
+
+func (q *Queries) ListJastipTasks(ctx context.Context, arg ListJastipTasksParams) ([]ListJastipTasksRow, error) {
+	rows, err := q.db.Query(ctx, listJastipTasks, arg.OrgID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListJastipTasksRow{}
+	for rows.Next() {
+		var i ListJastipTasksRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.SubjectID,
+			&i.Number,
+			&i.PartnerName,
+			&i.Amount,
+			&i.DueAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTasks = `-- name: ListTasks :many
 SELECT kind, subject_id, number, partner_name, amount, due_at FROM (
     SELECT (CASE WHEN d.recorder_org_id = $1::uuid THEN 'DROP_WAITING' ELSE 'DROP_REVIEW' END)::text AS kind,

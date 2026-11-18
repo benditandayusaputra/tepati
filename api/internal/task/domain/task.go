@@ -36,7 +36,16 @@ var kinds = map[string]Kind{
 	"PLAN_ANSWER":            {GroupDelivery, "Jawab rencana antar {no}", "Rencana belum dijawab", "/app/antar/", "", false},
 	"PLAN_PROPOSAL_REPLY":    {GroupDelivery, "Tanggapi usulan jam {no}", "Rencana batal", "/app/antar/", "", false},
 	"FAILED_DELIVERY_REVIEW": {GroupMoney, "Periksa catatan {no}", "Biaya antar gagal berlaku", "/app/antar/gagal/", "", false},
+	"JASTIP_PAYMENT_REVIEW":  {GroupMoney, "Konfirmasi pembayaran pesanan {no}", "Batas pembayaran pemesan", jastipOrderLink, "", false},
+	"JASTIP_REFUND_PAY":      {GroupMoney, "Kembalikan dana pesanan {no}", "Sesi bisa dibekukan", jastipOrderLink, "", false},
+	"JASTIP_LINE_APPROVAL":   {GroupApproval, "Setujui harga barang pesanan {no}", "Barang tidak jadi dibeli", jastipOrderLink, "", false},
+	"JASTIP_LINE_WAITING":    {GroupWaiting, "Harga barang pesanan {no} menunggu pemesan", "Barang tidak jadi dibeli", jastipOrderLink, "", true},
+	"JASTIP_BILL_REVIEW":     {GroupApproval, "Periksa Tagihan Akhir pesanan {no}", "Dianggap disetujui", jastipOrderLink, "", false},
+	"JASTIP_BILL_WAITING":    {GroupWaiting, "Tagihan Akhir pesanan {no} menunggu pemesan", "Dianggap disetujui", jastipOrderLink, "", true},
+	"JASTIP_UPFRONT_PAY":     {GroupMoney, "Bayar pembayaran awal pesanan {no}", "Pesanan kedaluwarsa", jastipOrderLink, "", false},
 }
+
+const jastipOrderLink = "/app/jastip/pesanan/"
 
 func KindOf(code string) (Kind, bool) {
 	kind, found := kinds[code]

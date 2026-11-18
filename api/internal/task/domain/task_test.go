@@ -23,3 +23,20 @@ func TestFR_DSH_03_KindsHaveGroupTitleAndLink(t *testing.T) {
 		t.Fatal("unknown kind must not resolve")
 	}
 }
+
+func TestFR_DSH_01_JastipKindsLinkToOrder(t *testing.T) {
+	cases := map[string]string{
+		"JASTIP_PAYMENT_REVIEW": GroupMoney, "JASTIP_REFUND_PAY": GroupMoney, "JASTIP_UPFRONT_PAY": GroupMoney,
+		"JASTIP_LINE_APPROVAL": GroupApproval, "JASTIP_BILL_REVIEW": GroupApproval,
+		"JASTIP_LINE_WAITING": GroupWaiting, "JASTIP_BILL_WAITING": GroupWaiting,
+	}
+	for code, group := range cases {
+		kind, found := KindOf(code)
+		if !found || kind.Group != group || kind.LinkFor("abc") != "/app/jastip/pesanan/abc" {
+			t.Fatalf("%s = %+v", code, kind)
+		}
+		if kind.IsWaiting != (group == GroupWaiting) {
+			t.Fatalf("%s waiting = %v", code, kind.IsWaiting)
+		}
+	}
+}

@@ -44,3 +44,15 @@ func (r Repository) Rows(ctx context.Context, orgID uuid.UUID, transitTaskBefore
 	}
 	return tasks, nil
 }
+
+func (r Repository) JastipRows(ctx context.Context, orgID, userID uuid.UUID) ([]usecase.Row, error) {
+	rows, err := r.queries.ListJastipTasks(ctx, taskdb.ListJastipTasksParams{OrgID: orgID, UserID: userID})
+	if err != nil {
+		return nil, fmt.Errorf("list jastip tasks: %w", err)
+	}
+	tasks := make([]usecase.Row, 0, len(rows))
+	for _, row := range rows {
+		tasks = append(tasks, usecase.Row(row))
+	}
+	return tasks, nil
+}

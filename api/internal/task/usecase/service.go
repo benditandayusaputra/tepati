@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,6 +19,7 @@ type Clock interface {
 type Repository interface {
 	OwnedOrganization(ctx context.Context, userID uuid.UUID) (uuid.UUID, error)
 	Rows(ctx context.Context, orgID uuid.UUID, transitTaskBefore time.Time) ([]Row, error)
+	JastipRows(ctx context.Context, orgID, userID uuid.UUID) ([]Row, error)
 }
 
 type Row struct {
@@ -55,11 +57,7 @@ type Service struct {
 func (s *Service) Inbox(ctx context.Context, userID uuid.UUID) (Inbox, error) {
 	now := s.Clock.Now()
 	inbox := Inbox{Tasks: []Task{}, ServerTime: now}
-	orgID, err := s.Repository.OwnedOrganization(ctx, userID)
-	if err != nil {
-		return inbox, nil
-	}
-	rows, err := s.Repository.Rows(ctx, orgID, now.Add(-transitTaskAfter))
+	rows, err := s.rows(ctx, userID, now)
 	if err != nil {
 		return Inbox{}, err
 	}
@@ -77,4 +75,21 @@ func (s *Service) Inbox(ctx context.Context, userID uuid.UUID) (Inbox, error) {
 		}
 	}
 	return inbox, nil
+}
+
+func (s *Service) rows(ctx context.Context, userID uuid.UUID, now time.Time) ([]Row, error) {
+	rows := []Row{}
+	orgID, err := s.Repository.OwnedOrganization(ctx, userID)
+	if err == nil {
+		if rows, err = s.Repository.Rows(ctx, orgID, now.Add(-transitTaskAfter)); err != nil {
+			return nil, err
+		}
+	}
+	jastip, err := s.Repository.JastipRows(ctx, orgID, userID)
+	if err != nil {
+		return nil, err
+	}
+	rows = append(rows, jastip...)
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].DueAt.Before(rows[j].DueAt) })
+	return rows, nil
 }

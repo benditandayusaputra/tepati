@@ -30,6 +30,7 @@ Penangan yang terdaftar di `cmd/api/consignment.go`: ajuan kedaluwarsa, titipan 
 ## Kotak Tugas
 
 - Satu kueri `UNION` di `db/queries/task.sql` mengumpulkan tugas yang menunggu pengguna: tinjau titipan, tandai tiba, bukti terima, tinjau Hitung Sisa, tanggapan ajuan, tinjau pembayaran, dan bayar setoran, lengkap dengan tenggat.
+- Kueri kedua `ListJastipTasks` mengumpulkan tugas jastip menurut organisasi jastiper dan menurut pengguna pemesan, jadi pemesan tanpa usaha juga punya Kotak Tugas. Jastiper: konfirmasi pembayaran pemesan (tenggat batas pembayaran awal), kembalikan dana (tenggat `refund_due_at`, akibatnya sesi bisa dibekukan), serta dua tugas menunggu pemesan (harga di atas batas dan Tagihan Akhir). Pemesan: bayar pembayaran awal, setujui harga di atas batas (`approval_due_at`), dan periksa Tagihan Akhir (48 jam sejak terbit, lalu dianggap disetujui). `task.Service.Inbox` menggabungkan kedua kueri dan mengurutkan menurut tenggat.
 - Layar menampilkan hitung mundur dari `app/src/lib/domain/countdown.ts`.
 - Urutan dan ikon empat kelompok ada di `features/tugas/groups.ts` (`TASK_GROUPS`, `TASK_GROUP_ICONS`), dipakai `KotakTugas` dan saringan.
 - `/app/tugas` punya saringan "Kelompok" (`?kelompok=`, FR-DSH-03) yang disaring di `load` (`filterTasks`). Bila tidak ada tugas, halaman menampilkan keadaan kosong "Tidak ada tugas. Semua catatan sudah beres." dengan "Kembali ke beranda"; bila saringan tidak cocok, "Tampilkan semua". Kalimat kosong milik `KotakTugas` sendiri hanya tampil di beranda.
@@ -39,9 +40,8 @@ Penangan yang terdaftar di `cmd/api/consignment.go`: ajuan kedaluwarsa, titipan 
 - `routes/app/+page.server.ts` menunggu Kotak Tugas (`/tasks`) dan mengalirkan `home` sebagai janji. Pemuatnya dipilih lewat `HOME_LOADERS: Record<Role, HomeLoader>`: penitip dan toko memanggil `/dashboard` dan `/delivery-plans` (toko juga `/partnerships`), jastiper `/jastip/summary`, pemesan `/jastip/buyer-summary` dan `/public/jastip`. Semua lewat `loadOptional`, jadi beranda tetap tampil bila ringkasan gagal.
 - `features/dasbor/Dasbor.svelte` menaruh Kotak Tugas lebih dulu untuk semua peran, lalu `Kerangka` selama ringkasan dimuat, lalu satu cabang per peran: `DasborUsaha` (penitip dan toko, dibedakan lewat peta di `usaha.ts` dan `metrik.ts`), `DasborJastiper`, atau `DasborPemesan`. Bila ringkasan kosong atau gagal, tampil "Ringkasan belum bisa dimuat."
 - Di layar `desktop:` angka kunci berada di baris pertama, grafik harian di samping Kotak Tugas, lalu saran dan peringkat. Di bawahnya urutan DOM sama dengan urutan baca.
-- Kotak Tugas jastiper dan pemesan masih kosong, jadi di `desktop:` grafik harian jastiper dan Pesanan berjalan pemesan memanjang dua baris, dan kolom kanan diisi Sesi berjalan atau "Uang di jastiper" di bawah Kotak Tugas.
+- Di `desktop:` grafik harian jastiper dan Pesanan berjalan pemesan berada di kolom kiri, dan kolom kanan berisi Kotak Tugas lalu Sesi berjalan atau "Uang di jastiper".
 - Angka kunci di `kpi.ts`, saran di `saran.ts` (satu pembangun per kode INS), tanggal grafik di `series.ts` (tanggal lokal dari API diformat dalam UTC supaya tidak bergeser satu hari; rentang 30 hari diberi label tiap 7 hari dari hari ini, dan periode yang melewati pergantian tahun menulis tahun di kedua tanggal).
-- Kotak Tugas jastiper dan pemesan masih kosong karena `task.sql` belum punya jenis tugas jastip.
 
 ## Pemberitahuan dorong
 
@@ -59,6 +59,7 @@ Penangan yang terdaftar di `cmd/api/consignment.go`: ajuan kedaluwarsa, titipan 
 ## Uji
 
 - Integrasi: `TestFR_DSH_01_NTF_01_DropShowsTaskStockAndNotification`, `notify/usecase/inbox_integration_test.go` (halaman 20 dengan kursor, waktu sama, saringan, tandai semua, sinyal Lonceng, isolasi), dan semua uji tenggat di modul lain (`TestBR_PRP_08_...`, `TestBR_DRP_08_...`, `TestEC_80_...`, `TestFR_STL_02_...`).
-- Domain: `TestFR_DSH_03_KindsHaveGroupTitleAndLink`, `TestFR_NTF_04_*` di `notify/domain/inbox_test.go`, `app/src/lib/domain/countdown.test.ts`, `features/pemberitahuan/inbox.test.ts`.
+- Integrasi jastip: `TestFR_DSH_01_DemoJastipTasksForJastiperAndBuyer` di `api/internal/demo` memeriksa tugas jastiper, pemesan, dan pemesan kedua dari data demo.
+- Domain: `TestFR_DSH_03_KindsHaveGroupTitleAndLink`, `TestFR_DSH_01_JastipKindsLinkToOrder`, `TestFR_NTF_04_*` di `notify/domain/inbox_test.go`, `app/src/lib/domain/countdown.test.ts`, `features/pemberitahuan/inbox.test.ts`.
 - E2E: `e2e/tests/titipan/e2e-09-alur-j.spec.ts` memeriksa pemberitahuan tiba di konteks toko dalam 3 detik.
 - Beranda: `app/src/lib/features/dasbor/*.test.ts` (angka kunci, saran, tanggal grafik, metrik, linimasa, Hitung cepat) dan `e2e/tests/aksesibilitas/e2e-26-beranda-peran.spec.ts` (axe pada beranda empat peran, grafik sebagai tabel, angka dasbor sama dengan Setoran).

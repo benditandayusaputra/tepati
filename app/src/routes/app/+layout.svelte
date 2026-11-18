@@ -5,6 +5,7 @@
   import KepalaAplikasi from '#lib/features/navigasi/KepalaAplikasi.svelte';
   import LembarLainnya from '#lib/features/navigasi/LembarLainnya.svelte';
   import { currentPlace, NAVIGATION, ROLE_LABEL } from '#lib/features/navigasi/roles.ts';
+  import { INBOX_PATH } from '#lib/features/pemberitahuan/inbox.ts';
   import AjakanPasang from '#lib/features/pwa/AjakanPasang.svelte';
   import { provideOutbox } from '#lib/offline/outbox.svelte.ts';
   import NavAplikasi from '#lib/ui/NavAplikasi.svelte';
@@ -46,6 +47,8 @@
       {workspaceName}
       {workspaceHref}
       avatarFileID={data.user.avatarFileID}
+      notificationPreview={data.notificationPreview}
+      isInboxCurrent={page.url.pathname === INBOX_PATH}
     />
   </div>
   <main

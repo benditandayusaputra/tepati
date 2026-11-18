@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { NotificationPreview } from '#lib/features/pemberitahuan/preview.ts';
   import Lonceng from '#lib/features/tugas/Lonceng.svelte';
   import Ikon from '#lib/ui/Ikon.svelte';
   import Merek from '#lib/ui/Merek.svelte';
@@ -13,10 +14,21 @@
     workspaceName: string;
     workspaceHref: string;
     avatarFileID: string | null;
+    notificationPreview: NotificationPreview;
+    isInboxCurrent: boolean;
   }
 
-  let { place, waiting, fullName, email, workspaceName, workspaceHref, avatarFileID }: Props =
-    $props();
+  let {
+    place,
+    waiting,
+    fullName,
+    email,
+    workspaceName,
+    workspaceHref,
+    avatarFileID,
+    notificationPreview,
+    isInboxCurrent,
+  }: Props = $props();
 </script>
 
 <header
@@ -49,7 +61,7 @@
         >Antrean {waiting}</a
       >
     {/if}
-    <Lonceng />
+    <Lonceng preview={notificationPreview} isCurrent={isInboxCurrent} />
     <MenuAkun {fullName} {email} {workspaceName} {workspaceHref} {avatarFileID} />
   </div>
 </header>

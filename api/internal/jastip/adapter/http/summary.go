@@ -7,6 +7,8 @@ import (
 func (h *Handler) registerSummary(group fiber.Router) {
 	group.Get("/summary", h.summary)
 	group.Get("/buyer-summary", h.buyerSummary)
+	group.Get("/report", h.jastiperReport)
+	group.Get("/buyer-report", h.buyerReport)
 }
 
 func (h *Handler) summary(c fiber.Ctx) error {

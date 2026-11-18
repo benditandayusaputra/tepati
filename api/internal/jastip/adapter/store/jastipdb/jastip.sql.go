@@ -167,6 +167,110 @@ func (q *Queries) BuyerRunningOrders(ctx context.Context, buyerUserID uuid.UUID)
 	return items, nil
 }
 
+const buyerSpendingByJastiper = `-- name: BuyerSpendingByJastiper :many
+SELECT j.id AS jastiper_org_id, j.name AS jastiper_name,
+    COALESCE(sum(p.amount) FILTER (WHERE p.kind = 'PAYMENT'), 0)::bigint AS paid_amount,
+    COALESCE(sum(p.amount) FILTER (WHERE p.kind = 'REFUND'), 0)::bigint AS refunded_amount
+FROM jastip_payments p
+JOIN jastip_orders o ON o.id = p.order_id
+JOIN jastip_sessions s ON s.id = o.session_id
+JOIN organizations j ON j.id = s.jastiper_org_id
+WHERE o.buyer_user_id = $1 AND p.status = 'CONFIRMED'
+    AND COALESCE(p.reviewed_at, p.created_at) >= $2::timestamptz
+    AND COALESCE(p.reviewed_at, p.created_at) < $3::timestamptz
+GROUP BY j.id, j.name
+ORDER BY j.name
+`
+
+type BuyerSpendingByJastiperParams struct {
+	BuyerUserID uuid.UUID
+	FromAt      time.Time
+	ToAt        time.Time
+}
+
+type BuyerSpendingByJastiperRow struct {
+	JastiperOrgID  uuid.UUID
+	JastiperName   string
+	PaidAmount     int64
+	RefundedAmount int64
+}
+
+func (q *Queries) BuyerSpendingByJastiper(ctx context.Context, arg BuyerSpendingByJastiperParams) ([]BuyerSpendingByJastiperRow, error) {
+	rows, err := q.db.Query(ctx, buyerSpendingByJastiper, arg.BuyerUserID, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BuyerSpendingByJastiperRow{}
+	for rows.Next() {
+		var i BuyerSpendingByJastiperRow
+		if err := rows.Scan(
+			&i.JastiperOrgID,
+			&i.JastiperName,
+			&i.PaidAmount,
+			&i.RefundedAmount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const buyerSpendingByMonth = `-- name: BuyerSpendingByMonth :many
+SELECT to_char(COALESCE(p.reviewed_at, p.created_at) AT TIME ZONE $1::text, 'YYYY-MM')::text AS month,
+    COALESCE(sum(p.amount) FILTER (WHERE p.kind = 'PAYMENT'), 0)::bigint AS paid_amount,
+    COALESCE(sum(p.amount) FILTER (WHERE p.kind = 'REFUND'), 0)::bigint AS refunded_amount
+FROM jastip_payments p
+JOIN jastip_orders o ON o.id = p.order_id
+WHERE o.buyer_user_id = $2 AND p.status = 'CONFIRMED'
+    AND COALESCE(p.reviewed_at, p.created_at) >= $3::timestamptz
+    AND COALESCE(p.reviewed_at, p.created_at) < $4::timestamptz
+GROUP BY 1
+ORDER BY 1
+`
+
+type BuyerSpendingByMonthParams struct {
+	Timezone    string
+	BuyerUserID uuid.UUID
+	FromAt      time.Time
+	ToAt        time.Time
+}
+
+type BuyerSpendingByMonthRow struct {
+	Month          string
+	PaidAmount     int64
+	RefundedAmount int64
+}
+
+func (q *Queries) BuyerSpendingByMonth(ctx context.Context, arg BuyerSpendingByMonthParams) ([]BuyerSpendingByMonthRow, error) {
+	rows, err := q.db.Query(ctx, buyerSpendingByMonth,
+		arg.Timezone,
+		arg.BuyerUserID,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BuyerSpendingByMonthRow{}
+	for rows.Next() {
+		var i BuyerSpendingByMonthRow
+		if err := rows.Scan(&i.Month, &i.PaidAmount, &i.RefundedAmount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const buyerSpent = `-- name: BuyerSpent :one
 SELECT COALESCE(sum(CASE WHEN p.kind = 'PAYMENT' THEN p.amount ELSE -p.amount END), 0)::bigint AS spent
 FROM jastip_payments p
@@ -1430,6 +1534,115 @@ type ReviewPaymentParams struct {
 func (q *Queries) ReviewPayment(ctx context.Context, arg ReviewPaymentParams) error {
 	_, err := q.db.Exec(ctx, reviewPayment, arg.Status, arg.ReviewedAt, arg.ID)
 	return err
+}
+
+const sessionReport = `-- name: SessionReport :many
+WITH activity AS (
+    SELECT o.session_id, o.status, o.bill_goods, o.bill_fee, o.bill_shipping,
+        (o.agreed_at >= $2::timestamptz AND o.agreed_at < $3::timestamptz)::boolean AS is_agreed_in_range,
+        (o.status = 'COMPLETED' AND o.received_at >= $2::timestamptz AND o.received_at < $3::timestamptz)::boolean AS is_completed_in_range
+    FROM jastip_orders o
+    JOIN jastip_sessions s ON s.id = o.session_id
+    WHERE s.jastiper_org_id = $1
+), per_session AS (
+    SELECT a.session_id,
+        count(*) FILTER (WHERE a.is_agreed_in_range) AS orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING')) AS running_orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status = 'COMPLETED') AS completed_orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status = 'CANCELLED') AS cancelled_orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status = 'EXPIRED') AS expired_orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status = 'DEFAULTED') AS defaulted_orders,
+        count(*) FILTER (WHERE a.is_completed_in_range) AS received_orders,
+        sum(a.bill_goods) FILTER (WHERE a.is_completed_in_range) AS goods_amount,
+        sum(a.bill_fee) FILTER (WHERE a.is_completed_in_range) AS fee_amount,
+        sum(a.bill_shipping) FILTER (WHERE a.is_completed_in_range) AS shipping_amount
+    FROM activity a
+    GROUP BY a.session_id
+), refunds AS (
+    SELECT o.session_id, sum(p.amount) AS amount
+    FROM jastip_payments p
+    JOIN jastip_orders o ON o.id = p.order_id
+    JOIN jastip_sessions s ON s.id = o.session_id
+    WHERE s.jastiper_org_id = $1 AND p.kind = 'REFUND' AND p.status = 'CONFIRMED'
+        AND COALESCE(p.reviewed_at, p.created_at) >= $2::timestamptz
+        AND COALESCE(p.reviewed_at, p.created_at) < $3::timestamptz
+    GROUP BY o.session_id
+)
+SELECT s.id, s.code, s.title, s.status,
+    COALESCE(ps.orders, 0)::bigint AS orders,
+    COALESCE(ps.running_orders, 0)::bigint AS running_orders,
+    COALESCE(ps.completed_orders, 0)::bigint AS completed_orders,
+    COALESCE(ps.cancelled_orders, 0)::bigint AS cancelled_orders,
+    COALESCE(ps.expired_orders, 0)::bigint AS expired_orders,
+    COALESCE(ps.defaulted_orders, 0)::bigint AS defaulted_orders,
+    COALESCE(ps.goods_amount, 0)::bigint AS goods_amount,
+    COALESCE(ps.fee_amount, 0)::bigint AS fee_amount,
+    COALESCE(ps.shipping_amount, 0)::bigint AS shipping_amount,
+    COALESCE(r.amount, 0)::bigint AS refund_amount
+FROM jastip_sessions s
+LEFT JOIN per_session ps ON ps.session_id = s.id
+LEFT JOIN refunds r ON r.session_id = s.id
+WHERE s.jastiper_org_id = $1
+    AND (COALESCE(ps.orders, 0) > 0 OR COALESCE(ps.received_orders, 0) > 0 OR r.amount IS NOT NULL)
+ORDER BY s.order_deadline DESC, s.code
+`
+
+type SessionReportParams struct {
+	JastiperOrgID uuid.UUID
+	FromAt        time.Time
+	ToAt          time.Time
+}
+
+type SessionReportRow struct {
+	ID              uuid.UUID
+	Code            string
+	Title           string
+	Status          string
+	Orders          int64
+	RunningOrders   int64
+	CompletedOrders int64
+	CancelledOrders int64
+	ExpiredOrders   int64
+	DefaultedOrders int64
+	GoodsAmount     int64
+	FeeAmount       int64
+	ShippingAmount  int64
+	RefundAmount    int64
+}
+
+func (q *Queries) SessionReport(ctx context.Context, arg SessionReportParams) ([]SessionReportRow, error) {
+	rows, err := q.db.Query(ctx, sessionReport, arg.JastiperOrgID, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SessionReportRow{}
+	for rows.Next() {
+		var i SessionReportRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Code,
+			&i.Title,
+			&i.Status,
+			&i.Orders,
+			&i.RunningOrders,
+			&i.CompletedOrders,
+			&i.CancelledOrders,
+			&i.ExpiredOrders,
+			&i.DefaultedOrders,
+			&i.GoodsAmount,
+			&i.FeeAmount,
+			&i.ShippingAmount,
+			&i.RefundAmount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const sessionsOf = `-- name: SessionsOf :many

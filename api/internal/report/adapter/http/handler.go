@@ -30,10 +30,12 @@ func NewHandler(deps Dependencies) *Handler {
 
 func (h *Handler) Register(router fiber.Router) {
 	router.Get("/dashboard", h.auth.RequireSession, h.dashboard)
+	router.Get("/reports/sales", h.auth.RequireSession, h.salesReport)
+	router.Get("/reports/settlements", h.auth.RequireSession, h.settlementReport)
+	router.Get("/reports/disputes", h.auth.RequireSession, h.disputeReport)
 }
 
 func (h *Handler) dashboard(c fiber.Ctx) error {
-	principal, _ := authhttp.PrincipalOf(c)
-	board, err := h.service.Dashboard(c.Context(), usecase.Actor{UserID: principal.UserID})
+	board, err := h.service.Dashboard(c.Context(), actorOf(c))
 	return h.responder.Result(c, h.logger, dashboardViewOf(board), err)
 }

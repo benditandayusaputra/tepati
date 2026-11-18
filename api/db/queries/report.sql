@@ -134,3 +134,84 @@ JOIN organizations s ON s.id = p.store_org_id
 WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id) AND p.status IN ('ACTIVE', 'ENDING')
 GROUP BY p.id, pr.id, pr.name, c.name, s.name
 ORDER BY pr.name, partner_name;
+
+-- name: SalesFacts :many
+WITH own AS (
+    SELECT p.id,
+        (CASE WHEN p.store_org_id = @org_id::uuid THEN p.consignor_org_id ELSE p.store_org_id END)::uuid AS partner_org_id
+    FROM partnerships p
+    WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
+), facts AS (
+    SELECT sa.partnership_id, di.product_id, sa.occurred_at AS at,
+        sa.qty::bigint AS sold, sa.gross_amount AS gross, sa.store_share_amount AS store_share,
+        sa.consignor_share_amount AS consignor_share,
+        (CASE WHEN sa.store_fault THEN sa.qty ELSE 0 END)::bigint AS fault_units,
+        (CASE WHEN sa.store_fault THEN sa.gross_amount ELSE 0 END)::bigint AS fault_gross,
+        0::bigint AS returned, 0::bigint AS received
+    FROM sale_allocations sa
+    LEFT JOIN drop_items di ON di.id = sa.drop_item_id
+    WHERE sa.partnership_id IN (SELECT own.id FROM own)
+        AND sa.occurred_at >= @from_at::timestamptz AND sa.occurred_at < @to_at::timestamptz
+    UNION ALL
+    SELECT c.partnership_id, di.product_id, c.occurred_at, 0, 0, 0, 0, 0, 0, ra.qty::bigint, 0
+    FROM return_allocations ra
+    JOIN count_lines cl ON cl.id = ra.count_line_id
+    JOIN counts c ON c.id = cl.count_id
+    JOIN drop_items di ON di.id = ra.drop_item_id
+    WHERE c.partnership_id IN (SELECT own.id FROM own)
+        AND c.occurred_at >= @from_at::timestamptz AND c.occurred_at < @to_at::timestamptz
+    UNION ALL
+    SELECT sm.partnership_id, sm.product_id, sm.occurred_at, 0, 0, 0, 0, 0, 0, 0, sm.qty::bigint
+    FROM stock_movements sm
+    WHERE sm.type = 'RECEIVE' AND sm.partnership_id IN (SELECT own.id FROM own)
+        AND sm.occurred_at >= @from_at::timestamptz AND sm.occurred_at < @to_at::timestamptz
+)
+SELECT o.id AS partner_org_id, o.name AS partner_name, pr.id AS product_id, pr.name AS product_name,
+    (f.at AT TIME ZONE @timezone::text)::date AS day,
+    sum(f.received)::bigint AS units_received,
+    sum(f.sold)::bigint AS units_sold,
+    sum(f.returned)::bigint AS units_returned,
+    sum(f.gross)::bigint AS gross_amount,
+    sum(f.store_share)::bigint AS store_share_amount,
+    sum(f.consignor_share)::bigint AS consignor_share_amount,
+    sum(f.fault_units)::bigint AS store_fault_units,
+    sum(f.fault_gross)::bigint AS store_fault_amount
+FROM facts f
+JOIN own ON own.id = f.partnership_id
+JOIN organizations o ON o.id = own.partner_org_id
+LEFT JOIN products pr ON pr.id = f.product_id
+GROUP BY o.id, o.name, pr.id, pr.name, 5
+ORDER BY 5, o.name, pr.name;
+
+-- name: PaidByPartner :many
+SELECT o.id AS partner_org_id, o.name AS partner_name,
+    sum(CASE WHEN pm.direction = 'STORE_TO_CONSIGNOR' THEN pm.amount ELSE -pm.amount END)::bigint AS paid_amount
+FROM payments pm
+JOIN partnerships p ON p.id = pm.partnership_id
+JOIN organizations o ON o.id = (CASE WHEN p.store_org_id = @org_id::uuid THEN p.consignor_org_id ELSE p.store_org_id END)
+WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id) AND pm.status = 'CONFIRMED'
+    AND pm.paid_on >= @from_date::date AND pm.paid_on <= @to_date::date
+GROUP BY o.id, o.name
+ORDER BY o.name;
+
+-- name: IssuedSettlements :many
+SELECT st.id, st.status, st.due_date, st.amount_due, st.paid_total, st.charges_total,
+    o.id AS partner_org_id, o.name AS partner_name, s.timezone AS store_timezone
+FROM settlements st
+JOIN partnerships p ON p.id = st.partnership_id
+JOIN organizations o ON o.id = (CASE WHEN p.store_org_id = @org_id::uuid THEN p.consignor_org_id ELSE p.store_org_id END)
+JOIN organizations s ON s.id = p.store_org_id
+WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
+    AND st.status NOT IN ('REPLACED', 'VOID')
+    AND st.issued_at >= @from_at::timestamptz AND st.issued_at < @to_at::timestamptz
+ORDER BY st.issued_at, st.number;
+
+-- name: DisputeOutcomes :many
+SELECT d.status, count(*)::bigint AS disputes, count(d.resolved_at)::bigint AS resolved,
+    COALESCE(sum(EXTRACT(EPOCH FROM d.resolved_at - d.created_at)), 0)::bigint AS resolved_seconds
+FROM disputes d
+JOIN partnerships p ON p.id = d.partnership_id
+WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
+    AND d.created_at >= @from_at::timestamptz AND d.created_at < @to_at::timestamptz
+GROUP BY d.status
+ORDER BY d.status;

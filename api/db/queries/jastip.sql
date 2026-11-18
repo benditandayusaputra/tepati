@@ -264,3 +264,79 @@ JOIN jastip_orders o ON o.id = p.order_id
 WHERE o.buyer_user_id = @buyer_user_id AND p.status = 'CONFIRMED'
     AND COALESCE(p.reviewed_at, p.created_at) >= @from_at::timestamptz
     AND COALESCE(p.reviewed_at, p.created_at) < @to_at::timestamptz;
+
+-- name: SessionReport :many
+WITH activity AS (
+    SELECT o.session_id, o.status, o.bill_goods, o.bill_fee, o.bill_shipping,
+        (o.agreed_at >= @from_at::timestamptz AND o.agreed_at < @to_at::timestamptz)::boolean AS is_agreed_in_range,
+        (o.status = 'COMPLETED' AND o.received_at >= @from_at::timestamptz AND o.received_at < @to_at::timestamptz)::boolean AS is_completed_in_range
+    FROM jastip_orders o
+    JOIN jastip_sessions s ON s.id = o.session_id
+    WHERE s.jastiper_org_id = @jastiper_org_id
+), per_session AS (
+    SELECT a.session_id,
+        count(*) FILTER (WHERE a.is_agreed_in_range) AS orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING')) AS running_orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status = 'COMPLETED') AS completed_orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status = 'CANCELLED') AS cancelled_orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status = 'EXPIRED') AS expired_orders,
+        count(*) FILTER (WHERE a.is_agreed_in_range AND a.status = 'DEFAULTED') AS defaulted_orders,
+        count(*) FILTER (WHERE a.is_completed_in_range) AS received_orders,
+        sum(a.bill_goods) FILTER (WHERE a.is_completed_in_range) AS goods_amount,
+        sum(a.bill_fee) FILTER (WHERE a.is_completed_in_range) AS fee_amount,
+        sum(a.bill_shipping) FILTER (WHERE a.is_completed_in_range) AS shipping_amount
+    FROM activity a
+    GROUP BY a.session_id
+), refunds AS (
+    SELECT o.session_id, sum(p.amount) AS amount
+    FROM jastip_payments p
+    JOIN jastip_orders o ON o.id = p.order_id
+    JOIN jastip_sessions s ON s.id = o.session_id
+    WHERE s.jastiper_org_id = @jastiper_org_id AND p.kind = 'REFUND' AND p.status = 'CONFIRMED'
+        AND COALESCE(p.reviewed_at, p.created_at) >= @from_at::timestamptz
+        AND COALESCE(p.reviewed_at, p.created_at) < @to_at::timestamptz
+    GROUP BY o.session_id
+)
+SELECT s.id, s.code, s.title, s.status,
+    COALESCE(ps.orders, 0)::bigint AS orders,
+    COALESCE(ps.running_orders, 0)::bigint AS running_orders,
+    COALESCE(ps.completed_orders, 0)::bigint AS completed_orders,
+    COALESCE(ps.cancelled_orders, 0)::bigint AS cancelled_orders,
+    COALESCE(ps.expired_orders, 0)::bigint AS expired_orders,
+    COALESCE(ps.defaulted_orders, 0)::bigint AS defaulted_orders,
+    COALESCE(ps.goods_amount, 0)::bigint AS goods_amount,
+    COALESCE(ps.fee_amount, 0)::bigint AS fee_amount,
+    COALESCE(ps.shipping_amount, 0)::bigint AS shipping_amount,
+    COALESCE(r.amount, 0)::bigint AS refund_amount
+FROM jastip_sessions s
+LEFT JOIN per_session ps ON ps.session_id = s.id
+LEFT JOIN refunds r ON r.session_id = s.id
+WHERE s.jastiper_org_id = @jastiper_org_id
+    AND (COALESCE(ps.orders, 0) > 0 OR COALESCE(ps.received_orders, 0) > 0 OR r.amount IS NOT NULL)
+ORDER BY s.order_deadline DESC, s.code;
+
+-- name: BuyerSpendingByJastiper :many
+SELECT j.id AS jastiper_org_id, j.name AS jastiper_name,
+    COALESCE(sum(p.amount) FILTER (WHERE p.kind = 'PAYMENT'), 0)::bigint AS paid_amount,
+    COALESCE(sum(p.amount) FILTER (WHERE p.kind = 'REFUND'), 0)::bigint AS refunded_amount
+FROM jastip_payments p
+JOIN jastip_orders o ON o.id = p.order_id
+JOIN jastip_sessions s ON s.id = o.session_id
+JOIN organizations j ON j.id = s.jastiper_org_id
+WHERE o.buyer_user_id = @buyer_user_id AND p.status = 'CONFIRMED'
+    AND COALESCE(p.reviewed_at, p.created_at) >= @from_at::timestamptz
+    AND COALESCE(p.reviewed_at, p.created_at) < @to_at::timestamptz
+GROUP BY j.id, j.name
+ORDER BY j.name;
+
+-- name: BuyerSpendingByMonth :many
+SELECT to_char(COALESCE(p.reviewed_at, p.created_at) AT TIME ZONE @timezone::text, 'YYYY-MM')::text AS month,
+    COALESCE(sum(p.amount) FILTER (WHERE p.kind = 'PAYMENT'), 0)::bigint AS paid_amount,
+    COALESCE(sum(p.amount) FILTER (WHERE p.kind = 'REFUND'), 0)::bigint AS refunded_amount
+FROM jastip_payments p
+JOIN jastip_orders o ON o.id = p.order_id
+WHERE o.buyer_user_id = @buyer_user_id AND p.status = 'CONFIRMED'
+    AND COALESCE(p.reviewed_at, p.created_at) >= @from_at::timestamptz
+    AND COALESCE(p.reviewed_at, p.created_at) < @to_at::timestamptz
+GROUP BY 1
+ORDER BY 1;

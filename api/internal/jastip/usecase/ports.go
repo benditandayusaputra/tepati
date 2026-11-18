@@ -67,6 +67,7 @@ type Repository interface {
 	PublicRepository
 	JastiperSummaryRepository
 	BuyerSummaryRepository
+	JastipReportRepository
 }
 
 type SessionRepository interface {

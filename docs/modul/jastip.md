@@ -44,6 +44,14 @@ Dua endpoint baca untuk beranda (19.2), di `usecase/summary.go` dan `adapter/htt
 - Wajib dikembalikan dihitung dari `obligationsOf` per pesanan (N+1 sengaja, N kecil): pesanan dengan `refund_due_at` ditambah pesanan `EXPIRED` atau `CANCELLED` yang masih memegang uang pemesan. Yang terakhir belum punya tanggal jatuh tempo, jadi ikut dihitung tetapi tidak mengisi `next_due_at` dan tidak memicu INS-12.
 - Isolasi: kueri jastiper dibatasi `jastiper_org_id` milik pemanggil, kueri pemesan dibatasi `buyer_user_id` pemanggil.
 
+## Laporan jastip dan pengeluaran pemesan
+
+Dua endpoint laporan per rentang di `usecase/report.go` dan `adapter/http/report.go`. Rentang dari `report/domain.RangeRequest` (lihat `laporan.md`).
+
+- `GET /jastip/report` (FR-RPT-07): per sesi, pesanan yang disepakati pada rentang menurut status sekarang: berjalan (`AGREED`, `ACTIVE`, `BILLED`, `FULFILLING`), selesai, dibatalkan, kedaluwarsa, dan wanprestasi (`DEFAULTED`, `defaulted_orders`, selalu 0 sampai status itu ada), sehingga jumlah pesanan selalu sama dengan jumlah kelimanya. Nilai barang, upah, dan ongkir dari pesanan `COMPLETED` yang diterima pada rentang, jadi upah sama dengan `fee_earned` ringkasan. Pengembalian dana dari pembayaran `REFUND` `CONFIRMED`. Sesi muncul bila punya salah satu angka itu. Bukan jastiper: 404 tanpa usaha, 409 `JASTIPER_ONLY` untuk usaha lain.
+- `GET /jastip/buyer-report` (FR-RPT-09): pembayaran dan pengembalian `CONFIRMED` milik pemanggil per jastiper dan per bulan (zona `Asia/Jakarta`), ditambah dana yang masih di jastiper per hari ini (predikat `BuyerHeldFunds`). Bersih sama dengan `spent` ringkasan pemesan.
+- Uji: `report_integration_test.go` (`TestFR_RPT_07_SessionReportFeeMatchesSummary`, `TestBR_RPT_02_SessionReportIgnoresOtherJastiper`, `TestFR_RPT_09_BuyerReportSpentEqualsBuyerSummary`, `TestBR_RPT_01_BuyerReportShowsOnlyOwnPayments`, `TestBR_RPT_01_JastiperReportForOtherCallers`).
+
 ## Uji
 
 - Domain: `jastip/domain/money_test.go` (J1 sampai J7, BR-JST-19, EC-34, validasi sesi), `ledger/domain/jastip_test.go` (AK-5, AK-6).
@@ -58,3 +66,4 @@ Dua endpoint baca untuk beranda (19.2), di `usecase/summary.go` dan `adapter/htt
 - Satu metode serah terima dan satu skema bayar per sesi di layar, ketemuan tanpa Konfirmasi Langsung, penyaring Cari Jastip (daftar `/jastip` sudah ada), perhitungan ulang tingkat, batas jumlah sesi berjalan (BR-JST-09).
 - Pembayaran dianggap diterima 72 jam dan pengingat (BR-JST-31), tujuan rekening pengembalian, cara bayar diambil dari daftar jastiper.
 - Perjanjian Pesanan belum terbit sebagai PDF terpisah. Penandatanganan pemesan dicatat lewat konfirmasi identitas.
+- Laporan jastip: kolom kompensasi wanprestasi (menunggu kolom `default_compensation` dari K-52) dan harga beli privat serta margin harga pas (FR-RPT-08, belum ada kartu pemiliknya).

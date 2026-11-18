@@ -51,6 +51,9 @@ type Repository interface {
 	SalesReader
 	StockReader
 	MoneyReader
+	SalesReportReader
+	SettlementReportReader
+	DisputeReportReader
 }
 
 type SalesTotals struct {

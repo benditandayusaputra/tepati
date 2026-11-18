@@ -47,7 +47,39 @@ Urutan: HIGH, MEDIUM, LOW, lalu nilai terbesar, dipotong 6 (`domain.Rank`).
 - Integrasi: `report/usecase/*_integration_test.go` (total sama dengan Setoran, laba sama dengan Laporan Keuangan, 30 hari lokal WITA, isolasi toko bersama dan toko tanpa kemitraan termasuk batch kedaluwarsa pihak lain, 404 untuk pengguna biasa, jastiper, dan staf, INS-01, INS-02 dan INS-03 untuk kemitraan ENDING, INS-03, INS-06, INS-16 dengan pengumuman tutup lalu pembatalannya).
 - Penerimaan K-49: `demo/dashboard_integration_test.go` `TestBR_RPT_03_DemoDashboardMatchesSettlementsAndJournal` pada data demo.
 
+## Laporan per rentang (K-50)
+
+Halaman `/app/laporan` membaca lima endpoint, semuanya dari server SvelteKit (peramban tidak memanggilnya langsung). Kueri: `preset=TODAY|LAST_7|LAST_30|THIS_MONTH|LAST_MONTH` atau `from` dan `to` (tanggal lokal ISO). Tanpa keduanya berarti `LAST_30`, yang sama persis dengan jendela dasbor. Bila `from` atau `to` ada, `preset` diabaikan.
+
+| Endpoint | Isi | 404 | 409 |
+|---|---|---|---|
+| `GET /reports/sales` | Total, per mitra, per produk, per hari (FR-RPT-01 sampai 05) | bukan pemilik usaha titip jual | |
+| `GET /reports/settlements` | Setoran per status, lewat tempo, per mitra, umur (FR-RPT-06) | sama | |
+| `GET /reports/disputes` | Sanggahan dibuka, selesai, rata-rata jam selesai, hasil (FR-RPT-10) | sama | |
+| `GET /jastip/report` | Pesanan dan uang per sesi (FR-RPT-07) | tanpa usaha | `JASTIPER_ONLY` |
+| `GET /jastip/buyer-report` | Pengeluaran pemesan per jastiper dan per bulan (FR-RPT-09) | | |
+
+Kepemilikan diperiksa sebelum rentang, jadi bukan pemilik selalu mendapat 404. Galat rentang 422 dengan isian: `from` atau `to` `DATE_INVALID`, `to` `RANGE_TOO_LONG` (lebih dari 366 hari), `preset` `PRESET_UNKNOWN`. Aturannya satu, `RangeRequest.PeriodOn` di `report/domain/range.go`, dipakai modul laporan dan modul jastip.
+
+Definisi angka:
+- Penjualan, untung toko, dan bagian penitip dari `sale_allocations`. Unit dikembalikan dari `return_allocations` pada tanggal Hitung Sisa (`counts.occurred_at`), bukan dari pergerakan stok. Unit masuk dari pergerakan stok `RECEIVE`. Koreksi pengembalian lewat sanggahan jatuh pada tanggal hitung asalnya.
+- Persen dikembalikan `RoundHalfUp(dikembalikan * 10000, masuk)` dalam BPS, 0 bila tidak ada unit masuk, dan bisa di atas 100% bila barang masuk sebelum rentang.
+- Penyesuaian nilai (`drop_item_id` kosong) menjadi baris produk tanpa ID. Barisnya hanya memindahkan uang antara untung toko dan bagian penitip, omzet tidak berubah.
+- Sudah dibayar (Rekap harian) dari pembayaran `CONFIRMED` menurut `paid_on`, toko ke penitip dikurangi penitip ke toko.
+- Setoran per status dan per mitra menghitung Setoran yang terbit pada rentang, tanpa `REPLACED` dan `VOID`. Umur adalah potret semua Setoran yang belum lunas per hari ini (`as_of`), memakai kueri dan pemetaan dasbor. Kompensasi (BR-STL-24) adalah `charges_total` dan tidak masuk omzet.
+- Batas hari laporan mengikuti zona usaha pemanggil (BR-RPT-04). Jatuh tempo dan lewat tempo Setoran tetap memakai zona toko (BR-ORG-08), jadi penitip di zona lain bisa melihat penjualan dekat tengah malam pada hari yang berbeda dari toko.
+
+Aplikasi: `features/laporan` membangun satu `ReportSheet` per tab (`lib/domain/laporan.ts`) yang dipakai tabel layar, berkas Excel, dan lembar cetak, sehingga ketiganya tidak bisa berbeda. Tab per peran: penitip Penjualan, Setoran, Sanggahan, Pembukuan; toko ditambah Rekap harian; jastiper Jastip per sesi dan Pembukuan; pemesan hanya Pengeluaran. Menu: butir Laporan di grup Buku untuk peran usaha, butir Pengeluaran di grup Belanja untuk pemesan.
+
+Uji K-50:
+- Domain: `range_test.go` (`TestFR_RPT_11_PresetsResolveFromLocalToday`, `TestBR_RPT_04_CustomRangeAtMost366Days`), `sales_test.go` (`TestFR_RPT_02_BreakDownSalesByPartnerProductAndDay`, `TestBR_RPT_03_ValueAdjustmentRowKeepsProductTotalsEqual`, `TestFR_RPT_04_ReturnedPercentRoundsHalfUp`, `TestFR_RPT_01_PaidPartnerWithoutSalesIsListed`, `TestBR_CNT_15_StoreFaultSalesCountedSeparately`, `TestFR_RPT_03_ProductPartnerNameOnlyWhenSinglePartner`), `settlement_report_test.go`, `dispute_report_test.go`.
+- Integrasi: `report/usecase/laporan_integration_test.go` (total sama dengan dasbor dan Setoran, pengembalian, rekap harian, zona usaha, umur, sanggahan dibuka lalu ditarik, isolasi, 404 untuk pengguna biasa dan jastiper, rentang terlalu panjang), `demo/report_integration_test.go` (`TestBR_RPT_03_DemoSalesReportMatchesDashboard`).
+- Aplikasi: `lib/domain/laporan.test.ts`, `features/laporan/*.test.ts`. E2E-29 dan E2E-30 di `e2e/tests/laporan`.
+
 ## Belum dikerjakan
 
 - Pemberitahuan kedaluwarsa INS-01 yang dicatat waktunya (BR-CNT-11). Dasbor hanya menampilkan saran.
 - INS-04, INS-05, INS-07, INS-09, INS-10, INS-13, INS-14, INS-15, INS-17.
+- Harga beli privat dan margin jastip harga pas (FR-RPT-08, P0). Belum ada kartu pemiliknya.
+- PDF unduhan dari server. Laporan dicetak atau disimpan sebagai PDF lewat dialog cetak peramban.
+- Persen laku, saringan grafik harian per mitra atau produk, dan pilihan metrik grafik.

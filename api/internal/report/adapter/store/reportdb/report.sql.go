@@ -110,6 +110,55 @@ func (q *Queries) DailySales(ctx context.Context, arg DailySalesParams) ([]Daily
 	return items, nil
 }
 
+const disputeOutcomes = `-- name: DisputeOutcomes :many
+SELECT d.status, count(*)::bigint AS disputes, count(d.resolved_at)::bigint AS resolved,
+    COALESCE(sum(EXTRACT(EPOCH FROM d.resolved_at - d.created_at)), 0)::bigint AS resolved_seconds
+FROM disputes d
+JOIN partnerships p ON p.id = d.partnership_id
+WHERE $1::uuid IN (p.consignor_org_id, p.store_org_id)
+    AND d.created_at >= $2::timestamptz AND d.created_at < $3::timestamptz
+GROUP BY d.status
+ORDER BY d.status
+`
+
+type DisputeOutcomesParams struct {
+	OrgID  uuid.UUID
+	FromAt time.Time
+	ToAt   time.Time
+}
+
+type DisputeOutcomesRow struct {
+	Status          string
+	Disputes        int64
+	Resolved        int64
+	ResolvedSeconds int64
+}
+
+func (q *Queries) DisputeOutcomes(ctx context.Context, arg DisputeOutcomesParams) ([]DisputeOutcomesRow, error) {
+	rows, err := q.db.Query(ctx, disputeOutcomes, arg.OrgID, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DisputeOutcomesRow{}
+	for rows.Next() {
+		var i DisputeOutcomesRow
+		if err := rows.Scan(
+			&i.Status,
+			&i.Disputes,
+			&i.Resolved,
+			&i.ResolvedSeconds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const expiringBatches = `-- name: ExpiringBatches :many
 SELECT di.id, di.product_id, d.partnership_id, pr.name AS product_name, pr.shelf_life_days, pr.is_perishable, di.expiry_date::date AS expiry_date,
     (CASE WHEN p.store_org_id = $1::uuid THEN c.name ELSE s.name END)::text AS partner_name,
@@ -221,6 +270,67 @@ func (q *Queries) HasBook(ctx context.Context, orgID uuid.UUID) (bool, error) {
 	return column_1, err
 }
 
+const issuedSettlements = `-- name: IssuedSettlements :many
+SELECT st.id, st.status, st.due_date, st.amount_due, st.paid_total, st.charges_total,
+    o.id AS partner_org_id, o.name AS partner_name, s.timezone AS store_timezone
+FROM settlements st
+JOIN partnerships p ON p.id = st.partnership_id
+JOIN organizations o ON o.id = (CASE WHEN p.store_org_id = $1::uuid THEN p.consignor_org_id ELSE p.store_org_id END)
+JOIN organizations s ON s.id = p.store_org_id
+WHERE $1::uuid IN (p.consignor_org_id, p.store_org_id)
+    AND st.status NOT IN ('REPLACED', 'VOID')
+    AND st.issued_at >= $2::timestamptz AND st.issued_at < $3::timestamptz
+ORDER BY st.issued_at, st.number
+`
+
+type IssuedSettlementsParams struct {
+	OrgID  uuid.UUID
+	FromAt time.Time
+	ToAt   time.Time
+}
+
+type IssuedSettlementsRow struct {
+	ID            uuid.UUID
+	Status        string
+	DueDate       time.Time
+	AmountDue     int64
+	PaidTotal     int64
+	ChargesTotal  int64
+	PartnerOrgID  uuid.UUID
+	PartnerName   string
+	StoreTimezone string
+}
+
+func (q *Queries) IssuedSettlements(ctx context.Context, arg IssuedSettlementsParams) ([]IssuedSettlementsRow, error) {
+	rows, err := q.db.Query(ctx, issuedSettlements, arg.OrgID, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []IssuedSettlementsRow{}
+	for rows.Next() {
+		var i IssuedSettlementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Status,
+			&i.DueDate,
+			&i.AmountDue,
+			&i.PaidTotal,
+			&i.ChargesTotal,
+			&i.PartnerOrgID,
+			&i.PartnerName,
+			&i.StoreTimezone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const openSettlements = `-- name: OpenSettlements :many
 SELECT st.id, st.number, st.status, st.partnership_id, st.due_date,
     (st.amount_due - st.paid_total)::bigint AS unpaid_amount,
@@ -265,6 +375,50 @@ func (q *Queries) OpenSettlements(ctx context.Context, orgID uuid.UUID) ([]OpenS
 			&i.StoreTimezone,
 			&i.PartnerName,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const paidByPartner = `-- name: PaidByPartner :many
+SELECT o.id AS partner_org_id, o.name AS partner_name,
+    sum(CASE WHEN pm.direction = 'STORE_TO_CONSIGNOR' THEN pm.amount ELSE -pm.amount END)::bigint AS paid_amount
+FROM payments pm
+JOIN partnerships p ON p.id = pm.partnership_id
+JOIN organizations o ON o.id = (CASE WHEN p.store_org_id = $1::uuid THEN p.consignor_org_id ELSE p.store_org_id END)
+WHERE $1::uuid IN (p.consignor_org_id, p.store_org_id) AND pm.status = 'CONFIRMED'
+    AND pm.paid_on >= $2::date AND pm.paid_on <= $3::date
+GROUP BY o.id, o.name
+ORDER BY o.name
+`
+
+type PaidByPartnerParams struct {
+	OrgID    uuid.UUID
+	FromDate time.Time
+	ToDate   time.Time
+}
+
+type PaidByPartnerRow struct {
+	PartnerOrgID uuid.UUID
+	PartnerName  string
+	PaidAmount   int64
+}
+
+func (q *Queries) PaidByPartner(ctx context.Context, arg PaidByPartnerParams) ([]PaidByPartnerRow, error) {
+	rows, err := q.db.Query(ctx, paidByPartner, arg.OrgID, arg.FromDate, arg.ToDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PaidByPartnerRow{}
+	for rows.Next() {
+		var i PaidByPartnerRow
+		if err := rows.Scan(&i.PartnerOrgID, &i.PartnerName, &i.PaidAmount); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -347,6 +501,117 @@ func (q *Queries) ProductRunways(ctx context.Context, arg ProductRunwaysParams) 
 			&i.RecentlySold,
 			&i.PartnershipFirstMovedAt,
 			&i.IsEnding,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const salesFacts = `-- name: SalesFacts :many
+WITH own AS (
+    SELECT p.id,
+        (CASE WHEN p.store_org_id = $2::uuid THEN p.consignor_org_id ELSE p.store_org_id END)::uuid AS partner_org_id
+    FROM partnerships p
+    WHERE $2::uuid IN (p.consignor_org_id, p.store_org_id)
+), facts AS (
+    SELECT sa.partnership_id, di.product_id, sa.occurred_at AS at,
+        sa.qty::bigint AS sold, sa.gross_amount AS gross, sa.store_share_amount AS store_share,
+        sa.consignor_share_amount AS consignor_share,
+        (CASE WHEN sa.store_fault THEN sa.qty ELSE 0 END)::bigint AS fault_units,
+        (CASE WHEN sa.store_fault THEN sa.gross_amount ELSE 0 END)::bigint AS fault_gross,
+        0::bigint AS returned, 0::bigint AS received
+    FROM sale_allocations sa
+    LEFT JOIN drop_items di ON di.id = sa.drop_item_id
+    WHERE sa.partnership_id IN (SELECT own.id FROM own)
+        AND sa.occurred_at >= $3::timestamptz AND sa.occurred_at < $4::timestamptz
+    UNION ALL
+    SELECT c.partnership_id, di.product_id, c.occurred_at, 0, 0, 0, 0, 0, 0, ra.qty::bigint, 0
+    FROM return_allocations ra
+    JOIN count_lines cl ON cl.id = ra.count_line_id
+    JOIN counts c ON c.id = cl.count_id
+    JOIN drop_items di ON di.id = ra.drop_item_id
+    WHERE c.partnership_id IN (SELECT own.id FROM own)
+        AND c.occurred_at >= $3::timestamptz AND c.occurred_at < $4::timestamptz
+    UNION ALL
+    SELECT sm.partnership_id, sm.product_id, sm.occurred_at, 0, 0, 0, 0, 0, 0, 0, sm.qty::bigint
+    FROM stock_movements sm
+    WHERE sm.type = 'RECEIVE' AND sm.partnership_id IN (SELECT own.id FROM own)
+        AND sm.occurred_at >= $3::timestamptz AND sm.occurred_at < $4::timestamptz
+)
+SELECT o.id AS partner_org_id, o.name AS partner_name, pr.id AS product_id, pr.name AS product_name,
+    (f.at AT TIME ZONE $1::text)::date AS day,
+    sum(f.received)::bigint AS units_received,
+    sum(f.sold)::bigint AS units_sold,
+    sum(f.returned)::bigint AS units_returned,
+    sum(f.gross)::bigint AS gross_amount,
+    sum(f.store_share)::bigint AS store_share_amount,
+    sum(f.consignor_share)::bigint AS consignor_share_amount,
+    sum(f.fault_units)::bigint AS store_fault_units,
+    sum(f.fault_gross)::bigint AS store_fault_amount
+FROM facts f
+JOIN own ON own.id = f.partnership_id
+JOIN organizations o ON o.id = own.partner_org_id
+LEFT JOIN products pr ON pr.id = f.product_id
+GROUP BY o.id, o.name, pr.id, pr.name, 5
+ORDER BY 5, o.name, pr.name
+`
+
+type SalesFactsParams struct {
+	Timezone string
+	OrgID    uuid.UUID
+	FromAt   time.Time
+	ToAt     time.Time
+}
+
+type SalesFactsRow struct {
+	PartnerOrgID         uuid.UUID
+	PartnerName          string
+	ProductID            *uuid.UUID
+	ProductName          *string
+	Day                  time.Time
+	UnitsReceived        int64
+	UnitsSold            int64
+	UnitsReturned        int64
+	GrossAmount          int64
+	StoreShareAmount     int64
+	ConsignorShareAmount int64
+	StoreFaultUnits      int64
+	StoreFaultAmount     int64
+}
+
+func (q *Queries) SalesFacts(ctx context.Context, arg SalesFactsParams) ([]SalesFactsRow, error) {
+	rows, err := q.db.Query(ctx, salesFacts,
+		arg.Timezone,
+		arg.OrgID,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SalesFactsRow{}
+	for rows.Next() {
+		var i SalesFactsRow
+		if err := rows.Scan(
+			&i.PartnerOrgID,
+			&i.PartnerName,
+			&i.ProductID,
+			&i.ProductName,
+			&i.Day,
+			&i.UnitsReceived,
+			&i.UnitsSold,
+			&i.UnitsReturned,
+			&i.GrossAmount,
+			&i.StoreShareAmount,
+			&i.ConsignorShareAmount,
+			&i.StoreFaultUnits,
+			&i.StoreFaultAmount,
 		); err != nil {
 			return nil, err
 		}

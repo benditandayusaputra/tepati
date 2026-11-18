@@ -43,25 +43,14 @@
     Lihat toko, penitip, dan jastiper tanpa perlu masuk. Tampilkan sebagai galeri atau peta, lalu
     masuk saat siap bekerja sama.
   </p>
-  <form
-    method="GET"
-    action="/cari/{selected}"
-    class="mt-7 flex flex-col gap-5 rounded-panel bg-lembar p-4 shadow-lg shadow-tinta/10 laptop:p-6"
-  >
-    <fieldset class="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-3">
-      <legend class="sr-only">Yang ingin dicari</legend>
-      {#each KINDS as kind (kind.key)}
-        {@const style = KIND_STYLES[kind.key]}
-        <label
-          class="flex cursor-pointer flex-col overflow-hidden rounded-kartu border-2 border-garis-tipis bg-lembar shadow-sm shadow-tinta/10 transition has-checked:border-karbon has-checked:shadow-lg has-checked:shadow-tinta/15 has-focus-visible:outline-3 has-focus-visible:outline-karbon motion-reduce:transition-none"
+  <ul class="mt-7 grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-3">
+    {#each KINDS as kind (kind.key)}
+      {@const style = KIND_STYLES[kind.key]}
+      <li class="flex">
+        <a
+          href="/cari/{kind.key}"
+          class="group flex w-full flex-col overflow-hidden rounded-kartu border-2 border-garis-tipis bg-lembar text-tinta no-underline shadow-sm shadow-tinta/10 transition hover:-translate-y-0.5 hover:border-karbon hover:text-tinta hover:shadow-lg hover:shadow-tinta/15 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         >
-          <input
-            type="radio"
-            name="jenis-cari"
-            value={kind.key}
-            bind:group={selected}
-            class="sr-only"
-          />
           <span class="relative block h-36 overflow-hidden pt-4 {style.cover}">
             <span class="mx-auto block w-48"
               ><Ilustrasi id={style.illustration} isDecorative /></span
@@ -73,29 +62,45 @@
             </span>
           </span>
           <span class="flex flex-col gap-1 p-4">
-            <span class="text-besar font-bold">{kind.title}</span>
+            <span class="text-besar font-bold group-hover:underline">{kind.title}</span>
             <span class="text-kecil text-tinta-redup">{kind.body}</span>
           </span>
-        </label>
-      {/each}
-    </fieldset>
-    <div
-      class="grid grid-cols-[minmax(0,1fr)] gap-3 tablet:grid-cols-[minmax(0,1fr)_auto_auto] tablet:items-end"
-    >
-      <div class="flex flex-col gap-1.5">
-        <label for="cari-kata" class="text-kecil font-semibold">Kata kunci</label>
-        <input
-          id="cari-kata"
-          name="q"
-          type="search"
-          placeholder={current?.placeholder}
-          class="min-h-11 rounded-kontrol border-[1.5px] border-garis-isian bg-lembar px-3 py-2.5 text-isi"
-        />
-      </div>
-      <Tombol type="submit"><Ikon name="cari" size={18} />{current?.title ?? 'Cari'}</Tombol>
-      <Tombol variant="garis" href="/cari/{selected}?tampilan=peta">
-        <Ikon name="lokasi" size={18} />Lihat di peta
-      </Tombol>
+        </a>
+      </li>
+    {/each}
+  </ul>
+  <form
+    method="GET"
+    action="/cari/{selected}"
+    role="search"
+    aria-label="Cari mitra dengan kata kunci"
+    class="mt-5 grid grid-cols-[minmax(0,1fr)] gap-3 rounded-panel bg-lembar p-4 shadow-lg shadow-tinta/10 tablet:grid-cols-[minmax(0,180px)_minmax(0,1fr)_auto_auto] tablet:items-end laptop:p-6"
+  >
+    <div class="flex flex-col gap-1.5">
+      <label for="cari-di" class="text-kecil font-semibold">Cari di</label>
+      <select
+        id="cari-di"
+        bind:value={selected}
+        class="min-h-11 rounded-kontrol border-[1.5px] border-garis-isian bg-lembar px-3 py-2.5 text-isi"
+      >
+        {#each KINDS as kind (kind.key)}
+          <option value={kind.key}>{KIND_STYLES[kind.key].label}</option>
+        {/each}
+      </select>
     </div>
+    <div class="flex flex-col gap-1.5">
+      <label for="cari-kata" class="text-kecil font-semibold">Kata kunci</label>
+      <input
+        id="cari-kata"
+        name="q"
+        type="search"
+        placeholder={current?.placeholder}
+        class="min-h-11 rounded-kontrol border-[1.5px] border-garis-isian bg-lembar px-3 py-2.5 text-isi"
+      />
+    </div>
+    <Tombol type="submit"><Ikon name="cari" size={18} />{current?.title ?? 'Cari'}</Tombol>
+    <Tombol variant="garis" href="/cari/{selected}?tampilan=peta">
+      <Ikon name="lokasi" size={18} />Lihat di peta
+    </Tombol>
   </form>
 </section>

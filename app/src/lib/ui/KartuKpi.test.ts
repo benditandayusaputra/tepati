@@ -25,4 +25,13 @@ describe('19.2 kartu angka kunci', () => {
     const { body } = render(KartuKpi, { props: { label: 'Unit titipan', value: '120' } });
     expect(body.match(/<dd/g)).toHaveLength(1);
   });
+
+  it('ikon tampil di baris label dengan warna aksen', () => {
+    const { body } = render(KartuKpi, {
+      props: { label: 'Omzet 30 hari', value: 'Rp1.240.000', icon: 'struk', accent: 'untung' },
+    });
+    expect(body).toMatch(/<dt[^>]*>.*Omzet 30 hari.*<svg/s);
+    expect(body).toContain('text-cap-hijau');
+    expect(body).toContain('border-cap-hijau');
+  });
 });

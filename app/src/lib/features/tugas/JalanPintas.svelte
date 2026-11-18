@@ -37,7 +37,7 @@
     {#each LINKS[type] as link (link.href)}
       <a
         href={link.href}
-        class="flex min-h-11 items-center gap-3 rounded-kartu bg-lembar p-3 font-semibold no-underline shadow-lembar hover:outline-2"
+        class="flex min-h-11 items-center gap-3 rounded-kartu bg-lembar p-3 font-semibold no-underline shadow-lembar transition-[box-shadow,transform] duration-150 hover:shadow-angkat active:translate-y-0 motion-safe:hover:-translate-y-0.5"
       >
         <IkonTile name={link.icon} />
         {link.label}

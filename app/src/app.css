@@ -61,6 +61,7 @@
   --radius-panel: 24px;
 
   --shadow-lembar: 0 1px 2px rgb(20 36 70 / 0.08);
+  --shadow-angkat: 0 8px 20px -6px rgb(20 36 70 / 0.22);
 
   --breakpoint-hp: 620px;
   --breakpoint-tablet: 820px;
@@ -206,6 +207,10 @@ html:has([data-gulir-halus]) {
 
   a:hover {
     color: var(--color-tinta);
+  }
+
+  :where(button:not(:disabled), [role='button'], summary, select, label[for]) {
+    cursor: pointer;
   }
 
   :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {

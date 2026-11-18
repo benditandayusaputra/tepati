@@ -1,7 +1,8 @@
 import type { DeliveryPlan } from '#lib/features/antar/types.ts';
 import type { JastipSession } from '#lib/features/jastip/types.ts';
 import type { PartnershipSummary } from '#lib/features/titip/types.ts';
-import type { KpiTone } from '#lib/ui/types.ts';
+import type { IconName } from '#lib/ui/ikon.ts';
+import type { KpiTone, TileTone } from '#lib/ui/types.ts';
 
 export type Side = 'CONSIGNOR' | 'STORE';
 export type InsightLevel = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -143,6 +144,8 @@ export interface Kpi {
   value: string;
   caption: string;
   tone: KpiTone;
+  icon?: IconName;
+  accent?: TileTone;
 }
 
 export interface Advice {

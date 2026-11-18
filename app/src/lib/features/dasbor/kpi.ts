@@ -1,7 +1,8 @@
 import { sumOf, type ChartTone, type DonutSlice } from '#lib/domain/grafik.ts';
 import { formatRupiah, formatThousands } from '#lib/domain/rupiah.ts';
 import { formatDateTimeInZone } from '#lib/domain/zones.ts';
-import type { KpiTone } from '#lib/ui/types.ts';
+import type { IconName } from '#lib/ui/ikon.ts';
+import type { KpiTone, TileTone } from '#lib/ui/types.ts';
 import type {
   BusinessDashboard,
   BuyerSummary,
@@ -21,11 +22,45 @@ const BUSINESS_KPIS: Record<Side, BusinessKpiBuilder> = {
 };
 
 export function businessKpis(dashboard: BusinessDashboard): Kpi[] {
-  return BUSINESS_KPIS[dashboard.side](dashboard);
+  return BUSINESS_KPIS[dashboard.side](dashboard).map(withLook);
 }
+
+const ALERT_ACCENTS: Record<KpiTone, TileTone> = {
+  umum: 'umum',
+  peringatan: 'jastip',
+  bahaya: 'masalah',
+};
 
 function kpi(key: string, label: string, value: string): Omit<Kpi, 'caption' | 'tone'> {
   return { key, label, value };
+}
+
+interface KpiLook {
+  icon: IconName;
+  accent?: TileTone;
+}
+
+const LOOKS: Record<string, KpiLook> = {
+  stok: { icon: 'kotak', accent: 'umum' },
+  hak: { icon: 'dompet', accent: 'untung' },
+  setoran: { icon: 'tagihan' },
+  laba: { icon: 'pembukuan', accent: 'untung' },
+  omzet: { icon: 'struk', accent: 'untung' },
+  untung: { icon: 'naik', accent: 'untung' },
+  setor: { icon: 'tagihan' },
+  pesanan: { icon: 'keranjang', accent: 'umum' },
+  diterima: { icon: 'dompet', accent: 'untung' },
+  upah: { icon: 'naik', accent: 'untung' },
+  kembali: { icon: 'kembali' },
+  berjalan: { icon: 'antar', accent: 'umum' },
+  tertahan: { icon: 'dompet', accent: 'jastip' },
+  belanja: { icon: 'tas', accent: 'untung' },
+};
+
+function withLook(item: Kpi): Kpi {
+  const look = LOOKS[item.key];
+  if (!look) return item;
+  return { ...item, icon: look.icon, accent: look.accent ?? ALERT_ACCENTS[item.tone] };
 }
 
 function overdueText(overdue: CountAmount): string {
@@ -99,6 +134,10 @@ function storeDueTone(settlements: BusinessDashboard['settlements']): KpiTone {
 }
 
 export function jastiperKpis(summary: JastiperSummary): Kpi[] {
+  return jastiperBaseKpis(summary).map(withLook);
+}
+
+function jastiperBaseKpis(summary: JastiperSummary): Kpi[] {
   return [
     {
       ...kpi('pesanan', 'Pesanan 30 hari', formatThousands(summary.orders_count)),
@@ -151,6 +190,10 @@ export function heldSlices(summary: BuyerSummary): DonutSlice[] {
 }
 
 export function buyerKpis(summary: BuyerSummary): Kpi[] {
+  return buyerBaseKpis(summary).map(withLook);
+}
+
+function buyerBaseKpis(summary: BuyerSummary): Kpi[] {
   return [
     {
       ...kpi('berjalan', 'Pesanan berjalan', formatThousands(summary.orders.length)),

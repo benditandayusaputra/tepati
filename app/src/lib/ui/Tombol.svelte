@@ -29,7 +29,7 @@
   };
 
   let classes = $derived(
-    `inline-flex min-h-11 items-center justify-center gap-2 rounded-kontrol border-[1.5px] px-5 py-3 text-center text-[15px] leading-5 font-bold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${extra}`,
+    `inline-flex min-h-11 items-center justify-center gap-2 rounded-kontrol border-[1.5px] px-5 py-3 text-center text-[15px] leading-5 font-bold no-underline transition-[color,background-color,border-color,box-shadow,transform] duration-150 not-disabled:hover:shadow-angkat not-disabled:active:translate-y-0 motion-safe:not-disabled:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${extra}`,
   );
 </script>
 

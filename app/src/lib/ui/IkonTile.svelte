@@ -14,6 +14,7 @@
     umum: 'bg-karbon-lembut text-karbon',
     jastip: 'bg-salinan-jastip text-cap-kuning',
     masalah: 'bg-salinan-jual text-cap-magenta',
+    untung: 'bg-hijau-lembut text-cap-hijau',
   };
 </script>
 

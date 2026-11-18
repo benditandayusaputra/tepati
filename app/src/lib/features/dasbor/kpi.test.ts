@@ -125,3 +125,23 @@ describe('19.2 angka kunci beranda pemesan tanpa uang tertahan', () => {
     expect(byLabel(items, 'Uang di jastiper').caption).toBe('Tidak ada yang tertahan');
   });
 });
+
+describe('19.2 angka kunci beranda: ikon dan warna', () => {
+  it('setiap angka kunci semua peran punya ikon', () => {
+    const buyer = { period: PERIOD, orders: [], held: [], spent_amount: 0 };
+    const items = [
+      ...businessKpis(dashboard('CONSIGNOR')),
+      ...businessKpis(dashboard('STORE')),
+      ...jastiperKpis(jastiper),
+      ...buyerKpis(buyer),
+    ];
+    expect(items.filter((item) => !item.icon)).toEqual([]);
+  });
+
+  it('Setoran lewat tempo memakai warna masalah, yang mendekati tempo memakai warna kuning', () => {
+    const overdue = businessKpis(dashboard('STORE', { overdue: { count: 1, amount: 150000 } }));
+    const dueSoon = businessKpis(dashboard('STORE', { due_soon: { count: 1, amount: 90000 } }));
+    expect(byLabel(overdue, 'Harus setor').accent).toBe('masalah');
+    expect(byLabel(dueSoon, 'Harus setor').accent).toBe('jastip');
+  });
+});

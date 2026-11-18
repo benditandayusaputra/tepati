@@ -27,7 +27,14 @@
   </div>
   <dl class="mt-3 grid grid-cols-2 gap-2.5 {isOdd ? ODD_FIRST : EVEN_COLUMNS}">
     {#each items as item (item.key)}
-      <KartuKpi label={item.label} value={item.value} caption={item.caption} tone={item.tone} />
+      <KartuKpi
+        label={item.label}
+        value={item.value}
+        caption={item.caption}
+        tone={item.tone}
+        icon={item.icon}
+        accent={item.accent}
+      />
     {/each}
   </dl>
 </section>

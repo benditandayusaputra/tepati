@@ -16,26 +16,26 @@ function formOf(values: Record<string, string>): string {
   }).body;
 }
 
-describe('FR-DRP-10 saringan daftar di formulir GET', () => {
+describe('FR-DRP-10 filter daftar di formulir GET', () => {
   it('formulir pencarian bernama dan isian cari dibatasi 100 huruf', () => {
     const body = formOf(EMPTY);
     expect(body).toMatch(
-      /<form[^>]*method="GET"[^>]*role="search"[^>]*aria-label="Saring Titipan"/,
+      /<form[^>]*method="GET"[^>]*role="search"[^>]*aria-label="Filter Titipan"/,
     );
     expect(body).toMatch(/<input[^>]*type="search"[^>]*maxlength="100"/);
   });
 
-  it('saringan lain tertutup bila belum ada yang aktif, tanpa Hapus saringan', () => {
+  it('filter lain tertutup bila belum ada yang aktif, tanpa Hapus filter', () => {
     const body = formOf(EMPTY);
     expect(body).toMatch(/<details(?![^>]*open)[^>]*>/);
-    expect(body).not.toContain('Hapus saringan');
+    expect(body).not.toContain('Hapus filter');
   });
 
-  it('status aktif membuka saringan lain dan menampilkan Hapus saringan', () => {
+  it('status aktif membuka filter lain dan menampilkan Hapus filter', () => {
     const body = formOf({ ...EMPTY, status: 'CONFIRMED' });
     expect(body).toMatch(/<details[^>]*open/);
-    expect(body).toContain('Saringan lain (1 aktif)');
-    expect(body).toMatch(/<a href="\/app\/titipan"[^>]*>Hapus saringan<\/a>/);
+    expect(body).toContain('Filter lain (1 aktif)');
+    expect(body).toMatch(/<a href="\/app\/titipan"[^>]*>Hapus filter<\/a>/);
   });
 
   it('tanggal Sampai tidak boleh sebelum Dari', () => {

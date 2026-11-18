@@ -10,7 +10,7 @@ export class StoreDirectoryScreen {
 
   async search(text: string): Promise<void> {
     await this.page.getByLabel('Cari nama toko').fill(text);
-    await this.page.getByRole('button', { name: 'Terapkan saringan' }).click();
+    await this.page.getByRole('button', { name: 'Terapkan filter' }).click();
     await this.page.waitForURL(/[?&]q=/);
   }
 

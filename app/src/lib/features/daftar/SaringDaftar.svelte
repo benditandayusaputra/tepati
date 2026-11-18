@@ -50,7 +50,7 @@
 <form
   method="GET"
   role="search"
-  aria-label="Saring {label}"
+  aria-label="Filter {label}"
   class="flex flex-col gap-3 rounded-kartu bg-lembar p-4 shadow-lembar"
 >
   {#if search}

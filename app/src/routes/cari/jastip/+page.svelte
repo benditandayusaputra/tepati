@@ -24,7 +24,7 @@
   lead="Setiap jastiper punya batas dana titipan, dan uang muka tercatat. Penanda di peta menunjukkan lokasi jastiper."
   {listings}
   notices={[]}
-  emptyMessage="Belum ada sesi jastip yang cocok dengan saringan."
+  emptyMessage="Belum ada sesi jastip yang cocok dengan filter."
   nextHref={null}
   canUseBusiness={false}
 >

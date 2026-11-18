@@ -32,7 +32,7 @@
   lead="Pembuat roti, kue, keripik, dan makanan rumahan yang mencari toko. Lokasi penitip dibulatkan, jadi jaraknya perkiraan."
   {listings}
   notices={noticesOf(data.result, data.isSignedIn)}
-  emptyMessage="Belum ada penitip yang cocok dengan saringan."
+  emptyMessage="Belum ada penitip yang cocok dengan filter."
   nextHref={nextPageHref(page.url, data.result.next_cursor)}
   canUseBusiness={data.isSignedIn}
 >

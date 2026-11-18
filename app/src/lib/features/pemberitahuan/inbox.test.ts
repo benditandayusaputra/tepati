@@ -7,7 +7,7 @@ describe('kotak pemberitahuan', () => {
     expect(inboxHref('mendesak')).toBe('/app/pemberitahuan?saring=mendesak');
   });
 
-  it('FR-NTF-04 tautan lebih lama membawa saringan dan kursor', () => {
+  it('FR-NTF-04 tautan lebih lama membawa filter dan kursor', () => {
     expect(olderHref('semua', 'abc')).toBe('?cursor=abc');
     expect(olderHref('mendesak', 'abc')).toBe('?saring=mendesak&cursor=abc');
   });
@@ -18,7 +18,7 @@ describe('kotak pemberitahuan', () => {
     expect(inboxApiPath(params)).toBe('/notifications?saring=belum-dibaca&cursor=abc');
   });
 
-  it('FR-NTF-04 pesan kosong per saringan', () => {
+  it('FR-NTF-04 pesan kosong per filter', () => {
     expect(emptyMessageOf('semua')).toBe(
       'Belum ada pemberitahuan. Kabar dari mitra dan pengingat tenggat muncul di sini.',
     );

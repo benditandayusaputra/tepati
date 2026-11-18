@@ -14,9 +14,9 @@ describe('29.9 hasil daftar dan pulih dari galat', () => {
     expect(countLabel(12, 'mitra', false)).toBe('12 mitra');
   });
 
-  it('galat dengan saringan aktif menawarkan Hapus saringan', () => {
+  it('galat dengan filter aktif menawarkan Hapus filter', () => {
     expect(failureAction({ field: 'q' }, { ...CONTEXT, isFiltered: true })).toEqual({
-      label: 'Hapus saringan',
+      label: 'Hapus filter',
       href: '/app/titipan',
     });
   });

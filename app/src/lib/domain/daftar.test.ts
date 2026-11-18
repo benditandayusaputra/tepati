@@ -12,7 +12,7 @@ import {
 
 const FILTERS = ['q', 'status', 'cursor'] as const;
 
-describe('26.8 saringan daftar di URL dan kursor', () => {
+describe('26.8 filter daftar di URL dan kursor', () => {
   it('filtersOf hanya mengambil nama yang dikenal, dipangkas, kosong bila tidak ada', () => {
     const url = new URL('https://tepati.test/app/titipan?q=%20TM-1%20&lain=x&status=CONFIRMED');
     expect(filtersOf(url, FILTERS)).toEqual({ q: 'TM-1', status: 'CONFIRMED', cursor: '' });
@@ -40,7 +40,7 @@ describe('26.8 saringan daftar di URL dan kursor', () => {
 });
 
 describe('26.8 tautan halaman dan hasil daftar', () => {
-  it('pagingHrefs menjaga saringan lain di kedua tautan', () => {
+  it('pagingHrefs menjaga filter lain di kedua tautan', () => {
     const paging = { pathname: '/app/titipan', filters: { status: 'CONFIRMED', cursor: 'c1' } };
     expect(pagingHrefs(paging, 'c2')).toEqual({
       next: '?status=CONFIRMED&cursor=c2',

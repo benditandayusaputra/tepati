@@ -30,7 +30,7 @@
   lead="Warung, kantin, dan toko yang menerima titip jual, diurutkan dari yang terdekat dengan titik asal Anda."
   {listings}
   notices={noticesOf(data.result, data.isSignedIn)}
-  emptyMessage="Belum ada toko yang cocok dengan saringan."
+  emptyMessage="Belum ada toko yang cocok dengan filter."
   nextHref={nextPageHref(page.url, data.result.next_cursor)}
   canUseBusiness={data.isSignedIn}
 >

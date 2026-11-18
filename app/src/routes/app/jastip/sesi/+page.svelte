@@ -43,7 +43,7 @@
         <p role="alert" class="font-semibold text-cap-merah">{FROZEN}</p>
       {/if}
       <TabPilihan
-        label="Saring sesi"
+        label="Filter sesi"
         tabs={SESSION_GROUPS.map((key) => ({
           key,
           label: `${SESSION_GROUP_LABEL[key]} (${groups[key].length})`,

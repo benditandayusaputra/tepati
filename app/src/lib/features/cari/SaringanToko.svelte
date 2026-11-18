@@ -43,5 +43,5 @@
       value={filters.model ?? ''}
     />
   </div>
-  <Tombol type="submit" class="self-start">Terapkan saringan</Tombol>
+  <Tombol type="submit" class="self-start">Terapkan filter</Tombol>
 </form>

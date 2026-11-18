@@ -52,7 +52,7 @@ test(
     await expect(drops).toHaveCount(LIST_PAGE_SIZE);
 
     await list.filterBy('Status', 'Disanggah');
-    await expect(store.page.getByText('Tidak ada yang cocok dengan saringan ini.')).toBeVisible();
+    await expect(store.page.getByText('Tidak ada yang cocok dengan filter ini.')).toBeVisible();
     await list.showAll();
     await expect(drops).toHaveCount(LIST_PAGE_SIZE);
 

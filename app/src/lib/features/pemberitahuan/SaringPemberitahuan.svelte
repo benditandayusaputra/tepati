@@ -9,7 +9,7 @@
   let { selected, unread }: Props = $props();
 </script>
 
-<nav aria-label="Saring pemberitahuan">
+<nav aria-label="Filter pemberitahuan">
   <ul
     class="flex w-fit max-w-full gap-1 rounded-ikon border-[1.5px] border-garis-tipis bg-lembar p-1"
   >

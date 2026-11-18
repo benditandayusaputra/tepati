@@ -52,5 +52,5 @@
   <Centang name="deposit" value={ENABLED} checked={filters.deposit === ENABLED}
     >Bisa bayar DP</Centang
   >
-  <Tombol type="submit" class="self-start">Terapkan saringan</Tombol>
+  <Tombol type="submit" class="self-start">Terapkan filter</Tombol>
 </form>

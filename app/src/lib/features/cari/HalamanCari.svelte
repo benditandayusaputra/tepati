@@ -91,7 +91,7 @@
   {/if}
   {#if listings.length === 0}
     <KeadaanKosong illustration={style.illustration} message={emptyMessage}>
-      <Tombol variant="garis" href={page.url.pathname}>Hapus saringan</Tombol>
+      <Tombol variant="garis" href={page.url.pathname}>Hapus filter</Tombol>
     </KeadaanKosong>
   {:else}
     <h2 class="sr-only">Hasil pencarian</h2>

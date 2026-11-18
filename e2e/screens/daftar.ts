@@ -5,9 +5,9 @@ export class ListScreen {
 
   async filterBy(label: string, option: string): Promise<void> {
     const field = this.page.getByLabel(label, { exact: true });
-    if (!(await field.isVisible())) await this.page.getByText('Saringan lain').click();
+    if (!(await field.isVisible())) await this.page.getByText('Filter lain').click();
     await field.selectOption({ label: option });
-    await this.page.getByRole('button', { name: 'Terapkan saringan' }).click();
+    await this.page.getByRole('button', { name: 'Terapkan filter' }).click();
   }
 
   async nextPage(): Promise<void> {

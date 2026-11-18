@@ -12,14 +12,14 @@ import {
 
 const url = (path: string) => new URL(`https://tepati.test${path}`);
 
-describe('alamat pencarian menyimpan saringan (FR-DIR-11)', () => {
+describe('alamat pencarian menyimpan filter (FR-DIR-11)', () => {
   it('mengganti tampilan tanpa membawa kursor halaman', () => {
     expect(hrefWith(url('/cari/toko?q=roti&cursor=20'), { tampilan: 'peta' })).toBe(
       '/cari/toko?q=roti&tampilan=peta',
     );
   });
 
-  it('menghapus saringan yang dikosongkan', () => {
+  it('menghapus filter yang dikosongkan', () => {
     expect(hrefWith(url('/cari/toko?q=roti'), { q: '' })).toBe('/cari/toko');
   });
 

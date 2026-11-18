@@ -2,12 +2,12 @@ import { DUE_SOON_DAYS } from '#lib/features/dasbor/kpi.ts';
 
 export const LIST_LABELS = {
   search: 'Cari',
-  others: 'Saringan lain',
-  apply: 'Terapkan saringan',
+  others: 'Filter lain',
+  apply: 'Terapkan filter',
   applyInline: 'Terapkan',
-  clear: 'Hapus saringan',
+  clear: 'Hapus filter',
   showAll: 'Tampilkan semua',
-  noMatch: 'Tidak ada yang cocok dengan saringan ini.',
+  noMatch: 'Tidak ada yang cocok dengan filter ini.',
   retry: 'Coba lagi',
   loading: 'Memuat daftar',
   first: 'Halaman pertama',

@@ -11,7 +11,7 @@
   const JASTIPER_COPY = {
     title: 'Pesanan masuk',
     intro:
-      'Semua pesanan dari semua sesi. Saring menurut status atau sesi, atau cari nomor dan nama pemesan.',
+      'Semua pesanan dari semua sesi. Filter menurut status atau sesi, atau cari nomor dan nama pemesan.',
   };
   const BUYER_COPY = {
     title: 'Pesanan saya',

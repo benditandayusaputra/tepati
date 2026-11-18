@@ -72,7 +72,7 @@
     </div>
     <p role="status" class="sr-only">{matched.length} pesanan cocok</p>
     <TabPilihan
-      label="Saring status"
+      label="Filter status"
       {tabs}
       bind:selected={() => group, (next: string) => ((group = next), (page = 1))}
     >

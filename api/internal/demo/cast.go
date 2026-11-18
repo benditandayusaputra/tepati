@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/benditandayusaputra/tepati/api/internal/auth/adapter/store/authdb"
+	authdomain "github.com/benditandayusaputra/tepati/api/internal/auth/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/demo/demodb"
 	"github.com/benditandayusaputra/tepati/api/internal/org/adapter/store/orgdb"
 	"github.com/benditandayusaputra/tepati/api/internal/testhooks/testhooksdb"
@@ -15,6 +16,9 @@ import (
 const (
 	cityMalang     = "35.73"
 	cityBatu       = "35.79"
+	cityJakSouth   = "31.74"
+	cityJakCentral = "31.71"
+	citySurabaya   = "35.78"
 	sampleWhatsApp = "6281234567890"
 	emailDomain    = "@demo.tepati.id"
 )
@@ -42,7 +46,15 @@ type cast struct {
 	consignor member
 	lilis     member
 	jastiper  member
+	rina      member
+	dewi      member
 	buyer     uuid.UUID
+	friend    uuid.UUID
+}
+
+type savedAddress struct {
+	userID  uuid.UUID
+	address authdomain.DeliveryAddress
 }
 
 var (
@@ -51,28 +63,64 @@ var (
 	antonBakery  = business{"Anton Wijaya", "penitip", "CONSIGNOR", "Roti Mas Anton", "", cityMalang, "Lowokwaru", -7.9440, 112.6200}
 	lilisChips   = business{"Lilis Suryani", "lilis", "CONSIGNOR", "Keripik Bu Lilis", "", cityBatu, "Batu", -7.8710, 112.5260}
 	larasTrip    = business{"Laras Pratiwi", "jastiper", "JASTIPER", "Jastip Mbak Laras", "", cityMalang, "Klojen", -7.9797, 112.6304}
-	directory    = []business{
-		{"Rina Kartika", "rina", "STORE", "Toko Rina", "OLEH_OLEH", cityBatu, "Batu", -7.8670, 112.5240},
-		{"Yoga Pranata", "yoga", "STORE", "Kedai Kopi Senja", "KAFE", cityMalang, "Lowokwaru", -7.9390, 112.6080},
-		{"Dewi Lestari", "dewi", "CONSIGNOR", "Kue Bolu Dewi", "", cityMalang, "Klojen", -7.9800, 112.6310},
-	}
+	rinaShop     = business{"Rina Kartika", "rina", "STORE", "Toko Rina", "OLEH_OLEH", cityBatu, "Batu", -7.8670, 112.5240}
+	dewiCakes    = business{"Dewi Lestari", "dewi", "CONSIGNOR", "Kue Bolu Dewi", "", cityMalang, "Klojen", -7.9800, 112.6310}
+	coffeeShop   = business{"Yoga Pranata", "yoga", "STORE", "Kedai Kopi Senja", "KAFE", cityMalang, "Lowokwaru", -7.9390, 112.6080}
 )
 
 func (s *seeder) createCast() error {
 	var err error
-	members := []*member{&s.cast.store, &s.cast.darto, &s.cast.consignor, &s.cast.lilis, &s.cast.jastiper}
-	for index, spec := range []business{sriShop, dartoCanteen, antonBakery, lilisChips, larasTrip} {
+	members := []*member{&s.cast.store, &s.cast.darto, &s.cast.consignor, &s.cast.lilis, &s.cast.jastiper, &s.cast.rina, &s.cast.dewi}
+	for index, spec := range []business{sriShop, dartoCanteen, antonBakery, lilisChips, larasTrip, rinaShop, dewiCakes} {
 		if *members[index], err = s.business(spec); err != nil {
 			return err
 		}
 	}
-	for _, spec := range directory {
-		if _, err = s.business(spec); err != nil {
+	if _, err = s.business(coffeeShop); err != nil {
+		return err
+	}
+	if s.cast.buyer, err = s.user("Dimas Saputra", "pemesan"); err != nil {
+		return err
+	}
+	if s.cast.friend, err = s.user("Ayu Lestari", "ayu"); err != nil {
+		return err
+	}
+	return s.saveAddresses()
+}
+
+func (s *seeder) saveAddresses() error {
+	addresses := []savedAddress{
+		{s.cast.buyer, authdomain.DeliveryAddress{
+			Label: "Rumah", Recipient: "Dimas Saputra", Phone: sampleWhatsApp, Address: buyerAddress, CityCode: cityJakSouth, PostalCode: "12110",
+		}},
+		{s.cast.buyer, authdomain.DeliveryAddress{
+			Label: "Kantor", Recipient: "Dimas Saputra", Phone: sampleWhatsApp, Address: "Jl. Contoh No. 8, Menteng", CityCode: cityJakCentral, PostalCode: "10310",
+		}},
+		{s.cast.friend, authdomain.DeliveryAddress{
+			Label: "Rumah", Recipient: "Ayu Lestari", Phone: sampleWhatsApp, Address: friendAddress, CityCode: citySurabaya, PostalCode: "60281",
+		}},
+	}
+	for _, saved := range addresses {
+		if err := s.saveAddress(saved); err != nil {
 			return err
 		}
 	}
-	s.cast.buyer, err = s.user("Dimas Saputra", "pemesan")
-	return err
+	return nil
+}
+
+func (s *seeder) saveAddress(saved savedAddress) error {
+	address, fields := authdomain.NormalizeDeliveryAddress(saved.address)
+	if len(fields) > 0 {
+		return fmt.Errorf("demo address %s: %v", address.Label, fields)
+	}
+	_, err := authdb.New(s.Pool).InsertDeliveryAddress(s.ctx, authdb.InsertDeliveryAddressParams{
+		ID: uuid.New(), UserID: saved.userID, Label: address.Label, Recipient: address.Recipient, Phone: address.Phone,
+		Address: address.Address, PostalCode: address.PostalCode, CreatedAt: s.Clock.Now(), CityCode: address.CityCode,
+	})
+	if err != nil {
+		return fmt.Errorf("demo address %s: %w", address.Label, err)
+	}
+	return nil
 }
 
 func (s *seeder) business(spec business) (member, error) {

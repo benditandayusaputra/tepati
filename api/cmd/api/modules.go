@@ -32,6 +32,7 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/platform/random"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/seal"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/secretbox"
+	scheduleusecase "github.com/benditandayusaputra/tepati/api/internal/schedule/usecase"
 	settlementusecase "github.com/benditandayusaputra/tepati/api/internal/settlement/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/testhooks"
 )
@@ -88,6 +89,8 @@ type modules struct {
 	ledger      *ledgerusecase.Service
 	jastip      *jastipusecase.Service
 	files       fileusecase.Service
+	consigned   consignment
+	schedule    *scheduleusecase.Service
 }
 
 func registerModules(app *fiber.App, k kit) (modules, error) {
@@ -125,6 +128,7 @@ func registerModules(app *fiber.App, k kit) (modules, error) {
 	return modules{
 		documents: documents, deadlines: engine, hub: hub, settlements: consigned.settlements, drops: consigned.drops, counts: consigned.counts,
 		deliveries: consigned.deliveries, ledger: consigned.ledger, jastip: consigned.jastip, files: fileService,
+		consigned: consigned, schedule: schedule,
 	}, nil
 }
 

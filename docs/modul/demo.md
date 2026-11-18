@@ -20,27 +20,33 @@ API dihentikan selama setel ulang. Bila API tetap jalan, mesin tenggatnya menyen
 
 1. Menjalankan migrasi.
 2. `demo_reset()` mengosongkan semua tabel di skema aktif kecuali `goose_db_version`, `provinces`, `cities`, `categories`, dan `spatial_ref_sys`. `TRUNCATE` tidak memicu pemicu hanya-tambah per baris, jadi segel dan jurnal ikut kosong.
-3. Membuat akun dan usaha contoh, lalu menjalankan riwayat 30 hari lewat usecase asli dengan jam manual `demo.Clock`. Jurnal, segel, tenggat, dan pemberitahuan terbentuk persis seperti pemakaian nyata.
-4. Mengembalikan jam ke waktu sekarang dan membuka sesi jastip yang masih menerima pesanan.
+3. Semua langkah berjalan lewat usecase asli dengan jam manual `demo.Clock`, jadi jurnal, segel, tenggat, dan pemberitahuan terbentuk persis seperti pemakaian nyata. Urutan di `Seed`: akun dan usaha (`cast.go`), produk dan kemitraan (`goods.go`), buku dan aset (`books.go`), jurnal bulanan, tutup buku, dan setor PPh (`ledger_months.go`), riwayat titip jual 30 hari (`history.go`, `chips.go`), jastip (`jastip*.go`), ajuan dan antar (`partners.go`), lalu penyusutan, perkiraan PPh, dan Laporan Keuangan bulan lalu.
+4. Hari khusus dipilih dari daftar hari buka (bukan nomor hari tetap), jadi setel ulang di hari apa pun tetap punya sanggahan, Setoran sebagian, dan Setoran lewat tempo.
+5. Mengembalikan jam ke waktu sekarang. Tenggat yang sudah lewat untuk data lama (fase sesi, tagihan yang sudah disetujui, pengembalian dana yang sudah dikonfirmasi) dijalankan mesin tenggat saat API hidup dan tidak mengubah apa pun.
 
 ## Isi
 
 | Bagian | Isi |
 |---|---|
-| Akun | `toko@`, `penitip@`, `jastiper@`, `pemesan@` di domain `demo.tepati.id`, kata sandi `coba-tepati-2026`, email terverifikasi, ditandai `is_demo`. Kata sandi dan email akun demo tidak bisa diganti (`DEMO_ACCOUNT_PROTECTED`) karena dipakai bersama juri. Nama, foto, dan alamat kirim boleh diubah dan kembali saat setel ulang |
-| Usaha | Warung Bu Sri dan Kantin Pak Darto (toko, Lowokwaru), Roti Mas Anton (penitip), Keripik Bu Lilis (penitip, Batu), Jastip Mbak Laras, ditambah Toko Rina, Kedai Kopi Senja, dan Kue Bolu Dewi di direktori |
-| Jadwal | Warung Bu Sri dan Kantin Pak Darto buka 06.00 sampai 21.00, terima titipan 06.00 sampai 09.00, libur setiap Minggu |
-| Titip jual | Roti Manis harga setor Rp1.750 ke dua toko setiap hari kecuali Minggu, Hitung Sisa setiap malam dengan sisa dikembalikan, dan satu Titipan Masuk 30 bungkus keripik dengan komisi 20% dan setoran mingguan |
-| Setoran | Lunas tunai kecuali tiga hari terakhir. Hitungan hari terakhir belum disetujui penitip |
-| Pembukuan | Roti Mas Anton dan Warung Bu Sri aktif sejak hari pertama dengan modal awal kas Rp15.000.000 dan Rp2.000.000. Sembilan bahan, resep Roti Manis 40 buah per adonan, produksi harian, oven Rp6.000.000 garis lurus 48 bulan |
-| Jastip | Sesi Malang ke Jakarta dengan DP 50%, tiga barang katalog, satu pesanan Dimas yang menunggu pembayaran awal |
+| Akun | `toko@`, `penitip@`, `jastiper@`, `pemesan@` di domain `demo.tepati.id`, kata sandi `coba-tepati-2026`, email terverifikasi, ditandai `is_demo`. Kata sandi dan email akun demo tidak bisa diganti (`DEMO_ACCOUNT_PROTECTED`) karena dipakai bersama juri. Nama, foto, dan alamat kirim boleh diubah dan kembali saat setel ulang. Akun pendamping (`ayu@` pemesan kedua, `darto@`, `lilis@`, `rina@`, `dewi@`, `yoga@`) memakai kata sandi yang sama |
+| Usaha | Warung Bu Sri dan Kantin Pak Darto (toko, Lowokwaru), Roti Mas Anton (penitip), Keripik Bu Lilis (penitip, Batu), Jastip Mbak Laras, Toko Rina dan Kue Bolu Dewi (ajuan), dan Kedai Kopi Senja di direktori |
+| Alamat kirim | Dimas punya alamat Rumah (Jakarta Selatan) dan Kantor (Jakarta Pusat), Ayu satu alamat di Surabaya |
+| Jadwal | Warung Bu Sri dan Kantin Pak Darto buka 06.00 sampai 21.00, terima titipan 06.00 sampai 09.00, libur setiap Minggu. Warung Bu Sri mengumumkan libur terjadwal sehari pada hari buka ketujuh setelah hari ini |
+| Titip jual | Roti Manis harga setor Rp1.750 ke dua toko setiap hari kecuali Minggu dengan Hitung Sisa setiap malam. Sisa hari terakhir tetap di rak, jadi Stok tidak kosong. Keripik Pedas 30 bungkus di Warung Bu Sri dengan komisi 20%, Hitung Sisa setiap Sabtu, Setoran mingguan terbit Senin dan dibayar tunai |
+| Setoran | Lunas tunai kecuali tiga hari terakhir. Warung Bu Sri juga punya satu Setoran yang belum dibayar sekitar sepuluh hari (lewat tempo lama) dan satu yang dibayar separuh. Hitungan hari terakhir belum disetujui penitip |
+| Sanggahan | Satu Hitung Sisa Warung Bu Sri ditolak penitip ("jumlah kembali salah") lalu disetujui toko, sehingga Setoran pengganti terbit dan dibayar. Satu lagi dari kemarin masih terbuka dan menunggu jawaban toko |
+| Ajuan dan dokumen | Kue Bolu Dewi mengajukan Bolu Pandan ke Warung Bu Sri dan sudah disepakati (perjanjian bersegel untuk toko). Roti Mas Anton mengajukan Roti Manis ke Toko Rina, Toko Rina menawar harga setor Rp1.700, dan ajuan menunggu jawaban penitip |
+| Antar | Rencana antar Roti Mas Anton ke Warung Bu Sri pada hari buka berikutnya sudah dikonfirmasi, dan ke Kantin Pak Darto pada hari buka sesudahnya menunggu jawaban toko |
+| Pembukuan | Buku Roti Mas Anton (PT perorangan), Warung Bu Sri, dan Jastip Mbak Laras aktif sejak tanggal 1 dua bulan sebelum riwayat dimulai, dengan modal awal kas. Jurnal cepat bulanan (penjualan pasar, listrik, upah, bensin, penjualan langsung warung) di setiap bulan sampai hari ini. Oven Rp6.000.000 garis lurus, motor antar Rp18.000.000 saldo menurun, lemari pendingin Warung Bu Sri Rp4.500.000. Sembilan bahan, resep Roti Manis 40 buah per adonan, produksi harian. Bulan pertama ditutup untuk penitip dan toko, PPh final bulan pertama sudah disetor dengan NTPN contoh, penyusutan dan perkiraan PPh semua bulan yang sudah lewat diposting, dan Laporan Keuangan bulan lalu terbit sebagai dokumen penitip |
+| Jastip | Tiga sesi Jastip Mbak Laras. Sesi Batu ke Surabaya selesai: pesanan Dimas lunas, dikirim, diterima, diberi ulasan bintang 5 yang dibalas jastiper, dan pesanan Ayu dibatalkan pemesan dengan pengembalian dana yang sudah dikonfirmasi. Sesi Malang ke Jakarta akhir bulan sedang belanja: pesanan Ayu punya Tagihan Akhir dalam masa tinjau, dan satu barang Dimas di atas batas harga menunggu persetujuan (sesi ini memakai batas setuju 24 jam). Sesi Malang ke Jakarta yang baru menerima pesanan: Dimas menunggu pembayaran awal, dan pembayaran awal Ayu menunggu konfirmasi jastiper |
+| Kotak Tugas | Jastiper: konfirmasi pembayaran Ayu dan dua tugas menunggu pemesan. Dimas: bayar pembayaran awal dan setujui harga barang. Ayu: periksa Tagihan Akhir |
 
 ## Belum dikerjakan
 
 - Setel ulang selektif yang hanya menghapus data `is_demo`. Saat ini setel ulang mengosongkan semua data, termasuk akun yang didaftarkan sendiri. Lihat ADR 0005.
-- Bagian 30.1 yang belum dibenihkan: sanggahan dalam berbagai keadaan, pengumuman tutup, rencana antar, Surat Jalan lewat kurir, antar gagal, jastiper tingkat 2 dan yang beku, pesanan di setiap status, motor dengan saldo menurun, dan Laporan Keuangan November yang sudah terbit.
+- Bagian 30.1 yang belum dibenihkan: sanggahan berlawanan putaran, naik eskalasi, dan selesai karena diam; satu kemitraan sedang diakhiri; tutup darurat kemarin; Surat Jalan lewat kurir dan antar gagal; jastiper tingkat 2 dan yang beku; wanprestasi J5; katalog jastip yang tertaut produk penitip; sambal bulanan dan direktori 12 toko serta 8 penitip.
 - Toko di Jayapura untuk uji zona waktu.
 
 ## Uji
 
-- Integrasi: `TestSpec30_1_DemoSeedBuildsBalancedBooksAndOpenJastip` (neraca saldo seimbang, setoran lunas dan terbuka, sesi jastip terbuka), `TestSpec30_1_ResetRemovesDemoDataButKeepsRegions`.
+- Integrasi: `TestSpec30_1_DemoSeedBuildsBalancedBooksAndOpenJastip` (neraca saldo seimbang, setoran lunas dan terbuka, sesi jastip terbuka), `TestSpec30_1_ResetRemovesDemoDataButKeepsRegions`, `TestSpec30_1_DemoFillsEveryMenuScreen` (setiap layar menu punya data: tiga fase sesi, pesanan batal, Tagihan Akhir ditinjau, pengembalian dana, ulasan berbalas, sanggahan terbuka dan selesai, Setoran sebagian dan lewat tempo, ajuan, rencana antar, libur terjadwal, alamat kirim, aset, periode tutup, PPh disetor, jurnal tiga bulan, dokumen toko dan penitip, pemberitahuan pemesan), `TestFR_DSH_01_DemoJastipTasksForJastiperAndBuyer`, `TestBR_RPT_03_DemoDashboardMatchesSettlementsAndJournal`, dan `TestBR_RPT_03_DemoSalesReportMatchesDashboard`.

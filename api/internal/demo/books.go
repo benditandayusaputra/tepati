@@ -8,19 +8,36 @@ import (
 )
 
 const (
-	capitalization = 500_000
-	batchYield     = 40
-	conversionCost = 4000
-	ovenCost       = 6_000_000
-	ovenLifeMonths = 48
-	equipmentCode  = "1503"
-	stockBatches   = 32
-	paidFromCash   = "CASH"
-	bakerCapital   = 15_000_000
-	storeCapital   = 2_000_000
-	jastipCapital  = 1_000_000
-	taxpayerPerson = "INDIVIDUAL"
+	capitalization   = 500_000
+	batchYield       = 40
+	conversionCost   = 4000
+	ovenCost         = 6_000_000
+	ovenLifeMonths   = 48
+	motorCost        = 18_000_000
+	motorLifeMonths  = 96
+	fridgeCost       = 4_500_000
+	fridgeLifeMonths = 60
+	equipmentCode    = "1503"
+	vehicleCode      = "1504"
+	shopFittingCode  = "1505"
+	stockBatches     = 32
+	paidFromCash     = "CASH"
+	bakerCapital     = 35_000_000
+	storeCapital     = 8_000_000
+	jastipCapital    = 1_000_000
 )
+
+type bookSpec struct {
+	owner    member
+	capital  int64
+	taxpayer string
+}
+
+type fixedAsset struct {
+	owner member
+	name  string
+	asset ledgerdomain.Asset
+}
 
 type ingredient struct {
 	name     string
@@ -45,9 +62,13 @@ var breadRecipe = []ingredient{
 }
 
 func (s *seeder) openBooks() error {
-	capitals := map[member]int64{s.cast.consignor: bakerCapital, s.cast.store: storeCapital, s.cast.jastiper: jastipCapital}
-	for owner, capital := range capitals {
-		if err := s.openBook(owner, capital); err != nil {
+	books := []bookSpec{
+		{s.cast.consignor, bakerCapital, ledgerdomain.TaxpayerSoleCompany},
+		{s.cast.store, storeCapital, ledgerdomain.TaxpayerIndividual},
+		{s.cast.jastiper, jastipCapital, ledgerdomain.TaxpayerIndividual},
+	}
+	for _, book := range books {
+		if err := s.openBook(book); err != nil {
 			return err
 		}
 	}
@@ -60,25 +81,35 @@ func (s *seeder) openBooks() error {
 	if err := s.Services.Ledger.SaveRecipe(s.ctx, baker, recipe); err != nil {
 		return fmt.Errorf("save recipe: %w", err)
 	}
-	_, err = s.Services.Ledger.AddAsset(s.ctx, baker, ledgerusecase.AssetInput{Name: "Oven", PaidFrom: paidFromCash, Asset: ledgerdomain.Asset{
-		Account: equipmentCode, Cost: ovenCost, UsefulMonths: ovenLifeMonths, Method: ledgerdomain.MethodStraightLine, AcquiredOn: s.Clock.Now(),
-	}})
-	if err != nil {
-		return fmt.Errorf("add oven: %w", err)
-	}
-	return nil
+	return s.buyAssets()
 }
 
-func (s *seeder) openBook(owner member, capital int64) error {
-	actor := s.ledgerActor(owner)
+func (s *seeder) openBook(spec bookSpec) error {
+	actor := s.ledgerActor(spec.owner)
 	err := s.Services.Ledger.Enable(s.ctx, actor, ledgerusecase.EnableInput{
-		StartedOn: s.Clock.Now(), TaxpayerForm: taxpayerPerson, Method: ledgerdomain.MethodStraightLine, Capitalization: capitalization,
+		StartedOn: s.dateOf(s.Clock.Now()), TaxpayerForm: spec.taxpayer, Method: ledgerdomain.MethodStraightLine, Capitalization: capitalization,
 	})
 	if err != nil {
 		return fmt.Errorf("enable book: %w", err)
 	}
-	if _, err := s.Services.Ledger.PostOpening(s.ctx, actor, map[string]int64{ledgerdomain.Cash: capital}); err != nil {
+	if _, err := s.Services.Ledger.PostOpening(s.ctx, actor, map[string]int64{ledgerdomain.Cash: spec.capital}); err != nil {
 		return fmt.Errorf("opening capital: %w", err)
+	}
+	return nil
+}
+
+func (s *seeder) buyAssets() error {
+	acquired := s.dateOf(s.Clock.Now())
+	assets := []fixedAsset{
+		{s.cast.consignor, "Oven", ledgerdomain.Asset{Account: equipmentCode, Cost: ovenCost, UsefulMonths: ovenLifeMonths, Method: ledgerdomain.MethodStraightLine, AcquiredOn: acquired}},
+		{s.cast.consignor, "Motor antar", ledgerdomain.Asset{Account: vehicleCode, Cost: motorCost, UsefulMonths: motorLifeMonths, Method: ledgerdomain.MethodDeclining, AcquiredOn: acquired}},
+		{s.cast.store, "Lemari pendingin", ledgerdomain.Asset{Account: shopFittingCode, Cost: fridgeCost, UsefulMonths: fridgeLifeMonths, Method: ledgerdomain.MethodStraightLine, AcquiredOn: acquired}},
+	}
+	for _, item := range assets {
+		input := ledgerusecase.AssetInput{Name: item.name, PaidFrom: paidFromCash, Asset: item.asset}
+		if _, err := s.Services.Ledger.AddAsset(s.ctx, s.ledgerActor(item.owner), input); err != nil {
+			return fmt.Errorf("add asset %s: %w", item.name, err)
+		}
 	}
 	return nil
 }

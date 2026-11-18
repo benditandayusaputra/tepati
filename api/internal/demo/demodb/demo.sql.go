@@ -27,6 +27,17 @@ func (q *Queries) CurrentStock(ctx context.Context, arg CurrentStockParams) (int
 	return column_1, err
 }
 
+const disputeOfSubject = `-- name: DisputeOfSubject :one
+SELECT id FROM disputes WHERE subject_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1
+`
+
+func (q *Queries) DisputeOfSubject(ctx context.Context, subjectID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, disputeOfSubject, subjectID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const latestOpenSettlement = `-- name: LatestOpenSettlement :one
 SELECT id, (amount_due - paid_total)::bigint AS remaining FROM settlements
 WHERE partnership_id = $1 AND status IN ('ISSUED', 'PARTIALLY_PAID')

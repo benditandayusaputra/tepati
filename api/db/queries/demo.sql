@@ -15,3 +15,6 @@ LIMIT 1;
 
 -- name: CurrentStock :one
 SELECT COALESCE(sum(qty), 0)::integer FROM stock_movements WHERE partnership_id = @partnership_id AND product_id = @product_id;
+
+-- name: DisputeOfSubject :one
+SELECT id FROM disputes WHERE subject_id = @subject_id ORDER BY created_at DESC, id DESC LIMIT 1;

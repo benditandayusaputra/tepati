@@ -11,17 +11,19 @@ import (
 )
 
 const (
-	dayLength        = 24 * time.Hour
-	sessionQuota     = 15
-	sessionUnitQuota = 100
-	feeBPS           = 1000
-	depositBPS       = 5000
-	compensationBPS  = 1000
-	shippingEstimate = 45_000
-	shippingCap      = 55_000
-	approvalMinutes  = 60
-	passwordStepUp   = "PASSWORD"
-	buyerAddress     = "Jl. Contoh No. 2, Jakarta Selatan"
+	dayLength          = 24 * time.Hour
+	sessionQuota       = 15
+	sessionUnitQuota   = 100
+	feeBPS             = 1000
+	depositBPS         = 5000
+	compensationBPS    = 1000
+	shippingEstimate   = 45_000
+	shippingCap        = 55_000
+	approvalMinutes    = 60
+	approvalDayMinutes = 24 * 60
+	passwordStepUp     = "PASSWORD"
+	buyerAddress       = "Jl. Contoh No. 2, Kebayoran Baru"
+	friendAddress      = "Jl. Contoh No. 5, Gubeng"
 )
 
 type catalogEntry struct {
@@ -30,61 +32,115 @@ type catalogEntry struct {
 	estimate int64
 }
 
+type sessionPlan struct {
+	title           string
+	description     string
+	created         time.Time
+	deadline        time.Time
+	shopStart       time.Time
+	shopEnd         time.Time
+	arriveFrom      time.Time
+	arriveTo        time.Time
+	approvalMinutes int
+}
+
+type openedSession struct {
+	id    uuid.UUID
+	code  string
+	items []uuid.UUID
+}
+
 var malangCatalog = []catalogEntry{
 	{"Apel Malang 1 kg", "Pasar Batu", 30_000},
 	{"Keripik Tempe 250 g", "Sanan", 25_000},
 	{"Strudel Apel", "Toko oleh-oleh Batu", 55_000},
 }
 
-func (s *seeder) openJastip() error {
-	s.Clock.Set(s.Today)
-	jastiper := jastipusecase.Actor{UserID: s.cast.jastiper.userID}
-	sessionID, err := s.Services.Jastip.CreateSession(s.ctx, jastiper, s.sessionInput())
-	if err != nil {
-		return fmt.Errorf("create jastip session: %w", err)
+func (s *seeder) runJastip() error {
+	for _, step := range []func() error{s.finishedSession, s.shoppingSession, s.openJastip} {
+		if err := step(); err != nil {
+			return err
+		}
 	}
-	items := make([]uuid.UUID, 0, len(malangCatalog))
+	return nil
+}
+
+func (s *seeder) openJastip() error {
+	now := s.Today
+	session, err := s.openSession(sessionPlan{
+		title: "Jastip oleh-oleh Malang ke Jakarta", description: "Belanja oleh-oleh khas Malang dan Batu, dikirim ke Jakarta.",
+		created: now, deadline: now.Add(3 * dayLength), shopStart: now.Add(4 * dayLength), shopEnd: now.Add(5 * dayLength),
+		arriveFrom: now.Add(6 * dayLength), arriveTo: now.Add(8 * dayLength), approvalMinutes: approvalMinutes,
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := s.placeOrder(session, s.cast.buyer, []int64{2, 1, 0}); err != nil {
+		return err
+	}
+	friendOrder, err := s.placeOrder(session, s.cast.friend, []int64{0, 2, 1})
+	if err != nil {
+		return err
+	}
+	_, err = s.pay(s.cast.friend, friendOrder)
+	return err
+}
+
+func (s *seeder) openSession(plan sessionPlan) (openedSession, error) {
+	s.Clock.Set(plan.created)
+	jastiper := jastipusecase.Actor{UserID: s.cast.jastiper.userID}
+	sessionID, err := s.Services.Jastip.CreateSession(s.ctx, jastiper, sessionInputOf(plan))
+	if err != nil {
+		return openedSession{}, fmt.Errorf("create jastip session: %w", err)
+	}
+	session := openedSession{id: sessionID, items: make([]uuid.UUID, 0, len(malangCatalog))}
 	for _, entry := range malangCatalog {
 		id, err := s.Services.Jastip.AddItem(s.ctx, jastiper, jastipusecase.Item{
 			SessionID: sessionID, Name: entry.name, Place: entry.place, Estimate: entry.estimate,
 		})
 		if err != nil {
-			return fmt.Errorf("add jastip item: %w", err)
+			return openedSession{}, fmt.Errorf("add jastip item: %w", err)
 		}
-		items = append(items, id)
+		session.items = append(session.items, id)
 	}
 	if err := s.Services.Jastip.Open(s.ctx, signerOf(s.cast.jastiper.userID), sessionID); err != nil {
-		return fmt.Errorf("open jastip session: %w", err)
+		return openedSession{}, fmt.Errorf("open jastip session: %w", err)
 	}
-	return s.placeOrder(sessionID, items)
+	detail, _, err := s.Services.Jastip.SessionDetail(s.ctx, jastiper, sessionID)
+	session.code = detail.Session.Code
+	return session, err
 }
 
-func (s *seeder) sessionInput() jastipusecase.SessionInput {
-	now := s.Today
+func sessionInputOf(plan sessionPlan) jastipusecase.SessionInput {
 	return jastipusecase.SessionInput{SessionInput: jastipdomain.SessionInput{
-		Title: "Jastip oleh-oleh Malang ke Jakarta", OrderDeadline: now.Add(3 * dayLength), ShopStart: now.Add(4 * dayLength),
-		ShopEnd: now.Add(5 * dayLength), ArriveFrom: now.Add(6 * dayLength), ArriveTo: now.Add(8 * dayLength),
-		Handover: jastipdomain.HandExpedit, Schemes: []string{jastipdomain.SchemeDeposit}, OrderQuota: sessionQuota, UnitQuota: sessionUnitQuota,
+		Title: plan.title, OrderDeadline: plan.deadline, ShopStart: plan.shopStart, ShopEnd: plan.shopEnd,
+		ArriveFrom: plan.arriveFrom, ArriveTo: plan.arriveTo, Handover: jastipdomain.HandExpedit,
+		Schemes: []string{jastipdomain.SchemeDeposit}, OrderQuota: sessionQuota, UnitQuota: sessionUnitQuota,
 		Terms: jastipdomain.Terms{
 			FeeModel: jastipdomain.FeePercent, FeeBPS: feeBPS, ShippingModel: jastipdomain.ShipCapped, ShippingEstimate: shippingEstimate,
 			ShippingCap: shippingCap, DepositBPS: depositBPS, CompensationBPS: compensationBPS,
 		},
-	}, Description: "Belanja oleh-oleh khas Malang dan Batu, dikirim ke Jakarta.", ApprovalMinutes: approvalMinutes}
+	}, Description: plan.description, ApprovalMinutes: plan.approvalMinutes}
 }
 
-func (s *seeder) placeOrder(sessionID uuid.UUID, items []uuid.UUID) error {
-	detail, _, err := s.Services.Jastip.SessionDetail(s.ctx, jastipusecase.Actor{UserID: s.cast.jastiper.userID}, sessionID)
-	if err != nil {
-		return fmt.Errorf("read jastip session: %w", err)
+func (s *seeder) placeOrder(session openedSession, buyer uuid.UUID, quantities []int64) (uuid.UUID, error) {
+	lines := []jastipusecase.OrderLineInput{}
+	for index, qty := range quantities {
+		if qty > 0 {
+			lines = append(lines, jastipusecase.OrderLineInput{ItemID: session.items[index], Qty: qty})
+		}
 	}
-	_, err = s.Services.Jastip.PlaceOrder(s.ctx, signerOf(s.cast.buyer), jastipusecase.OrderInput{
-		Code: detail.Session.Code, Scheme: jastipdomain.SchemeDeposit, Address: buyerAddress,
-		Lines: []jastipusecase.OrderLineInput{{ItemID: items[0], Qty: 2}, {ItemID: items[1], Qty: 1}},
+	address := buyerAddress
+	if buyer == s.cast.friend {
+		address = friendAddress
+	}
+	orderID, err := s.Services.Jastip.PlaceOrder(s.ctx, signerOf(buyer), jastipusecase.OrderInput{
+		Code: session.code, Scheme: jastipdomain.SchemeDeposit, Address: address, Lines: lines,
 	})
 	if err != nil {
-		return fmt.Errorf("place jastip order: %w", err)
+		return uuid.Nil, fmt.Errorf("place jastip order: %w", err)
 	}
-	return nil
+	return orderID, nil
 }
 
 func signerOf(userID uuid.UUID) jastipusecase.Signer {

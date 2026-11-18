@@ -16,10 +16,14 @@ import (
 	jastipdocuments "github.com/benditandayusaputra/tepati/api/internal/jastip/adapter/documents"
 	klgstore "github.com/benditandayusaputra/tepati/api/internal/klg/adapter/store"
 	klgusecase "github.com/benditandayusaputra/tepati/api/internal/klg/usecase"
+	ledgerdocuments "github.com/benditandayusaputra/tepati/api/internal/ledger/adapter/documents"
 	ledgerusecase "github.com/benditandayusaputra/tepati/api/internal/ledger/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database/dbtest"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/files"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/idgen"
+	proposaldocuments "github.com/benditandayusaputra/tepati/api/internal/proposal/adapter/documents"
+	proposalstore "github.com/benditandayusaputra/tepati/api/internal/proposal/adapter/store"
+	proposalusecase "github.com/benditandayusaputra/tepati/api/internal/proposal/usecase"
 	schedulestore "github.com/benditandayusaputra/tepati/api/internal/schedule/adapter/store"
 	scheduleusecase "github.com/benditandayusaputra/tepati/api/internal/schedule/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/testkit"
@@ -44,7 +48,13 @@ func seeding(t *testing.T) demo.Seeding {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ops.Jastip.Publisher = jastipdocuments.Publisher{Service: testkit.NewDocuments(t, pool, clock)}
+	documents := testkit.NewDocuments(t, pool, clock)
+	ops.Jastip.Publisher = jastipdocuments.Publisher{Service: documents}
+	ops.Ledger.Publisher = ledgerdocuments.Publisher{Service: documents}
+	proposals, err := proposalstore.New(pool, idgen.UUIDv7{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	storage, err := files.NewDiskStorage(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +62,11 @@ func seeding(t *testing.T) demo.Seeding {
 	uploads := fileusecase.Service{Repository: filestore.New(pool), Storage: storage, Processor: filestore.Processor{}, Clock: clock, IDs: idgen.UUIDv7{}}
 	return demo.Seeding{
 		Pool: pool, Clock: clock, Hasher: plainHasher{}, Today: seededAt,
-		Services: demo.Services{Drops: ops.Drops, Counts: ops.Counts, Settlements: ops.Settlements, Ledger: ops.Ledger, Jastip: ops.Jastip, Files: uploads},
+		Services: demo.Services{
+			Drops: ops.Drops, Counts: ops.Counts, Settlements: ops.Settlements, Ledger: ops.Ledger, Jastip: ops.Jastip, Disputes: ops.Disputes,
+			Deliveries: ops.Deliveries, Schedule: ops.Schedule, Files: uploads,
+			Proposals: &proposalusecase.Service{Store: proposals, Documents: proposaldocuments.Signer{Service: documents}, Clock: clock, IDs: idgen.UUIDv7{}},
+		},
 	}
 }
 

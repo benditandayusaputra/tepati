@@ -58,7 +58,8 @@ func runDemo(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, logger 
 		Pool: pool, Clock: clock, Hasher: newHasher(cfg), Today: today,
 		Services: demo.Services{
 			Drops: modules.drops, Counts: modules.counts, Settlements: modules.settlements, Ledger: modules.ledger,
-			Jastip: modules.jastip, Files: modules.files,
+			Jastip: modules.jastip, Disputes: modules.consigned.disputes, Deliveries: modules.deliveries, Schedule: modules.schedule,
+			Proposals: modules.consigned.proposals, Files: modules.files,
 		},
 	})
 }

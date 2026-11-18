@@ -1,8 +1,11 @@
 <script lang="ts">
-  import { minutesToClock } from '#lib/domain/zones.ts';
   import { WEEKDAYS } from '#lib/features/usaha/types.ts';
+  import Ikon from '#lib/ui/Ikon.svelte';
+  import IkonTile from '#lib/ui/IkonTile.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
-  import type { DayHours, TimeRange } from './types';
+  import BarisHari from './BarisHari.svelte';
+  import { dayModeOf, type DayMode } from './hours';
+  import type { DayHours } from './types';
 
   interface Props {
     days: DayHours[];
@@ -11,74 +14,43 @@
 
   let { days, errors }: Props = $props();
   const ORDER = [1, 2, 3, 4, 5, 6, 0];
-  const clockOf = (ranges: TimeRange[] | undefined, edge: 'start' | 'end') => {
-    const range = ranges?.[0];
-    return range ? minutesToClock(range[edge]).replace('.', ':') : '';
-  };
   const dayOf = (weekday: number) => days.find((day) => day.weekday === weekday);
+
+  let modes = $derived(ORDER.map((weekday) => dayModeOf(dayOf(weekday))));
+  let isAlwaysOpen = $derived(modes.every((mode) => mode === 'ALL_DAY'));
+
+  function openAllDay() {
+    modes = ORDER.map((): DayMode => 'ALL_DAY');
+  }
 </script>
 
 <form method="POST" action="?/hours" class="flex flex-col gap-3">
-  {#each ORDER as weekday (weekday)}
-    {@const day = dayOf(weekday)}
-    <fieldset
-      class="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-kontrol border-[1.5px] border-garis-isian p-3 tablet:grid-cols-[120px_minmax(0,1fr)_minmax(0,1fr)]"
-    >
-      <legend class="sr-only">{WEEKDAYS[weekday]}</legend>
-      <label class="flex min-h-11 items-center gap-3 font-bold">
-        <input
-          type="checkbox"
-          name="day{weekday}_is_open"
-          checked={(day?.open.length ?? 0) > 0}
-          class="size-5 accent-karbon"
-        />
-        {WEEKDAYS[weekday]}
-      </label>
-      <div class="flex items-center gap-2">
-        <label class="text-kecil" for="buka-{weekday}">Buka</label>
-        <input
-          id="buka-{weekday}"
-          type="time"
-          name="day{weekday}_open_start"
-          value={clockOf(day?.open, 'start')}
-          class="min-h-11 rounded-kontrol border-[1.5px] border-garis-isian bg-lembar px-2"
-          aria-label="Jam buka {WEEKDAYS[weekday]}"
-        />
-        <input
-          type="time"
-          name="day{weekday}_open_end"
-          value={clockOf(day?.open, 'end')}
-          class="min-h-11 rounded-kontrol border-[1.5px] border-garis-isian bg-lembar px-2"
-          aria-label="Jam tutup {WEEKDAYS[weekday]}"
-        />
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 rounded-kartu bg-salinan-jastip p-4"
+  >
+    <div class="flex min-w-0 flex-1 items-center gap-3">
+      <IkonTile name="jam" tone="jastip" />
+      <div class="min-w-0">
+        <p class="font-bold">Toko buka 24 jam?</p>
+        <p class="text-kecil text-tinta-redup">Setel semua hari sekaligus, lalu simpan.</p>
       </div>
-      <div class="flex items-center gap-2">
-        <label class="text-kecil" for="terima-{weekday}">Terima titipan</label>
-        <input
-          id="terima-{weekday}"
-          type="time"
-          name="day{weekday}_receiving_start"
-          value={clockOf(day?.receiving, 'start')}
-          class="min-h-11 rounded-kontrol border-[1.5px] border-garis-isian bg-lembar px-2"
-          aria-label="Mulai terima titipan {WEEKDAYS[weekday]}"
-        />
-        <input
-          type="time"
-          name="day{weekday}_receiving_end"
-          value={clockOf(day?.receiving, 'end')}
-          class="min-h-11 rounded-kontrol border-[1.5px] border-garis-isian bg-lembar px-2"
-          aria-label="Selesai terima titipan {WEEKDAYS[weekday]}"
-        />
-      </div>
-      {#if errors[`days.${weekday}.open`] || errors[`days.${weekday}.receiving`]}
-        <p class="text-[13px] font-semibold text-cap-merah tablet:col-span-3">
-          {errors[`days.${weekday}.open`] ?? errors[`days.${weekday}.receiving`]}
-        </p>
-      {/if}
-    </fieldset>
+    </div>
+    <Tombol variant="garis" type="button" onclick={openAllDay} disabled={isAlwaysOpen}>
+      Buka 24 jam setiap hari
+    </Tombol>
+  </div>
+  {#each ORDER as weekday, index (weekday)}
+    <BarisHari
+      {weekday}
+      dayName={WEEKDAYS[weekday] ?? ''}
+      day={dayOf(weekday)}
+      bind:mode={() => modes[index] ?? 'CLOSED', (mode) => (modes = modes.with(index, mode))}
+      error={errors[`days.${weekday}.open`] ?? errors[`days.${weekday}.receiving`]}
+    />
   {/each}
   <p class="text-kecil text-tinta-redup">
-    Kosongkan jam terima bila sama dengan jam buka. Perubahan berlaku paling cepat besok.
+    Kosongkan jam terima titipan bila sama dengan jam buka. Perubahan berlaku paling cepat besok.
   </p>
-  <Tombol type="submit">Simpan jam buka</Tombol>
+  <Tombol type="submit" class="self-start"><Ikon name="kalender" size={20} />Simpan jam buka</Tombol
+  >
 </form>

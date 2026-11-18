@@ -32,7 +32,8 @@ Mengubah pengumuman membuat nomor baru yang menggantikan yang lama. Bila perubah
 
 ## Antarmuka
 
-- `/app/jadwal` untuk toko: jam mingguan dan daftar pengumuman dengan tombol batal.
+- `/app/jadwal` untuk toko: kepala berilustrasi (IL-03) dengan ringkasan jam buka, jam mingguan, dan daftar pengumuman dengan tombol batal. Setiap hari punya pilihan Tutup, Jam tertentu, atau 24 jam, dan ada tombol "Buka 24 jam setiap hari".
+- Buka 24 jam disimpan sebagai rentang 00.00 sampai 24.00 (`0` sampai `1440` menit) tanpa kolom baru, jadi aturan ketepatan dan kalender tidak berubah. Jam terima titipan tetap bisa dibatasi. Pembacaan mode ada di `app/src/lib/features/jadwal/hours.ts`.
 - `/app/jadwal/tutup` mengumumkan tutup dan langsung menampilkan ketepatan per mitra.
 - `/app/jadwal/toko/[id]` kalender 14 hari untuk penitip mitra. Pihak lain mendapat 404.
 - `/t/[slug]` status publik "Buka", "Tutup hari ini", atau "Tutup sementara sampai ...".

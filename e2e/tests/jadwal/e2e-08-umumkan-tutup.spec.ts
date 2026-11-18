@@ -23,7 +23,10 @@ test(
     await page.goto('/app/jadwal');
     await expect(page.getByText('Semua jam dalam zona WIT.')).toBeVisible();
     await expectNoSevereA11yViolations(page);
-    await page.getByRole('checkbox', { name: 'Senin' }).check();
+    await page
+      .getByRole('group', { name: 'Senin' })
+      .getByRole('radio', { name: 'Jam tertentu' })
+      .check();
     await page.getByLabel('Jam buka Senin').fill('08:00');
     await page.getByLabel('Jam tutup Senin').fill('17:00');
     await page.getByRole('button', { name: 'Simpan jam buka' }).click();

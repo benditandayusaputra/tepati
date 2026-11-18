@@ -41,6 +41,11 @@ type settlementHarness struct {
 
 func newSettlementHarness(t *testing.T) *settlementHarness {
 	t.Helper()
+	return newSettlementHarnessIn(t, testkit.CityDenpasar)
+}
+
+func newSettlementHarnessIn(t *testing.T, consignorCity string) *settlementHarness {
+	t.Helper()
 	pool := dbtest.NewSchema(t)
 	clock := testkit.NewClock(issuedAt)
 	h := &settlementHarness{t: t, ctx: context.Background(), clock: clock, seed: testkit.Seeder{T: t, Pool: pool, At: issuedAt}}
@@ -50,7 +55,7 @@ func newSettlementHarness(t *testing.T) *settlementHarness {
 	h.store = usecase.Actor{UserID: h.seed.User("Dedi Kurniawan")}
 	h.consignor = usecase.Actor{UserID: h.seed.User("Rina Kartika")}
 	storeID := h.seed.Organization(testkit.Organization{Owner: h.store.UserID, Type: "STORE", Name: "Toko Pak Dedi", CityCode: testkit.CityDenpasar})
-	consignorID := h.seed.Organization(testkit.Organization{Owner: h.consignor.UserID, Type: "CONSIGNOR", Name: "Kue Rina", CityCode: testkit.CityDenpasar})
+	consignorID := h.seed.Organization(testkit.Organization{Owner: h.consignor.UserID, Type: "CONSIGNOR", Name: "Kue Rina", CityCode: consignorCity})
 	h.partnership = h.seed.Partnership(testkit.Partnership{StoreID: storeID, ConsignorID: consignorID})
 	h.kueID = h.seed.Product(testkit.Product{ConsignorID: consignorID, Name: "Kue Bawang 250 g", SKU: "KUE-0001", Category: "KUE_KERING_CAMILAN", ShelfLifeDays: 30})
 	h.seed.Terms(h.partnership, "ON_COUNT", testkit.Term{ProductID: h.kueID, Model: "COMMISSION", RetailPrice: 22500, CommissionBPS: 1750})
@@ -73,7 +78,8 @@ func (h *settlementHarness) sellThree() uuid.UUID {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	summaries, err := h.service.List(h.ctx, h.store, nil)
+	page, err := h.service.List(h.ctx, h.store, usecase.Filter{})
+	summaries := page.Items
 	if err != nil {
 		h.t.Fatal(err)
 	}
@@ -112,7 +118,8 @@ func TestBR_STL_08_CashOverpaymentBecomesCreditForNextSettlement(t *testing.T) {
 }
 
 func (h *settlementHarness) otherSettlement(first uuid.UUID) uuid.UUID {
-	summaries, err := h.service.List(h.ctx, h.store, nil)
+	page, err := h.service.List(h.ctx, h.store, usecase.Filter{})
+	summaries := page.Items
 	if err != nil {
 		h.t.Fatal(err)
 	}

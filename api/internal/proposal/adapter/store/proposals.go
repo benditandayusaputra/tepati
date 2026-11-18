@@ -156,6 +156,7 @@ func (r repository) ProposalsOf(ctx context.Context, orgID uuid.UUID) ([]usecase
 			ID: row.ID, Number: row.Number, Kind: row.Kind, Status: row.Status, ConsignorID: row.ConsignorOrgID,
 			StoreID: row.StoreOrgID, AwaitingOrgID: row.AwaitingOrgID, ExpiresAt: row.ExpiresAt,
 			RevisionNo: int(row.CurrentRevisionNo), UpdatedAt: row.UpdatedAt, ConsignorName: row.ConsignorName, StoreName: row.StoreName,
+			InitiatorOrgID: row.InitiatorOrgID,
 		})
 	}
 	return proposals, nil

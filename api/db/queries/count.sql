@@ -160,7 +160,7 @@ VALUES (@id, @partnership_id, @product_id, @drop_item_id, @type, @qty, @occurred
 
 -- name: ListCounts :many
 SELECT c.id, c.number, c.status, c.recorder_side, c.occurred_at, c.partnership_id, co.name AS consignor_name, s.name AS store_name,
-    p.consignor_org_id,
+    p.consignor_org_id, s.timezone AS store_timezone,
     COALESCE((SELECT sum(cl.sold_qty) FROM count_lines cl WHERE cl.count_id = c.id), 0)::bigint AS sold_qty
 FROM counts c
 JOIN partnerships p ON p.id = c.partnership_id
@@ -168,8 +168,15 @@ JOIN organizations co ON co.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
 WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
     AND (sqlc.narg(partnership_id)::uuid IS NULL OR c.partnership_id = sqlc.narg(partnership_id)::uuid)
-ORDER BY c.occurred_at DESC
-LIMIT 100;
+    AND (@status::text = '' OR c.status = @status::text)
+    AND (@query::text = '' OR c.number ILIKE '%' || @query::text || '%'
+        OR (CASE WHEN p.consignor_org_id = @org_id::uuid THEN s.name ELSE co.name END) ILIKE '%' || @query::text || '%')
+    AND (sqlc.narg(from_date)::date IS NULL OR (c.occurred_at AT TIME ZONE s.timezone)::date >= sqlc.narg(from_date)::date)
+    AND (sqlc.narg(to_date)::date IS NULL OR (c.occurred_at AT TIME ZONE s.timezone)::date <= sqlc.narg(to_date)::date)
+    AND (sqlc.narg(after_at)::timestamptz IS NULL
+        OR (c.occurred_at, c.id) < (sqlc.narg(after_at)::timestamptz, sqlc.narg(after_id)::uuid))
+ORDER BY c.occurred_at DESC, c.id DESC
+LIMIT @row_limit;
 
 -- name: StoreFaultClosures :many
 SELECT DISTINCT di.product_id, sc.number FROM drop_items di

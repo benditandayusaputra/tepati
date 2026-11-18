@@ -121,6 +121,7 @@ type ProposalRecord struct {
 	ConsignorID    uuid.UUID
 	StoreID        uuid.UUID
 	FromOrgID      uuid.UUID
+	InitiatorOrgID uuid.UUID
 	AwaitingOrgID  uuid.UUID
 	PartnershipID  *uuid.UUID
 	LedgerID       uuid.UUID

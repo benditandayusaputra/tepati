@@ -25,6 +25,12 @@ Catatan ini menjelaskan kode di `api/internal/count`, `api/internal/settlement`,
 - Setoran `DISPUTED` tidak bisa dibayar. Jatuh tempo diperpanjang sebanyak hari disanggah (BR-STL-21).
 - Rincian di `sanggahan.md`.
 
+## Daftar Hitung Sisa dan Setoran
+
+- `GET /counts` menerima `q`, `mitra`, `status`, `from`, `to`, dan `cursor` (FR-CNT-11). `GET /settlements` menerima yang sama ditambah `umur` (`OVERDUE`, `DUE_SOON`) (FR-STL-13). Keduanya berhalaman 25 baris dan setiap baris membawa `store_timezone`. Aturan bersama di `daftar.md`.
+- Dengan `umur`, daftar Setoran hanya memuat Setoran terbuka, tanpa halaman, digolongkan dengan predikat dasbor `OpenSettlement.HasAge`. Status `REPLACED` atau `PAID` tidak pernah masuk golongan umur.
+- Layar `/app/hitung` dan `/app/setoran` menampilkan daftar dengan saringan. Tab Hitung Sisa dan Setoran di detail mitra menampilkan 25 terbaru dengan tautan ke daftar lengkap.
+
 ## Belum dikerjakan
 
 - Kompensasi dan biaya tambahan masih 0. Tabel `settlement_charges` dan `settlement_adjustments` sudah ada.
@@ -36,3 +42,4 @@ Catatan ini menjelaskan kode di `api/internal/count`, `api/internal/settlement`,
 - Domain: `TestBR_CNT_08_ExampleSection13`, `TestBR_STL_04_Table14_5`, `TestBR_STL_06_08_09_CashRoundingCases`, `TestBR_STL_05_CreditNeverMakesBillNegative`, `TestBR_STL_14_PeriodBoundariesPerZone`.
 - Vektor emas: `TestBR_STL_17_MoneyGoldenVectorsShared` dan `app/src/lib/domain/consignment.test.ts`.
 - Integrasi: `TestFR_STL_01_AlurC_CountIssuesSettlementOnCount`, `TestBR_CNT_ConcurrentCountsSecondGetsStockChanged`, `TestBR_DRP_10_EC_10_PendingWaybillBlocksStoreCount`, `TestFR_STL_02_WeeklySettlementIssuedMondayAfterPeriod`, `TestBR_STL_10_PaymentFlow`, `TestBR_STL_08_CashOverpaymentBecomesCreditForNextSettlement`, `TestBR_STL_09_ShortCashClosedWithWriteOff`, `TestBR_STL_12_ConsignorRejectsThenConfirms`, `TestBR_STL_IsolationOtherBusinessGetsNotFound`.
+- Integrasi daftar: `TestFR_CNT_11_ListFiltersPartnerDateAndStatus`, `TestSpec26_8_CountListAfterCursorSkipsNewer`, `TestBR_AUTHZ_02_CountListWithForeignPartnerIsEmpty`, `TestFR_STL_13_ListFiltersByStatusAgeAndText`, `TestBR_ORG_08_SettlementListDatesUseStoreZone`, `TestSpec26_8_SettlementListPagesWithoutGapsOrRepeats`, `TestBR_AUTHZ_02_SettlementListWithForeignPartnerIsEmpty`.

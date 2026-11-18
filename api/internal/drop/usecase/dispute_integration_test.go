@@ -28,7 +28,8 @@ func (h *dropHarness) shortReceipt(declared, received int) (uuid.UUID, uuid.UUID
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	records, _, err := h.disputes.List(h.ctx, disputeusecase.Actor{UserID: h.store.UserID}, disputeusecase.Filter{SubjectID: &id})
+	page, _, err := h.disputes.List(h.ctx, disputeusecase.Actor{UserID: h.store.UserID}, disputeusecase.Filter{SubjectID: &id})
+	records := page.Items
 	if err != nil || len(records) != 1 {
 		h.t.Fatalf("receipt disputes = %d, %v", len(records), err)
 	}

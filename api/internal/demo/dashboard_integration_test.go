@@ -80,7 +80,8 @@ func (c dashboardCheck) matchesBooks(owner demoOwner) {
 
 func (c dashboardCheck) openSettlementsRemaining(owner demoOwner) int64 {
 	c.t.Helper()
-	summaries, err := c.seed.Services.Settlements.List(c.ctx, settlementusecase.Actor{UserID: owner.userID}, nil)
+	page, err := c.seed.Services.Settlements.List(c.ctx, settlementusecase.Actor{UserID: owner.userID}, settlementusecase.Filter{})
+	summaries := page.Items
 	if err != nil {
 		c.t.Fatal(err)
 	}

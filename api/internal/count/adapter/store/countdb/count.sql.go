@@ -614,7 +614,7 @@ func (q *Queries) ListCountLines(ctx context.Context, countID uuid.UUID) ([]List
 
 const listCounts = `-- name: ListCounts :many
 SELECT c.id, c.number, c.status, c.recorder_side, c.occurred_at, c.partnership_id, co.name AS consignor_name, s.name AS store_name,
-    p.consignor_org_id,
+    p.consignor_org_id, s.timezone AS store_timezone,
     COALESCE((SELECT sum(cl.sold_qty) FROM count_lines cl WHERE cl.count_id = c.id), 0)::bigint AS sold_qty
 FROM counts c
 JOIN partnerships p ON p.id = c.partnership_id
@@ -622,13 +622,27 @@ JOIN organizations co ON co.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
 WHERE $1::uuid IN (p.consignor_org_id, p.store_org_id)
     AND ($2::uuid IS NULL OR c.partnership_id = $2::uuid)
-ORDER BY c.occurred_at DESC
-LIMIT 100
+    AND ($3::text = '' OR c.status = $3::text)
+    AND ($4::text = '' OR c.number ILIKE '%' || $4::text || '%'
+        OR (CASE WHEN p.consignor_org_id = $1::uuid THEN s.name ELSE co.name END) ILIKE '%' || $4::text || '%')
+    AND ($5::date IS NULL OR (c.occurred_at AT TIME ZONE s.timezone)::date >= $5::date)
+    AND ($6::date IS NULL OR (c.occurred_at AT TIME ZONE s.timezone)::date <= $6::date)
+    AND ($7::timestamptz IS NULL
+        OR (c.occurred_at, c.id) < ($7::timestamptz, $8::uuid))
+ORDER BY c.occurred_at DESC, c.id DESC
+LIMIT $9
 `
 
 type ListCountsParams struct {
 	OrgID         uuid.UUID
 	PartnershipID *uuid.UUID
+	Status        string
+	Query         string
+	FromDate      *time.Time
+	ToDate        *time.Time
+	AfterAt       *time.Time
+	AfterID       *uuid.UUID
+	RowLimit      int32
 }
 
 type ListCountsRow struct {
@@ -641,11 +655,22 @@ type ListCountsRow struct {
 	ConsignorName  string
 	StoreName      string
 	ConsignorOrgID uuid.UUID
+	StoreTimezone  string
 	SoldQty        int64
 }
 
 func (q *Queries) ListCounts(ctx context.Context, arg ListCountsParams) ([]ListCountsRow, error) {
-	rows, err := q.db.Query(ctx, listCounts, arg.OrgID, arg.PartnershipID)
+	rows, err := q.db.Query(ctx, listCounts,
+		arg.OrgID,
+		arg.PartnershipID,
+		arg.Status,
+		arg.Query,
+		arg.FromDate,
+		arg.ToDate,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -663,6 +688,7 @@ func (q *Queries) ListCounts(ctx context.Context, arg ListCountsParams) ([]ListC
 			&i.ConsignorName,
 			&i.StoreName,
 			&i.ConsignorOrgID,
+			&i.StoreTimezone,
 			&i.SoldQty,
 		); err != nil {
 			return nil, err

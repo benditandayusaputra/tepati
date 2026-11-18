@@ -10,6 +10,7 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/dispute/adapter/store/disputedb"
 	"github.com/benditandayusaputra/tepati/api/internal/dispute/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/dispute/usecase"
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database"
 )
 
@@ -68,8 +69,12 @@ func (r repository) CorrectionOf(ctx context.Context, disputeID uuid.UUID) (*use
 	}, nil
 }
 
-func (r repository) List(ctx context.Context, orgID uuid.UUID, filter usecase.Filter) ([]usecase.Record, error) {
-	rows, err := r.queries.ListDisputes(ctx, disputedb.ListDisputesParams{OrgID: orgID, PartnershipID: filter.PartnershipID, SubjectID: filter.SubjectID})
+func (r repository) List(ctx context.Context, query usecase.DisputeQuery) ([]usecase.Record, error) {
+	afterAt, afterID := database.AfterOf(query.After)
+	rows, err := r.queries.ListDisputes(ctx, disputedb.ListDisputesParams{
+		OrgID: query.OrgID, PartnershipID: query.PartnershipID, SubjectID: query.SubjectID, Statuses: query.Statuses, Query: query.Text,
+		FromDate: query.FromDate, ToDate: query.ToDate, AfterAt: afterAt, AfterID: afterID, RowLimit: kernel.ListFetchLimit,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("list disputes: %w", err)
 	}

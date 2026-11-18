@@ -116,7 +116,7 @@ SELECT EXISTS (
 
 -- name: ListDrops :many
 SELECT d.id, d.number, d.status, d.recorder_side, d.occurred_at, d.partnership_id, d.delivery_method,
-    c.name AS consignor_name, s.name AS store_name, p.consignor_org_id,
+    c.name AS consignor_name, s.name AS store_name, p.consignor_org_id, s.timezone AS store_timezone,
     (SELECT COALESCE(sum(di.qty_declared), 0) FROM drop_items di WHERE di.drop_id = d.id)::bigint AS qty_declared
 FROM drops d
 JOIN partnerships p ON p.id = d.partnership_id
@@ -125,8 +125,14 @@ JOIN organizations s ON s.id = p.store_org_id
 WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
     AND (sqlc.narg(partnership_id)::uuid IS NULL OR d.partnership_id = sqlc.narg(partnership_id)::uuid)
     AND (@status::text = '' OR d.status = @status::text)
-ORDER BY d.occurred_at DESC
-LIMIT 100;
+    AND (@query::text = '' OR d.number ILIKE '%' || @query::text || '%'
+        OR (CASE WHEN p.consignor_org_id = @org_id::uuid THEN s.name ELSE c.name END) ILIKE '%' || @query::text || '%')
+    AND (sqlc.narg(from_date)::date IS NULL OR (d.occurred_at AT TIME ZONE s.timezone)::date >= sqlc.narg(from_date)::date)
+    AND (sqlc.narg(to_date)::date IS NULL OR (d.occurred_at AT TIME ZONE s.timezone)::date <= sqlc.narg(to_date)::date)
+    AND (sqlc.narg(after_at)::timestamptz IS NULL
+        OR (d.occurred_at, d.id) < (sqlc.narg(after_at)::timestamptz, sqlc.narg(after_id)::uuid))
+ORDER BY d.occurred_at DESC, d.id DESC
+LIMIT @row_limit;
 
 -- name: GetDropPartnership :one
 SELECT partnership_id, store_org_id FROM drops WHERE id = @id;

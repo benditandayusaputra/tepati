@@ -557,13 +557,29 @@ JOIN organizations c ON c.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
 WHERE $1::uuid IN (p.consignor_org_id, p.store_org_id)
     AND ($2::uuid IS NULL OR st.partnership_id = $2::uuid)
-ORDER BY st.issued_at DESC
-LIMIT 100
+    AND ($3::text = '' OR st.status = $3::text)
+    AND (NOT $4::boolean OR st.status IN ('ISSUED', 'PARTIALLY_PAID', 'DISPUTED'))
+    AND ($5::text = '' OR st.number ILIKE '%' || $5::text || '%'
+        OR (CASE WHEN p.store_org_id = $1::uuid THEN c.name ELSE s.name END) ILIKE '%' || $5::text || '%')
+    AND ($6::date IS NULL OR (st.issued_at AT TIME ZONE s.timezone)::date >= $6::date)
+    AND ($7::date IS NULL OR (st.issued_at AT TIME ZONE s.timezone)::date <= $7::date)
+    AND ($8::timestamptz IS NULL
+        OR (st.issued_at, st.id) < ($8::timestamptz, $9::uuid))
+ORDER BY st.issued_at DESC, st.id DESC
+LIMIT $10
 `
 
 type ListSettlementsParams struct {
 	OrgID         uuid.UUID
 	PartnershipID *uuid.UUID
+	Status        string
+	IsOpenOnly    bool
+	Query         string
+	FromDate      *time.Time
+	ToDate        *time.Time
+	AfterAt       *time.Time
+	AfterID       *uuid.UUID
+	RowLimit      int32
 }
 
 type ListSettlementsRow struct {
@@ -583,7 +599,18 @@ type ListSettlementsRow struct {
 }
 
 func (q *Queries) ListSettlements(ctx context.Context, arg ListSettlementsParams) ([]ListSettlementsRow, error) {
-	rows, err := q.db.Query(ctx, listSettlements, arg.OrgID, arg.PartnershipID)
+	rows, err := q.db.Query(ctx, listSettlements,
+		arg.OrgID,
+		arg.PartnershipID,
+		arg.Status,
+		arg.IsOpenOnly,
+		arg.Query,
+		arg.FromDate,
+		arg.ToDate,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

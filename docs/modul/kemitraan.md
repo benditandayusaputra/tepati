@@ -26,6 +26,9 @@ Tambah produk ke kemitraan yang sudah berjalan memakai ajuan jenis adendum dan m
 - `GET /partnerships` dan `GET /partnerships/:id` untuk daftar dan detail dengan tab Kesepakatan, stok, catatan titipan, dan setoran.
 - Hanya toko yang mengatur tampil atau tidaknya kemitraan di halaman publik (FR-PRT-03).
 - Permintaan mengakhiri bisa ditarik. `BlockersOf` menampilkan langkah yang masih tersisa, misalnya stok di toko atau setoran belum lunas (FR-PRT-04).
+- `open_disputes` di `GET /partnerships` menghitung sanggahan aktif: `OPEN`, `COUNTERED`, dan `ESCALATED` (FR-PRT-01). Sebelumnya hanya `OPEN`.
+- `GET /proposals` dan `GET /proposals/:id` menambah `is_incoming`: benar bila revisi 1 ditulis pihak lain. Arah diambil dari penulis revisi pertama, bukan `from_org_id` yang berganti setiap revisi (FR-PRP-08).
+- Layar `/app/mitra` dan `/app/ajuan` menyaring di `load` (nama, status, arah). Aturan bersama di `daftar.md`.
 
 ## Belum dikerjakan
 
@@ -35,5 +38,5 @@ Tambah produk ke kemitraan yang sudah berjalan memakai ajuan jenis adendum dan m
 ## Uji
 
 - Domain: `TestFR_DOC_03_BR_AGR_06_SummaryShowsCutoffAndFailedFee`, `TestFR_PRP_06_RevisionDiffMarksChangedRows`, `TestFR_AGR_02_UnitSharesPerModel`, `TestBR_NED_02_MessageRejectsContacts`.
-- Integrasi: `TestE2E_03_AlurA_CounterThenAcceptCreatesPartnership`, `TestBR_PRP_11_EC_01_ConcurrentAcceptsProcessOnce`, `TestBR_PRP_04_05_OnePairOneOpenProposalAndPartnership`, `TestBR_PRP_08_ExpiresFourteenDaysAfterLastRevision`, `TestBR_PRP_IsolationOtherBusinessGetsNotFound`, `TestFR_PRP_11_AddProductCreatesAddendumAndNextVersion`, `TestFR_PRT_04_BlockersListRemainingSteps`.
+- Integrasi: `TestE2E_03_AlurA_CounterThenAcceptCreatesPartnership`, `TestBR_PRP_11_EC_01_ConcurrentAcceptsProcessOnce`, `TestBR_PRP_04_05_OnePairOneOpenProposalAndPartnership`, `TestBR_PRP_08_ExpiresFourteenDaysAfterLastRevision`, `TestBR_PRP_IsolationOtherBusinessGetsNotFound`, `TestFR_PRP_11_AddProductCreatesAddendumAndNextVersion`, `TestFR_PRT_04_BlockersListRemainingSteps`, `TestFR_PRT_01_OpenDisputesCountEscalatedNotWithdrawn`, `TestFR_PRP_08_ListKeepsDirectionAfterRevision`.
 - E2E: `e2e/tests/ajuan/e2e-03-alur-a.spec.ts`.

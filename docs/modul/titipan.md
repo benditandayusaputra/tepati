@@ -24,6 +24,12 @@ Catatan ini menjelaskan kode di `api/internal/drop`, `api/internal/stock`, serta
 - `GET /stock`, `/stock/partnerships/:id`, dan `/stock/partnerships/:id/products/:product` hanya membaca. Usaha yang bukan pihak kemitraan mendapat 404 (BR-AUTHZ-02).
 - Bukti terima disimpan lewat antrean luring bersama fotonya, sama seperti Titipan Masuk (lihat `publik.md`).
 
+## Daftar Titipan dan stok gabungan
+
+- `GET /drops` menerima `q`, `mitra`, `status`, `from`, `to`, dan `cursor`, berhalaman 25 baris, dan setiap baris membawa `store_timezone` (FR-DRP-10). Aturan bersama di `daftar.md`.
+- `GET /stock` menambah `shelf_life_days`, `nearest_expiry` (kedaluwarsa terdekat dari batch yang masih bersisa, `null` bila tidak ada), dan `status` dari `stockdomain.BatchStatus` pada tanggal lokal usaha (FR-STK-05).
+- Layar `/app/titipan` menampilkan daftar dengan saringan. Kartu stok `/app/stok/[mitra]/[produk]` membaca tiga titik akhir yang sudah ada dan menggabungkan mutasi per dokumen sumber dan jenis (FR-STK-04).
+
 ## Belum dikerjakan
 
 - Penyelesaian sanggahan lengkap menunggu K-21. Saat ini sanggahan hanya dibuka dan tercatat.
@@ -33,5 +39,6 @@ Catatan ini menjelaskan kode di `api/internal/drop`, `api/internal/stock`, serta
 
 - Domain: `TestBR_DRP_15_DeemedWindowSkipsClosedDays`, `TestBR_DRP_21_EC_84_WaybillTooEarly`, `TestBR_DRP_19_ShortfallReason`, `TestBR_STK_02_FEFOExampleSection12`, `TestBR_STK_04_BatchStatusThresholds`.
 - Integrasi: `TestFR_DRP_01_StoreRecordsTwentyAndStockRises`, `TestBR_DRP_07_SameKeyCreatesOneDrop`, `TestBR_DRP_08_StoreRecordDeemedAfterFortyEightHours`, `TestE2E_09_EC_82_WaybillShortfallOpensDispute`, `TestEC_80_WaybillNeverArrivesCancelledAfterSeventyTwoHours`, `TestEC_83_GalleryPhotoRejectedForDispatch`, `TestEC_84_WaybillSixHoursBeforeReceivingRejected`, `TestEC_85_InPersonReceiptConfirmsShortfallWithoutDispute`, `TestBR_DRP_01_RulesAndIsolation`.
-- Integrasi stok: `TestBR_AUTHZ_02_OutsiderGetsNotFoundForPartnershipStock`.
+- Integrasi stok: `TestBR_AUTHZ_02_OutsiderGetsNotFoundForPartnershipStock`, `TestFR_STK_05_CombinedStockShowsNearestExpiryAndStatus`.
+- Integrasi daftar: `TestFR_DRP_10_ListFiltersPartnerStatusDateAndNumber`, `TestSpec26_8_DropListPagesWithoutGapsOrRepeats`, `TestBR_AUTHZ_02_DropListWithForeignPartnerIsEmpty`.
 - E2E: `e2e/tests/titipan/e2e-09-alur-j.spec.ts`, `e2e/tests/pwa/e2e-22-luring.spec.ts`, `e2e/tests/keamanan/e2e-24-isolasi.spec.ts`.

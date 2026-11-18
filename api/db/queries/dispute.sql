@@ -80,5 +80,12 @@ JOIN organizations c ON c.id = p.consignor_org_id
 WHERE @org_id::uuid IN (p.store_org_id, p.consignor_org_id)
     AND (sqlc.narg(partnership_id)::uuid IS NULL OR d.partnership_id = sqlc.narg(partnership_id)::uuid)
     AND (sqlc.narg(subject_id)::uuid IS NULL OR d.subject_id = sqlc.narg(subject_id)::uuid)
-ORDER BY d.created_at DESC
-LIMIT 100;
+    AND (cardinality(@statuses::text[]) = 0 OR d.status = ANY(@statuses::text[]))
+    AND (@query::text = '' OR d.number ILIKE '%' || @query::text || '%' OR d.subject_number ILIKE '%' || @query::text || '%'
+        OR (CASE WHEN p.store_org_id = @org_id::uuid THEN c.name ELSE s.name END) ILIKE '%' || @query::text || '%')
+    AND (sqlc.narg(from_date)::date IS NULL OR (d.created_at AT TIME ZONE s.timezone)::date >= sqlc.narg(from_date)::date)
+    AND (sqlc.narg(to_date)::date IS NULL OR (d.created_at AT TIME ZONE s.timezone)::date <= sqlc.narg(to_date)::date)
+    AND (sqlc.narg(after_at)::timestamptz IS NULL
+        OR (d.created_at, d.id) < (sqlc.narg(after_at)::timestamptz, sqlc.narg(after_id)::uuid))
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT @row_limit;

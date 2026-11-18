@@ -320,14 +320,28 @@ JOIN organizations c ON c.id = p.consignor_org_id
 WHERE $1::uuid IN (p.store_org_id, p.consignor_org_id)
     AND ($2::uuid IS NULL OR d.partnership_id = $2::uuid)
     AND ($3::uuid IS NULL OR d.subject_id = $3::uuid)
-ORDER BY d.created_at DESC
-LIMIT 100
+    AND (cardinality($4::text[]) = 0 OR d.status = ANY($4::text[]))
+    AND ($5::text = '' OR d.number ILIKE '%' || $5::text || '%' OR d.subject_number ILIKE '%' || $5::text || '%'
+        OR (CASE WHEN p.store_org_id = $1::uuid THEN c.name ELSE s.name END) ILIKE '%' || $5::text || '%')
+    AND ($6::date IS NULL OR (d.created_at AT TIME ZONE s.timezone)::date >= $6::date)
+    AND ($7::date IS NULL OR (d.created_at AT TIME ZONE s.timezone)::date <= $7::date)
+    AND ($8::timestamptz IS NULL
+        OR (d.created_at, d.id) < ($8::timestamptz, $9::uuid))
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT $10
 `
 
 type ListDisputesParams struct {
 	OrgID         uuid.UUID
 	PartnershipID *uuid.UUID
 	SubjectID     *uuid.UUID
+	Statuses      []string
+	Query         string
+	FromDate      *time.Time
+	ToDate        *time.Time
+	AfterAt       *time.Time
+	AfterID       *uuid.UUID
+	RowLimit      int32
 }
 
 type ListDisputesRow struct {
@@ -341,7 +355,18 @@ type ListDisputesRow struct {
 }
 
 func (q *Queries) ListDisputes(ctx context.Context, arg ListDisputesParams) ([]ListDisputesRow, error) {
-	rows, err := q.db.Query(ctx, listDisputes, arg.OrgID, arg.PartnershipID, arg.SubjectID)
+	rows, err := q.db.Query(ctx, listDisputes,
+		arg.OrgID,
+		arg.PartnershipID,
+		arg.SubjectID,
+		arg.Statuses,
+		arg.Query,
+		arg.FromDate,
+		arg.ToDate,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

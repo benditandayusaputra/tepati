@@ -637,10 +637,12 @@ func (q *Queries) ListProductsByID(ctx context.Context, arg ListProductsByIDPara
 
 const listProposalsForOrg = `-- name: ListProposalsForOrg :many
 SELECT p.id, p.number, p.kind, p.status, p.consignor_org_id, p.store_org_id, p.awaiting_org_id, p.expires_at,
-    p.current_revision_no, p.updated_at, c.name AS consignor_name, s.name AS store_name
+    p.current_revision_no, p.updated_at, c.name AS consignor_name, s.name AS store_name,
+    first.author_org_id AS initiator_org_id
 FROM proposals p
 JOIN organizations c ON c.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
+JOIN proposal_revisions first ON first.proposal_id = p.id AND first.revision_no = 1
 WHERE $1::uuid IN (p.consignor_org_id, p.store_org_id)
 ORDER BY (p.status = 'OPEN') DESC, p.updated_at DESC
 LIMIT 100
@@ -659,6 +661,7 @@ type ListProposalsForOrgRow struct {
 	UpdatedAt         time.Time
 	ConsignorName     string
 	StoreName         string
+	InitiatorOrgID    uuid.UUID
 }
 
 func (q *Queries) ListProposalsForOrg(ctx context.Context, orgID uuid.UUID) ([]ListProposalsForOrgRow, error) {
@@ -683,6 +686,7 @@ func (q *Queries) ListProposalsForOrg(ctx context.Context, orgID uuid.UUID) ([]L
 			&i.UpdatedAt,
 			&i.ConsignorName,
 			&i.StoreName,
+			&i.InitiatorOrgID,
 		); err != nil {
 			return nil, err
 		}

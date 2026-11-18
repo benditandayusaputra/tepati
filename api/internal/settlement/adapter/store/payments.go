@@ -190,8 +190,12 @@ func (r repository) Payments(ctx context.Context, settlementID uuid.UUID) ([]use
 	return payments, nil
 }
 
-func (r repository) Settlements(ctx context.Context, orgID uuid.UUID, partnershipID *uuid.UUID) ([]usecase.SettlementRecord, error) {
-	rows, err := r.queries.ListSettlements(ctx, settlementdb.ListSettlementsParams{OrgID: orgID, PartnershipID: partnershipID})
+func (r repository) Settlements(ctx context.Context, query usecase.SettlementQuery) ([]usecase.SettlementRecord, error) {
+	afterAt, afterID := database.AfterOf(query.After)
+	rows, err := r.queries.ListSettlements(ctx, settlementdb.ListSettlementsParams{
+		OrgID: query.OrgID, PartnershipID: query.PartnershipID, Status: query.Status, IsOpenOnly: query.IsOpenOnly, Query: query.Text,
+		FromDate: query.FromDate, ToDate: query.ToDate, AfterAt: afterAt, AfterID: afterID, RowLimit: query.Limit,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("list settlements: %w", err)
 	}

@@ -50,11 +50,15 @@ func (h *Handler) actor(c fiber.Ctx) usecase.Actor {
 }
 
 func (h *Handler) list(c fiber.Ctx) error {
-	records, err := h.service.List(c.Context(), h.actor(c))
+	listFilter, err := httpx.ListFilterOf(c)
+	if err != nil {
+		return h.responder.Error(c, h.logger, err)
+	}
+	page, err := h.service.List(c.Context(), h.actor(c), usecase.Filter{Status: c.Query("status"), List: listFilter})
 	if err != nil {
 		return h.fail(c, err)
 	}
-	return h.responder.OK(c, summariesOf(records))
+	return h.responder.Page(c, summariesOf(page.Items), page.Next)
 }
 
 func (h *Handler) detail(c fiber.Ctx) error {

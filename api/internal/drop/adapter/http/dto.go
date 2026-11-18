@@ -7,6 +7,7 @@ import (
 
 	"github.com/benditandayusaputra/tepati/api/internal/drop/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/kernel"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/httpx"
 )
 
 const dateLayout = "2006-01-02"
@@ -83,6 +84,7 @@ type summaryView struct {
 	PartnerName    string    `json:"partner_name"`
 	DeliveryMethod string    `json:"delivery_method"`
 	QtyDeclared    int       `json:"qty_declared"`
+	StoreTimezone  string    `json:"store_timezone"`
 }
 
 func summaryViewOf(drop usecase.DropRecord, orgID uuid.UUID) summaryView {
@@ -93,6 +95,7 @@ func summaryViewOf(drop usecase.DropRecord, orgID uuid.UUID) summaryView {
 	return summaryView{
 		ID: drop.ID, Number: drop.Number, Status: drop.Status, RecorderSide: drop.RecorderSide, OccurredAt: drop.OccurredAt,
 		PartnershipID: drop.PartnershipID, PartnerName: partner, DeliveryMethod: drop.DeliveryMethod, QtyDeclared: drop.QtyDeclared,
+		StoreTimezone: httpx.ZoneName(drop.StoreZone),
 	}
 }
 
@@ -126,14 +129,10 @@ func formViewOf(sheet usecase.Sheet) formView {
 			RetailPrice: term.RetailPrice, DepositPrice: term.DepositPrice, CommissionBPS: term.CommissionBPS,
 		})
 	}
-	view := formView{
+	return formView{
 		PartnershipID: sheet.Partnership.ID, Status: sheet.Partnership.Status, ConsignorName: sheet.Partnership.ConsignorName,
-		StoreName: sheet.Partnership.StoreName, Terms: terms,
+		StoreName: sheet.Partnership.StoreName, StoreTimezone: httpx.ZoneName(sheet.Partnership.StoreZone), Terms: terms,
 	}
-	if sheet.Partnership.StoreZone != nil {
-		view.StoreTimezone = sheet.Partnership.StoreZone.String()
-	}
-	return view
 }
 
 type itemView struct {
@@ -167,7 +166,6 @@ type detailView struct {
 	MySide          string         `json:"my_side"`
 	ConsignorName   string         `json:"consignor_name"`
 	StoreName       string         `json:"store_name"`
-	StoreTimezone   string         `json:"store_timezone"`
 	Courier         courierRequest `json:"courier"`
 	DispatchedAt    *time.Time     `json:"dispatched_at"`
 	ArrivedAt       *time.Time     `json:"arrived_at"`
@@ -199,9 +197,6 @@ func detailViewOf(detail usecase.Detail) detailView {
 		CanConfirm: detail.CanConfirm, CanCancel: detail.CanCancel, CanReceive: detail.CanReceive, CanMarkArrived: detail.CanMarkArrive,
 		DeemedAt: detail.DeemedAt, TransitTaskAt: detail.TransitTaskAt, PartnerOrgCheck: drop.ConsignorID,
 		Items: []itemView{}, Events: []eventView{}, Evidence: []evidenceView{},
-	}
-	if drop.StoreZone != nil {
-		view.StoreTimezone = drop.StoreZone.String()
 	}
 	for _, item := range detail.Items {
 		view.Items = append(view.Items, itemView{

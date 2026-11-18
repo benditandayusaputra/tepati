@@ -23,7 +23,8 @@ func signer(actor usecase.Actor) disputeusecase.Actor {
 
 func (h *countHarness) disputeOf(countID uuid.UUID) disputeusecase.Record {
 	h.t.Helper()
-	records, _, err := h.disputes.List(h.ctx, signer(h.store), disputeusecase.Filter{SubjectID: &countID})
+	page, _, err := h.disputes.List(h.ctx, signer(h.store), disputeusecase.Filter{SubjectID: &countID})
+	records := page.Items
 	if err != nil || len(records) != 1 {
 		h.t.Fatalf("disputes of count = %d, %v", len(records), err)
 	}
@@ -32,7 +33,8 @@ func (h *countHarness) disputeOf(countID uuid.UUID) disputeusecase.Record {
 
 func (h *countHarness) settlementAmounts() map[string]int64 {
 	h.t.Helper()
-	summaries, err := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), nil)
+	page, err := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), settlementusecase.Filter{})
+	summaries := page.Items
 	if err != nil {
 		h.t.Fatal(err)
 	}

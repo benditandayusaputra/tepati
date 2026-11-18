@@ -88,6 +88,7 @@ type summaryView struct {
 	Status      string    `json:"status"`
 	OtherName   string    `json:"other_name"`
 	IsMyTurn    bool      `json:"is_my_turn"`
+	IsIncoming  bool      `json:"is_incoming"`
 	RevisionNo  int       `json:"revision_no"`
 	ExpiresAt   time.Time `json:"expires_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
@@ -99,6 +100,7 @@ func summaryViewOf(summary usecase.Summary) summaryView {
 	return summaryView{
 		ID: summary.ID, Number: summary.Number, Kind: summary.Kind, Status: summary.Status, OtherName: summary.OtherName,
 		IsMyTurn: summary.IsMyTurn, RevisionNo: summary.RevisionNo, ExpiresAt: summary.ExpiresAt, UpdatedAt: summary.UpdatedAt,
+		IsIncoming:  summary.IsIncoming,
 		ConsignorID: summary.ConsignorID, StoreID: summary.StoreID,
 	}
 }

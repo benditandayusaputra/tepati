@@ -54,16 +54,22 @@ func idOf(c fiber.Ctx) (uuid.UUID, error) {
 }
 
 func (h *Handler) list(c fiber.Ctx) error {
-	var partnershipID *uuid.UUID
-	if id, err := uuid.Parse(c.Query("mitra")); err == nil {
-		partnershipID = &id
+	listFilter, err := httpx.ListFilterOf(c)
+	if err != nil {
+		return h.responder.Error(c, h.logger, err)
 	}
-	summaries, err := h.service.List(c.Context(), actorOf(c), partnershipID)
-	views := make([]summaryView, 0, len(summaries))
-	for _, summary := range summaries {
+	filter := usecase.Filter{
+		PartnershipID: httpx.OptionalID(c.Query("mitra")), Status: c.Query("status"), Age: c.Query("umur"), List: listFilter,
+	}
+	page, err := h.service.List(c.Context(), actorOf(c), filter)
+	if err != nil {
+		return h.responder.Error(c, h.logger, err)
+	}
+	views := make([]summaryView, 0, len(page.Items))
+	for _, summary := range page.Items {
 		views = append(views, summaryViewOf(summary))
 	}
-	return h.responder.Result(c, h.logger, views, err)
+	return h.responder.Page(c, views, page.Next)
 }
 
 func (h *Handler) get(c fiber.Ctx) error {

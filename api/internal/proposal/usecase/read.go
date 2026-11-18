@@ -10,8 +10,17 @@ import (
 
 type Summary struct {
 	ProposalRecord
-	IsMyTurn  bool
-	OtherName string
+	IsMyTurn   bool
+	IsIncoming bool
+	OtherName  string
+}
+
+func summaryOf(proposal ProposalRecord, ownID uuid.UUID) Summary {
+	return Summary{
+		ProposalRecord: proposal, OtherName: proposal.nameOf(proposal.otherParty(ownID)),
+		IsMyTurn:   proposal.Status == domain.StatusOpen && proposal.AwaitingOrgID == ownID,
+		IsIncoming: proposal.InitiatorOrgID != ownID,
+	}
 }
 
 func (s *Service) List(ctx context.Context, actor Actor) ([]Summary, error) {
@@ -26,10 +35,7 @@ func (s *Service) List(ctx context.Context, actor Actor) ([]Summary, error) {
 	}
 	summaries := make([]Summary, 0, len(proposals))
 	for _, proposal := range proposals {
-		summaries = append(summaries, Summary{
-			ProposalRecord: proposal, OtherName: proposal.nameOf(proposal.otherParty(own.ID)),
-			IsMyTurn: proposal.Status == domain.StatusOpen && proposal.AwaitingOrgID == own.ID,
-		})
+		summaries = append(summaries, summaryOf(proposal, own.ID))
 	}
 	return summaries, nil
 }
@@ -61,13 +67,10 @@ func (s *Service) Get(ctx context.Context, actor Actor, proposalID uuid.UUID) (D
 	if err != nil {
 		return Detail{}, err
 	}
-	detail := Detail{
-		Summary: Summary{
-			ProposalRecord: proposal, OtherName: proposal.nameOf(proposal.otherParty(own.ID)),
-			IsMyTurn: proposal.Status == domain.StatusOpen && proposal.AwaitingOrgID == own.ID,
-		},
-		Revisions: revisionViews(revisions), MySide: own.Type,
+	if len(revisions) > 0 {
+		proposal.InitiatorOrgID = revisions[0].AuthorOrgID
 	}
+	detail := Detail{Summary: summaryOf(proposal, own.ID), Revisions: revisionViews(revisions), MySide: own.Type}
 	if len(revisions) > 0 {
 		current := revisions[len(revisions)-1]
 		detail.Text = domain.BuildAgreementText(current.Terms, current.domainItems())

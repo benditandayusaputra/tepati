@@ -38,6 +38,7 @@ Akibat sanggahan diterapkan oleh modul pemilik catatan lewat antarmuka `Subject`
 - `/app/sanggahan` daftar, `/app/sanggahan/[id]` rincian dengan hitung mundur, riwayat putaran, tindakan sesuai giliran, dan Berita Acara.
 - `FormPenolakan` dipakai di halaman Hitung Sisa dan titipan. Halaman Setoran punya panel Tolak Setoran untuk penitip dan Sanggah Setoran untuk toko. Hitungan yang sudah lewat jendela 48 jam tampil "Hitungan ini sudah sesuai sejak {waktu}" (BR-STL-19).
 - Kotak Tugas memuat `DISPUTE_RESPOND`, `DISPUTE_WAITING`, dan `DISPUTE_ESCALATED`.
+- `GET /disputes` menerima `q` (nomor sanggahan, nomor catatan, nama mitra), `mitra`, `subjek`, `status` (`ACTIVE` untuk OPEN, COUNTERED, ESCALATED; `CLOSED` untuk enam status selesai; kelompok lain `OPTION_UNKNOWN`), `from`, `to` (tanggal dibuka di zona toko), dan `cursor`. Berhalaman 25 baris, setiap baris membawa `store_timezone` (FR-DSP-08). Kelompok ada di `dispute/domain/groups.go`. Aturan bersama di `daftar.md`.
 
 ## Belum dikerjakan
 
@@ -49,5 +50,6 @@ Akibat sanggahan diterapkan oleh modul pemilik catatan lewat antarmuka `Subject`
 ## Uji
 
 - Domain: `TestBR_DSP_15_ValidTransitionsOfSection15_4`, `TestBR_DSP_15_InvalidTransitionsAreRejected`, `TestBR_DSP_04_TwoProposalsPerSideThenEscalated`, `TestDSP_15_3_CountRejectionBounds`, `TestDSP_15_3_ToleranceTwoUnitsOrTenPercent`.
-- Integrasi: `TestE2E_05_AlurD_ReturnedCorrectionIssuesSupplementary`, `TestBR_DSP_05_SilenceOnBoundedProposalIsDeemed`, `TestBR_DSP_07_ValueSilenceEscalatesThenClosesUnresolved`, `TestBR_STL_22_StoreRejectionReplacesWeeklySettlement`, `TestBR_DSP_09_NextCountSupersedesRemainingDispute`, `TestBR_DSP_14_AcceptNeedsFreshStepUp`, `TestBR_DSP_IsolationStrangerGetsNotFound`, `TestBR_STL_21_StoreValueDisputeBlocksPaymentThenReplaces`, `TestFR_STL_11_ConsignorTermsDisputeStaysPayableAndAddsSupplementary`, `TestDSP_15_6_AcceptedShortfallKeepsReceivedStock`, `TestBR_DSP_07_UnresolvedShortfallRestoresWaybillQuantity`.
+- Integrasi: `TestE2E_05_AlurD_ReturnedCorrectionIssuesSupplementary`, `TestBR_DSP_05_SilenceOnBoundedProposalIsDeemed`, `TestBR_DSP_07_ValueSilenceEscalatesThenClosesUnresolved`, `TestBR_STL_22_StoreRejectionReplacesWeeklySettlement`, `TestBR_DSP_09_NextCountSupersedesRemainingDispute`, `TestBR_DSP_14_AcceptNeedsFreshStepUp`, `TestBR_DSP_IsolationStrangerGetsNotFound`, `TestBR_STL_21_StoreValueDisputeBlocksPaymentThenReplaces`, `TestFR_STL_11_ConsignorTermsDisputeStaysPayableAndAddsSupplementary`, `TestDSP_15_6_AcceptedShortfallKeepsReceivedStock`, `TestBR_DSP_07_UnresolvedShortfallRestoresWaybillQuantity`, `TestFR_DSP_08_ListFiltersActiveClosedAndText`, `TestSpec26_8_DisputeListAfterCursorSkipsNewer`, `TestBR_AUTHZ_02_DisputeListWithForeignPartnerIsEmpty`.
+- Domain daftar: `TestFR_DSP_08_StatusGroupsCoverEveryStatusOnce`.
 - E2E: `e2e-05-alur-d`, `e2e-06-alur-e`, `e2e-07-diam-eskalasi` (dua yang terakhir di proyek `chromium-jam`).

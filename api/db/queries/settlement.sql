@@ -115,8 +115,16 @@ JOIN organizations c ON c.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
 WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
     AND (sqlc.narg(partnership_id)::uuid IS NULL OR st.partnership_id = sqlc.narg(partnership_id)::uuid)
-ORDER BY st.issued_at DESC
-LIMIT 100;
+    AND (@status::text = '' OR st.status = @status::text)
+    AND (NOT @is_open_only::boolean OR st.status IN ('ISSUED', 'PARTIALLY_PAID', 'DISPUTED'))
+    AND (@query::text = '' OR st.number ILIKE '%' || @query::text || '%'
+        OR (CASE WHEN p.store_org_id = @org_id::uuid THEN c.name ELSE s.name END) ILIKE '%' || @query::text || '%')
+    AND (sqlc.narg(from_date)::date IS NULL OR (st.issued_at AT TIME ZONE s.timezone)::date >= sqlc.narg(from_date)::date)
+    AND (sqlc.narg(to_date)::date IS NULL OR (st.issued_at AT TIME ZONE s.timezone)::date <= sqlc.narg(to_date)::date)
+    AND (sqlc.narg(after_at)::timestamptz IS NULL
+        OR (st.issued_at, st.id) < (sqlc.narg(after_at)::timestamptz, sqlc.narg(after_id)::uuid))
+ORDER BY st.issued_at DESC, st.id DESC
+LIMIT @row_limit;
 
 -- name: ListPaymentMethods :many
 SELECT method, bank_name, account_holder, cooling_until FROM payment_methods

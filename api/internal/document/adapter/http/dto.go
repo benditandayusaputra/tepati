@@ -20,12 +20,14 @@ type documentSummary struct {
 	Status      string     `json:"status"`
 	CreatedAt   time.Time  `json:"created_at"`
 	EffectiveAt *time.Time `json:"effective_at"`
+	OtherName   string     `json:"other_name"`
 }
 
 func summaryOf(record usecase.DocumentRecord) documentSummary {
 	return documentSummary{
 		ID: record.ID.String(), Number: record.Number, Kind: string(record.Kind), KindLabel: record.Kind.Label(),
 		Status: string(record.Status), CreatedAt: record.CreatedAt, EffectiveAt: record.EffectiveAt,
+		OtherName: record.OtherName,
 	}
 }
 

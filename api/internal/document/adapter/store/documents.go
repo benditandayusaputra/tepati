@@ -13,6 +13,7 @@ import (
 	filesstore "github.com/benditandayusaputra/tepati/api/internal/files/adapter/store"
 	filesdomain "github.com/benditandayusaputra/tepati/api/internal/files/domain"
 	filesusecase "github.com/benditandayusaputra/tepati/api/internal/files/usecase"
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database"
 )
 
@@ -46,14 +47,19 @@ func (r repository) DocumentByCode(ctx context.Context, code string) (usecase.Do
 	return documentRecord(row), nil
 }
 
-func (r repository) DocumentsOfUser(ctx context.Context, userID uuid.UUID) ([]usecase.DocumentRecord, error) {
-	rows, err := r.queries.ListDocumentsOfUser(ctx, userID)
+func (r repository) DocumentsOfUser(ctx context.Context, query usecase.DocumentQuery) ([]usecase.DocumentRecord, error) {
+	afterAt, afterID := database.AfterOf(query.After)
+	rows, err := r.queries.ListDocumentsOfUser(ctx, documentdb.ListDocumentsOfUserParams{
+		UserID: query.UserID, Status: query.Status, Query: query.Text, AfterAt: afterAt, AfterID: afterID, RowLimit: kernel.ListFetchLimit,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("list documents: %w", err)
 	}
 	documents := make([]usecase.DocumentRecord, 0, len(rows))
 	for _, row := range rows {
-		documents = append(documents, documentRecord(row))
+		document := documentRecord(row.Document)
+		document.OtherName = row.OtherName
+		documents = append(documents, document)
 	}
 	return documents, nil
 }

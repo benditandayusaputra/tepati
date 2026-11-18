@@ -76,16 +76,6 @@ func (s *Service) fillActions(ctx context.Context, detail *Detail) {
 	}
 }
 
-func (s *Service) List(ctx context.Context, actor Actor, filter Filter) ([]DropRecord, uuid.UUID, error) {
-	repo := s.Store.Reader()
-	own, err := repo.OwnedOrganization(ctx, actor.UserID)
-	if err != nil {
-		return nil, uuid.Nil, err
-	}
-	drops, err := repo.Drops(ctx, own.ID, filter)
-	return drops, own.ID, err
-}
-
 type Sheet struct {
 	Partnership Partnership
 	Terms       []Term

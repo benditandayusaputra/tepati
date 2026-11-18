@@ -16,23 +16,6 @@ type Summary struct {
 	IsOverdue bool
 }
 
-func (s *Service) List(ctx context.Context, actor Actor, partnershipID *uuid.UUID) ([]Summary, error) {
-	repo := s.Store.Reader()
-	own, err := repo.OwnedOrganization(ctx, actor.UserID)
-	if err != nil {
-		return nil, err
-	}
-	settlements, err := repo.Settlements(ctx, own.ID, partnershipID)
-	if err != nil {
-		return nil, err
-	}
-	summaries := make([]Summary, 0, len(settlements))
-	for _, settlement := range settlements {
-		summaries = append(summaries, s.summaryOf(settlement, own.ID))
-	}
-	return summaries, nil
-}
-
 func (s *Service) summaryOf(settlement SettlementRecord, orgID uuid.UUID) Summary {
 	side := sideConsignor
 	if orgID == settlement.StoreID {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/benditandayusaputra/tepati/api/internal/platform/httpx"
 	"github.com/benditandayusaputra/tepati/api/internal/settlement/usecase"
 )
 
@@ -21,6 +22,7 @@ type summaryView struct {
 	DueDate       string    `json:"due_date"`
 	IssuedAt      time.Time `json:"issued_at"`
 	IsOverdue     bool      `json:"is_overdue"`
+	StoreTimezone string    `json:"store_timezone"`
 }
 
 func summaryViewOf(summary usecase.Summary) summaryView {
@@ -32,6 +34,7 @@ func summaryViewOf(summary usecase.Summary) summaryView {
 		ID: summary.ID, Number: summary.Number, Status: summary.Status, PartnershipID: summary.PartnershipID, PartnerName: partner,
 		MySide: summary.MySide, AmountDue: summary.Bill.AmountDue, PaidTotal: summary.PaidTotal, Remaining: summary.Remaining(),
 		DueDate: summary.DueDate.Format(dateLayout), IssuedAt: summary.IssuedAt, IsOverdue: summary.IsOverdue,
+		StoreTimezone: httpx.ZoneName(summary.StoreZone),
 	}
 }
 
@@ -103,7 +106,6 @@ type detailView struct {
 	summaryView
 	ConsignorName  string           `json:"consignor_name"`
 	StoreName      string           `json:"store_name"`
-	StoreTimezone  string           `json:"store_timezone"`
 	Schedule       string           `json:"schedule"`
 	PeriodStart    time.Time        `json:"period_start"`
 	PeriodEnd      time.Time        `json:"period_end"`
@@ -142,9 +144,6 @@ func detailViewOf(detail usecase.Detail) detailView {
 		Kind: detail.Kind, CanDispute: detail.CanDispute, Adjustments: []adjustmentView{}, Related: []relatedView{},
 	}
 	attachDisputeLinks(&view, detail)
-	if detail.StoreZone != nil {
-		view.StoreTimezone = detail.StoreZone.String()
-	}
 	for _, line := range detail.Lines {
 		view.Lines = append(view.Lines, lineView{
 			ProductName: line.ProductName, PricingModel: line.PricingModel, RetailPrice: line.RetailPrice, DepositPrice: line.DepositPrice,

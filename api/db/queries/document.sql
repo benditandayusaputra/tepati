@@ -44,13 +44,24 @@ WHERE s.document_id = @document_id
 ORDER BY s.signed_at;
 
 -- name: ListDocumentsOfUser :many
-SELECT d.* FROM documents d
+SELECT sqlc.embed(d),
+    (CASE WHEN EXISTS (
+        SELECT 1 FROM memberships mo WHERE mo.user_id = @user_id AND mo.is_active AND mo.organization_id = d.offerer_org_id
+    ) THEN COALESCE(ao.name, '') ELSE oo.name END)::text AS other_name
+FROM documents d
+JOIN organizations oo ON oo.id = d.offerer_org_id
+LEFT JOIN organizations ao ON ao.id = d.acceptor_org_id
 WHERE EXISTS (
     SELECT 1 FROM memberships m
     WHERE m.user_id = @user_id AND m.is_active AND m.organization_id IN (d.offerer_org_id, d.acceptor_org_id)
 )
-ORDER BY d.created_at DESC
-LIMIT 100;
+    AND (@status::text = '' OR d.status = @status::text)
+    AND (@query::text = '' OR d.number ILIKE '%' || @query::text || '%' OR oo.name ILIKE '%' || @query::text || '%'
+        OR ao.name ILIKE '%' || @query::text || '%')
+    AND (sqlc.narg(after_at)::timestamptz IS NULL
+        OR (d.created_at, d.id) < (sqlc.narg(after_at)::timestamptz, sqlc.narg(after_id)::uuid))
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT @row_limit;
 
 -- name: GetOrganizationName :one
 SELECT name FROM organizations WHERE id = @id;

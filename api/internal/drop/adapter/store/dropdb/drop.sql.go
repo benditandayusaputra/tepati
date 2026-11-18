@@ -571,7 +571,7 @@ func (q *Queries) ListDropItems(ctx context.Context, dropID uuid.UUID) ([]ListDr
 
 const listDrops = `-- name: ListDrops :many
 SELECT d.id, d.number, d.status, d.recorder_side, d.occurred_at, d.partnership_id, d.delivery_method,
-    c.name AS consignor_name, s.name AS store_name, p.consignor_org_id,
+    c.name AS consignor_name, s.name AS store_name, p.consignor_org_id, s.timezone AS store_timezone,
     (SELECT COALESCE(sum(di.qty_declared), 0) FROM drop_items di WHERE di.drop_id = d.id)::bigint AS qty_declared
 FROM drops d
 JOIN partnerships p ON p.id = d.partnership_id
@@ -580,14 +580,26 @@ JOIN organizations s ON s.id = p.store_org_id
 WHERE $1::uuid IN (p.consignor_org_id, p.store_org_id)
     AND ($2::uuid IS NULL OR d.partnership_id = $2::uuid)
     AND ($3::text = '' OR d.status = $3::text)
-ORDER BY d.occurred_at DESC
-LIMIT 100
+    AND ($4::text = '' OR d.number ILIKE '%' || $4::text || '%'
+        OR (CASE WHEN p.consignor_org_id = $1::uuid THEN s.name ELSE c.name END) ILIKE '%' || $4::text || '%')
+    AND ($5::date IS NULL OR (d.occurred_at AT TIME ZONE s.timezone)::date >= $5::date)
+    AND ($6::date IS NULL OR (d.occurred_at AT TIME ZONE s.timezone)::date <= $6::date)
+    AND ($7::timestamptz IS NULL
+        OR (d.occurred_at, d.id) < ($7::timestamptz, $8::uuid))
+ORDER BY d.occurred_at DESC, d.id DESC
+LIMIT $9
 `
 
 type ListDropsParams struct {
 	OrgID         uuid.UUID
 	PartnershipID *uuid.UUID
 	Status        string
+	Query         string
+	FromDate      *time.Time
+	ToDate        *time.Time
+	AfterAt       *time.Time
+	AfterID       *uuid.UUID
+	RowLimit      int32
 }
 
 type ListDropsRow struct {
@@ -601,11 +613,22 @@ type ListDropsRow struct {
 	ConsignorName  string
 	StoreName      string
 	ConsignorOrgID uuid.UUID
+	StoreTimezone  string
 	QtyDeclared    int64
 }
 
 func (q *Queries) ListDrops(ctx context.Context, arg ListDropsParams) ([]ListDropsRow, error) {
-	rows, err := q.db.Query(ctx, listDrops, arg.OrgID, arg.PartnershipID, arg.Status)
+	rows, err := q.db.Query(ctx, listDrops,
+		arg.OrgID,
+		arg.PartnershipID,
+		arg.Status,
+		arg.Query,
+		arg.FromDate,
+		arg.ToDate,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -624,6 +647,7 @@ func (q *Queries) ListDrops(ctx context.Context, arg ListDropsParams) ([]ListDro
 			&i.ConsignorName,
 			&i.StoreName,
 			&i.ConsignorOrgID,
+			&i.StoreTimezone,
 			&i.QtyDeclared,
 		); err != nil {
 			return nil, err

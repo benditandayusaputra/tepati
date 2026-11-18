@@ -74,13 +74,3 @@ func allowedFor(state domain.State, role domain.Role) Allowed {
 		Maintain: can(domain.ActionMaintain), Withdraw: can(domain.ActionWithdraw),
 	}
 }
-
-func (s *Service) List(ctx context.Context, actor Actor, filter Filter) ([]Record, uuid.UUID, error) {
-	repo := s.Store.Reader()
-	own, err := repo.OwnedOrganization(ctx, actor.UserID)
-	if err != nil {
-		return nil, uuid.Nil, err
-	}
-	records, err := repo.List(ctx, own.ID, filter)
-	return records, own.ID, err
-}

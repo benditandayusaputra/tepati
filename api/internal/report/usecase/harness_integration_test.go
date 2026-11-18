@@ -107,7 +107,8 @@ func (h *reportHarness) count(line supply, expected, remaining int) {
 func (h *reportHarness) sellThree() settlementusecase.Summary {
 	h.t.Helper()
 	h.sell(h.kue, 3)
-	summaries, err := h.ops.Settlements.List(h.ctx, settlementusecase.Actor{UserID: h.store.owner}, nil)
+	page, err := h.ops.Settlements.List(h.ctx, settlementusecase.Actor{UserID: h.store.owner}, settlementusecase.Filter{})
+	summaries := page.Items
 	if err != nil || len(summaries) != 1 {
 		h.t.Fatalf("settlements = %d %v", len(summaries), err)
 	}

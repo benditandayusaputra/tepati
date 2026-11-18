@@ -10,6 +10,7 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/count/adapter/store/countdb"
 	"github.com/benditandayusaputra/tepati/api/internal/count/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/count/usecase"
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database"
 )
 
@@ -102,17 +103,25 @@ func (r repository) SettlementOf(ctx context.Context, countID uuid.UUID) (*useca
 	return &usecase.SettlementRef{ID: row.ID, Number: row.Number, HasConfirmedPayment: row.HasConfirmedPayment}, nil
 }
 
-func (r repository) Counts(ctx context.Context, orgID uuid.UUID, partnershipID *uuid.UUID) ([]usecase.CountRecord, error) {
-	rows, err := r.queries.ListCounts(ctx, countdb.ListCountsParams{OrgID: orgID, PartnershipID: partnershipID})
+func (r repository) Counts(ctx context.Context, query usecase.CountQuery) ([]usecase.CountRecord, error) {
+	afterAt, afterID := database.AfterOf(query.After)
+	rows, err := r.queries.ListCounts(ctx, countdb.ListCountsParams{
+		OrgID: query.OrgID, PartnershipID: query.PartnershipID, Status: query.Status, Query: query.Text,
+		FromDate: query.FromDate, ToDate: query.ToDate, AfterAt: afterAt, AfterID: afterID, RowLimit: kernel.ListFetchLimit,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("list counts: %w", err)
 	}
 	counts := make([]usecase.CountRecord, 0, len(rows))
 	for _, row := range rows {
+		zone, err := time.LoadLocation(row.StoreTimezone)
+		if err != nil {
+			return nil, fmt.Errorf("load store zone: %w", err)
+		}
 		counts = append(counts, usecase.CountRecord{
 			ID: row.ID, Number: row.Number, Status: row.Status, RecorderSide: row.RecorderSide, OccurredAt: row.OccurredAt,
 			PartnershipID: row.PartnershipID, ConsignorName: row.ConsignorName, StoreName: row.StoreName,
-			ConsignorID: row.ConsignorOrgID, SoldQty: int(row.SoldQty),
+			ConsignorID: row.ConsignorOrgID, SoldQty: int(row.SoldQty), StoreZone: zone,
 		})
 	}
 	return counts, nil

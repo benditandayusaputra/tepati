@@ -48,19 +48,6 @@ func idOf(c fiber.Ctx) (uuid.UUID, error) {
 	return id, nil
 }
 
-func (h *Handler) list(c fiber.Ctx) error {
-	var partnershipID *uuid.UUID
-	if id, err := uuid.Parse(c.Query("mitra")); err == nil {
-		partnershipID = &id
-	}
-	counts, orgID, err := h.service.List(c.Context(), actorOf(c), partnershipID)
-	views := make([]summaryView, 0, len(counts))
-	for _, count := range counts {
-		views = append(views, summaryViewOf(count, orgID))
-	}
-	return h.responder.Result(c, h.logger, views, err)
-}
-
 func (h *Handler) sheet(c fiber.Ctx) error {
 	id, err := idOf(c)
 	if err != nil {
@@ -139,28 +126,6 @@ func (h *Handler) reject(c fiber.Ctx) error {
 	return h.responder.Result(c, h.logger, fiber.Map{"id": id}, h.service.Reject(c.Context(), actorOf(c), id, usecase.RejectInput(request)))
 }
 
-type summaryView struct {
-	ID            uuid.UUID `json:"id"`
-	Number        string    `json:"number"`
-	Status        string    `json:"status"`
-	RecorderSide  string    `json:"recorder_side"`
-	OccurredAt    time.Time `json:"occurred_at"`
-	PartnershipID uuid.UUID `json:"partnership_id"`
-	PartnerName   string    `json:"partner_name"`
-	SoldQty       int       `json:"sold_qty"`
-}
-
-func summaryViewOf(count usecase.CountRecord, orgID uuid.UUID) summaryView {
-	partner := count.ConsignorName
-	if orgID == count.ConsignorID {
-		partner = count.StoreName
-	}
-	return summaryView{
-		ID: count.ID, Number: count.Number, Status: count.Status, RecorderSide: count.RecorderSide, OccurredAt: count.OccurredAt,
-		PartnershipID: count.PartnershipID, PartnerName: partner, SoldQty: count.SoldQty,
-	}
-}
-
 type termsView struct {
 	PricingModel  string `json:"pricing_model"`
 	RetailPrice   int64  `json:"retail_price"`
@@ -224,7 +189,6 @@ type detailView struct {
 	MySide           string     `json:"my_side"`
 	ConsignorName    string     `json:"consignor_name"`
 	StoreName        string     `json:"store_name"`
-	StoreTimezone    string     `json:"store_timezone"`
 	NoteKind         string     `json:"note_kind"`
 	ConfirmMethod    string     `json:"confirm_method"`
 	Lines            []lineView `json:"lines"`
@@ -244,9 +208,6 @@ func detailViewOf(detail usecase.Detail) detailView {
 		StoreName: count.StoreName, NoteKind: count.NoteKind, ConfirmMethod: count.ConfirmMethod, Lines: []lineView{},
 		Gross: detail.Total.Gross, Store: detail.Total.Store, Consignor: detail.Total.Consignor, CanDecide: detail.CanDecide,
 		DeemedAt: detail.DeemedAt,
-	}
-	if count.StoreZone != nil {
-		view.StoreTimezone = count.StoreZone.String()
 	}
 	for _, line := range detail.Lines {
 		view.Lines = append(view.Lines, lineView{

@@ -10,6 +10,7 @@ import (
 
 	"github.com/benditandayusaputra/tepati/api/internal/drop/adapter/store/dropdb"
 	"github.com/benditandayusaputra/tepati/api/internal/drop/usecase"
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database"
 )
 
@@ -205,17 +206,25 @@ func (r repository) EvidenceOf(ctx context.Context, dropID uuid.UUID) ([]usecase
 	return evidence, nil
 }
 
-func (r repository) Drops(ctx context.Context, orgID uuid.UUID, filter usecase.Filter) ([]usecase.DropRecord, error) {
-	rows, err := r.queries.ListDrops(ctx, dropdb.ListDropsParams{OrgID: orgID, PartnershipID: filter.PartnershipID, Status: filter.Status})
+func (r repository) Drops(ctx context.Context, query usecase.DropQuery) ([]usecase.DropRecord, error) {
+	afterAt, afterID := database.AfterOf(query.After)
+	rows, err := r.queries.ListDrops(ctx, dropdb.ListDropsParams{
+		OrgID: query.OrgID, PartnershipID: query.PartnershipID, Status: query.Status, Query: query.Text,
+		FromDate: query.FromDate, ToDate: query.ToDate, AfterAt: afterAt, AfterID: afterID, RowLimit: kernel.ListFetchLimit,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("list drops: %w", err)
 	}
 	drops := make([]usecase.DropRecord, 0, len(rows))
 	for _, row := range rows {
+		zone, err := time.LoadLocation(row.StoreTimezone)
+		if err != nil {
+			return nil, fmt.Errorf("load store zone: %w", err)
+		}
 		drops = append(drops, usecase.DropRecord{
 			ID: row.ID, Number: row.Number, Status: row.Status, RecorderSide: row.RecorderSide, OccurredAt: row.OccurredAt,
 			PartnershipID: row.PartnershipID, DeliveryMethod: valueOf(row.DeliveryMethod), ConsignorName: row.ConsignorName,
-			StoreName: row.StoreName, ConsignorID: row.ConsignorOrgID, QtyDeclared: int(row.QtyDeclared),
+			StoreName: row.StoreName, ConsignorID: row.ConsignorOrgID, QtyDeclared: int(row.QtyDeclared), StoreZone: zone,
 		})
 	}
 	return drops, nil

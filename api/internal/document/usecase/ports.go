@@ -47,7 +47,7 @@ type Repository interface {
 	InsertDocument(ctx context.Context, document DocumentRecord) error
 	Document(ctx context.Context, id uuid.UUID) (DocumentRecord, error)
 	DocumentByCode(ctx context.Context, code string) (DocumentRecord, error)
-	DocumentsOfUser(ctx context.Context, userID uuid.UUID) ([]DocumentRecord, error)
+	DocumentsOfUser(ctx context.Context, query DocumentQuery) ([]DocumentRecord, error)
 	MarkEffective(ctx context.Context, update EffectiveUpdate) error
 	MarkVoid(ctx context.Context, documentID uuid.UUID, at time.Time) error
 	AttachPDF(ctx context.Context, attachment PDFAttachment) error
@@ -91,6 +91,7 @@ type DocumentRecord struct {
 	PDFFileID           *uuid.UUID
 	PDFSHA256           []byte
 	CreatedAt           time.Time
+	OtherName           string
 }
 
 type EffectiveUpdate struct {

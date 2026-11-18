@@ -64,12 +64,28 @@ func (r Repository) Combined(ctx context.Context, orgID uuid.UUID) ([]usecase.Ho
 	}
 	holdings := make([]usecase.Holding, 0, len(rows))
 	for _, row := range rows {
+		nearest, err := nearestExpiryOf(row.NearestExpiry)
+		if err != nil {
+			return nil, err
+		}
 		holdings = append(holdings, usecase.Holding{
 			ProductID: row.ProductID, ProductName: row.ProductName, Unit: row.Unit, PartnershipID: row.PartnershipID,
-			PartnerName: row.PartnerName, Units: int(row.Units),
+			PartnerName: row.PartnerName, Units: int(row.Units), ShelfLifeDays: database.OptionalInt(row.ShelfLifeDays),
+			NearestExpiry: nearest,
 		})
 	}
 	return holdings, nil
+}
+
+func nearestExpiryOf(value string) (*time.Time, error) {
+	if value == "" {
+		return nil, nil
+	}
+	date, err := time.Parse(time.DateOnly, value)
+	if err != nil {
+		return nil, fmt.Errorf("parse nearest expiry: %w", err)
+	}
+	return &date, nil
 }
 
 func (r Repository) Card(ctx context.Context, request usecase.CardRequest) ([]usecase.Movement, error) {

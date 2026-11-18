@@ -40,6 +40,8 @@ type FieldError struct {
 type Meta struct {
 	RequestID  string    `json:"request_id"`
 	ServerTime time.Time `json:"server_time"`
+	NextCursor *string   `json:"next_cursor,omitempty"`
+	HasMore    *bool     `json:"has_more,omitempty"`
 }
 
 type Failure struct {
@@ -67,7 +69,8 @@ func (r Responder) Fail(c fiber.Ctx, failure Failure) error {
 }
 
 func (r Responder) write(c fiber.Ctx, status int, envelope Envelope) error {
-	envelope.Meta = Meta{RequestID: RequestID(c), ServerTime: r.Clock.Now()}
+	envelope.Meta.RequestID = RequestID(c)
+	envelope.Meta.ServerTime = r.Clock.Now()
 	if err := c.Status(status).JSON(envelope); err != nil {
 		return fmt.Errorf("write response: %w", err)
 	}

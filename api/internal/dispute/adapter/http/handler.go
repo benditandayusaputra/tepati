@@ -46,22 +46,24 @@ func idOf(c fiber.Ctx) (uuid.UUID, error) {
 	return id, nil
 }
 
-func optionalID(value string) *uuid.UUID {
-	id, err := uuid.Parse(value)
-	if err != nil {
-		return nil
-	}
-	return &id
-}
-
 func (h *Handler) list(c fiber.Ctx) error {
-	filter := usecase.Filter{PartnershipID: optionalID(c.Query("mitra")), SubjectID: optionalID(c.Query("subjek"))}
-	records, orgID, err := h.service.List(c.Context(), h.actorOf(c), filter)
-	views := make([]summaryView, 0, len(records))
-	for _, record := range records {
+	listFilter, err := httpx.ListFilterOf(c)
+	if err != nil {
+		return h.responder.Error(c, h.logger, err)
+	}
+	filter := usecase.Filter{
+		PartnershipID: httpx.OptionalID(c.Query("mitra")), SubjectID: httpx.OptionalID(c.Query("subjek")),
+		Group: c.Query("status"), List: listFilter,
+	}
+	page, orgID, err := h.service.List(c.Context(), h.actorOf(c), filter)
+	if err != nil {
+		return h.responder.Error(c, h.logger, err)
+	}
+	views := make([]summaryView, 0, len(page.Items))
+	for _, record := range page.Items {
 		views = append(views, summaryViewOf(record, orgID))
 	}
-	return h.responder.Result(c, h.logger, views, err)
+	return h.responder.Page(c, views, page.Next)
 }
 
 func (h *Handler) get(c fiber.Ctx) error {

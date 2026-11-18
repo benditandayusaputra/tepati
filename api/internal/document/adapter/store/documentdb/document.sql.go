@@ -250,46 +250,79 @@ func (q *Queries) IsActiveMember(ctx context.Context, arg IsActiveMemberParams) 
 }
 
 const listDocumentsOfUser = `-- name: ListDocumentsOfUser :many
-SELECT d.id, d.number, d.kind, d.template_code, d.template_version, d.ledger_type, d.ledger_id, d.offerer_org_id, d.acceptor_org_id, d.offer_canonical, d.offer_hash, d.acceptance_canonical, d.acceptance_hash, d.document_hash, d.status, d.effective_at, d.verify_code, d.pdf_file_id, d.pdf_sha256, d.created_at, d.updated_at FROM documents d
+SELECT d.id, d.number, d.kind, d.template_code, d.template_version, d.ledger_type, d.ledger_id, d.offerer_org_id, d.acceptor_org_id, d.offer_canonical, d.offer_hash, d.acceptance_canonical, d.acceptance_hash, d.document_hash, d.status, d.effective_at, d.verify_code, d.pdf_file_id, d.pdf_sha256, d.created_at, d.updated_at,
+    (CASE WHEN EXISTS (
+        SELECT 1 FROM memberships mo WHERE mo.user_id = $1 AND mo.is_active AND mo.organization_id = d.offerer_org_id
+    ) THEN COALESCE(ao.name, '') ELSE oo.name END)::text AS other_name
+FROM documents d
+JOIN organizations oo ON oo.id = d.offerer_org_id
+LEFT JOIN organizations ao ON ao.id = d.acceptor_org_id
 WHERE EXISTS (
     SELECT 1 FROM memberships m
     WHERE m.user_id = $1 AND m.is_active AND m.organization_id IN (d.offerer_org_id, d.acceptor_org_id)
 )
-ORDER BY d.created_at DESC
-LIMIT 100
+    AND ($2::text = '' OR d.status = $2::text)
+    AND ($3::text = '' OR d.number ILIKE '%' || $3::text || '%' OR oo.name ILIKE '%' || $3::text || '%'
+        OR ao.name ILIKE '%' || $3::text || '%')
+    AND ($4::timestamptz IS NULL
+        OR (d.created_at, d.id) < ($4::timestamptz, $5::uuid))
+ORDER BY d.created_at DESC, d.id DESC
+LIMIT $6
 `
 
-func (q *Queries) ListDocumentsOfUser(ctx context.Context, userID uuid.UUID) ([]Document, error) {
-	rows, err := q.db.Query(ctx, listDocumentsOfUser, userID)
+type ListDocumentsOfUserParams struct {
+	UserID   uuid.UUID
+	Status   string
+	Query    string
+	AfterAt  *time.Time
+	AfterID  *uuid.UUID
+	RowLimit int32
+}
+
+type ListDocumentsOfUserRow struct {
+	Document  Document
+	OtherName string
+}
+
+func (q *Queries) ListDocumentsOfUser(ctx context.Context, arg ListDocumentsOfUserParams) ([]ListDocumentsOfUserRow, error) {
+	rows, err := q.db.Query(ctx, listDocumentsOfUser,
+		arg.UserID,
+		arg.Status,
+		arg.Query,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Document{}
+	items := []ListDocumentsOfUserRow{}
 	for rows.Next() {
-		var i Document
+		var i ListDocumentsOfUserRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Number,
-			&i.Kind,
-			&i.TemplateCode,
-			&i.TemplateVersion,
-			&i.LedgerType,
-			&i.LedgerID,
-			&i.OffererOrgID,
-			&i.AcceptorOrgID,
-			&i.OfferCanonical,
-			&i.OfferHash,
-			&i.AcceptanceCanonical,
-			&i.AcceptanceHash,
-			&i.DocumentHash,
-			&i.Status,
-			&i.EffectiveAt,
-			&i.VerifyCode,
-			&i.PdfFileID,
-			&i.PdfSha256,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.Document.ID,
+			&i.Document.Number,
+			&i.Document.Kind,
+			&i.Document.TemplateCode,
+			&i.Document.TemplateVersion,
+			&i.Document.LedgerType,
+			&i.Document.LedgerID,
+			&i.Document.OffererOrgID,
+			&i.Document.AcceptorOrgID,
+			&i.Document.OfferCanonical,
+			&i.Document.OfferHash,
+			&i.Document.AcceptanceCanonical,
+			&i.Document.AcceptanceHash,
+			&i.Document.DocumentHash,
+			&i.Document.Status,
+			&i.Document.EffectiveAt,
+			&i.Document.VerifyCode,
+			&i.Document.PdfFileID,
+			&i.Document.PdfSha256,
+			&i.Document.CreatedAt,
+			&i.Document.UpdatedAt,
+			&i.OtherName,
 		); err != nil {
 			return nil, err
 		}

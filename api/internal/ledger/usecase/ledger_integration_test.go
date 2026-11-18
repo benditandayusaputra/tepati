@@ -52,7 +52,8 @@ func TestAK_3_CorrectionPostsDifferenceJournals(t *testing.T) {
 		t.Fatal(err)
 	}
 	signer := disputeusecase.Actor{UserID: h.store.UserID, IsVerified: true, HasFreshStepUp: true}
-	records, _, err := h.disputes.List(h.ctx, signer, disputeusecase.Filter{SubjectID: &countID})
+	page, _, err := h.disputes.List(h.ctx, signer, disputeusecase.Filter{SubjectID: &countID})
+	records := page.Items
 	if err != nil || len(records) != 1 {
 		t.Fatalf("disputes = %d %v", len(records), err)
 	}

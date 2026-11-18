@@ -169,10 +169,6 @@ func (s *Service) canAccept(ctx context.Context, repo Repository, actor Actor, d
 	return repo.IsMember(ctx, actor.UserID, *document.AcceptorOrgID)
 }
 
-func (s *Service) List(ctx context.Context, actor Actor) ([]DocumentRecord, error) {
-	return s.Store.Reader().DocumentsOfUser(ctx, actor.UserID)
-}
-
 type PDFContent struct {
 	Number string
 	Bytes  []byte

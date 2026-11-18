@@ -55,7 +55,7 @@ type Reader interface {
 	Get(ctx context.Context, disputeID, orgID uuid.UUID) (Record, error)
 	Rounds(ctx context.Context, disputeID uuid.UUID) ([]Round, error)
 	CorrectionOf(ctx context.Context, disputeID uuid.UUID) (*CorrectionRecord, error)
-	List(ctx context.Context, orgID uuid.UUID, filter Filter) ([]Record, error)
+	List(ctx context.Context, query DisputeQuery) ([]Record, error)
 }
 
 type Subject interface {
@@ -200,11 +200,6 @@ type CorrectionRecord struct {
 	Content       map[string]any
 	SealCode      string
 	At            time.Time
-}
-
-type Filter struct {
-	PartnershipID *uuid.UUID
-	SubjectID     *uuid.UUID
 }
 
 type Notice struct {

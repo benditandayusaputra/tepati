@@ -297,13 +297,3 @@ func (s *Service) Get(ctx context.Context, actor Actor, countID uuid.UUID) (Deta
 	}
 	return detail, nil
 }
-
-func (s *Service) List(ctx context.Context, actor Actor, partnershipID *uuid.UUID) ([]CountRecord, uuid.UUID, error) {
-	repo := s.Store.Reader()
-	own, err := repo.OwnedOrganization(ctx, actor.UserID)
-	if err != nil {
-		return nil, uuid.Nil, err
-	}
-	counts, err := repo.Counts(ctx, own.ID, partnershipID)
-	return counts, own.ID, err
-}

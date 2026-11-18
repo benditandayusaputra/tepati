@@ -89,7 +89,7 @@ type Reader interface {
 	Lines(ctx context.Context, settlementID uuid.UUID) ([]Line, error)
 	Counts(ctx context.Context, settlementID uuid.UUID) ([]CountRef, error)
 	Payments(ctx context.Context, settlementID uuid.UUID) ([]PaymentRecord, error)
-	Settlements(ctx context.Context, orgID uuid.UUID, partnershipID *uuid.UUID) ([]SettlementRecord, error)
+	Settlements(ctx context.Context, query SettlementQuery) ([]SettlementRecord, error)
 	Adjustments(ctx context.Context, settlementID uuid.UUID) ([]Adjustment, error)
 	Charges(ctx context.Context, settlementID uuid.UUID) ([]ChargeLine, error)
 	Related(ctx context.Context, settlementID uuid.UUID) ([]Related, error)

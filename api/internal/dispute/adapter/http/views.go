@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/benditandayusaputra/tepati/api/internal/dispute/usecase"
+	"github.com/benditandayusaputra/tepati/api/internal/platform/httpx"
 )
 
 type summaryView struct {
@@ -20,6 +21,7 @@ type summaryView struct {
 	TurnSide      string     `json:"turn_side"`
 	RespondBy     *time.Time `json:"respond_by"`
 	CreatedAt     time.Time  `json:"created_at"`
+	StoreTimezone string     `json:"store_timezone"`
 }
 
 func summaryViewOf(record usecase.Record, orgID uuid.UUID) summaryView {
@@ -32,6 +34,7 @@ func summaryViewOf(record usecase.Record, orgID uuid.UUID) summaryView {
 		ID: record.ID, Number: record.Number, Status: record.State.Status, SubjectType: record.SubjectType,
 		SubjectNumber: record.SubjectNumber, Reason: record.Reason, PartnerName: partner, MySide: side,
 		TurnSide: turnSideOf(record), RespondBy: record.RespondBy, CreatedAt: record.CreatedAt,
+		StoreTimezone: httpx.ZoneName(record.Parties.StoreZone),
 	}
 }
 

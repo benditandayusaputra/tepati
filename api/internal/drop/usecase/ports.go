@@ -65,7 +65,7 @@ type Reader interface {
 	Items(ctx context.Context, dropID uuid.UUID) ([]ItemRecord, error)
 	Events(ctx context.Context, dropID uuid.UUID) ([]EventView, error)
 	EvidenceOf(ctx context.Context, dropID uuid.UUID) ([]Evidence, error)
-	Drops(ctx context.Context, orgID uuid.UUID, filter Filter) ([]DropRecord, error)
+	Drops(ctx context.Context, query DropQuery) ([]DropRecord, error)
 }
 
 type Organization struct {
@@ -250,11 +250,6 @@ type DisputeRequest struct {
 	IsBounded       bool
 	EvidenceFileIDs []uuid.UUID
 	OpenedBy        uuid.UUID
-}
-
-type Filter struct {
-	PartnershipID *uuid.UUID
-	Status        string
 }
 
 type Notice struct {

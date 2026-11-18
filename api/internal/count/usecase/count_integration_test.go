@@ -35,7 +35,8 @@ func TestFR_STL_01_AlurC_CountIssuesSettlementOnCount(t *testing.T) {
 	if detail.Total != want || detail.Lines[0].Sold != 18 || detail.Settlement == nil || detail.Count.Number != "HS-202612-0001" {
 		t.Fatalf("detail total %+v lines %+v settlement %v", detail.Total, detail.Lines, detail.Settlement)
 	}
-	summaries, err := h.settlements.List(h.ctx, settlementusecase.Actor(h.consignor), nil)
+	page, err := h.settlements.List(h.ctx, settlementusecase.Actor(h.consignor), settlementusecase.Filter{})
+	summaries := page.Items
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +150,8 @@ func TestFR_STL_02_WeeklySettlementIssuedMondayAfterPeriod(t *testing.T) {
 	if _, err := h.count(h.store, rotiLine(h.rotiID, 20, 2, 2)); err != nil {
 		t.Fatal(err)
 	}
-	summaries, _ := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), nil)
+	page, _ := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), settlementusecase.Filter{})
+	summaries := page.Items
 	if len(summaries) != 0 {
 		t.Fatal("weekly schedule must not issue on count")
 	}
@@ -157,11 +159,11 @@ func TestFR_STL_02_WeeklySettlementIssuedMondayAfterPeriod(t *testing.T) {
 	if err := h.settlements.IssuePeriodic(h.ctx, "Asia/Jakarta"); err != nil {
 		t.Fatal(err)
 	}
-	summaries, err := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), nil)
+	page, err := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), settlementusecase.Filter{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settlement := h.only(summaries); settlement.Bill.AmountDue != 31500 {
+	if settlement := h.only(page.Items); settlement.Bill.AmountDue != 31500 {
 		t.Fatalf("weekly settlement = %+v", settlement)
 	}
 }
@@ -172,7 +174,8 @@ func TestBR_STL_10_PaymentFlow(t *testing.T) {
 	if _, err := h.count(h.store, rotiLine(h.rotiID, 20, 2, 2)); err != nil {
 		t.Fatal(err)
 	}
-	summaries, _ := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), nil)
+	page, _ := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), settlementusecase.Filter{})
+	summaries := page.Items
 	settlementID := h.only(summaries).ID
 	_, err := h.settlements.RecordPayment(h.ctx, settlementusecase.Actor(h.store), settlementID, settlementusecase.PaymentInput{
 		Amount: 31500, Method: "QRIS", IdempotencyKey: "bayar-tanpa-bukti",
@@ -214,7 +217,8 @@ func TestBR_STL_IsolationOtherBusinessGetsNotFound(t *testing.T) {
 	if _, err := h.counts.Get(h.ctx, stranger, countID); !errors.Is(err, kernel.ErrNotFound) {
 		t.Fatalf("count err = %v", err)
 	}
-	summaries, _ := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), nil)
+	page, _ := h.settlements.List(h.ctx, settlementusecase.Actor(h.store), settlementusecase.Filter{})
+	summaries := page.Items
 	if _, err := h.settlements.Get(h.ctx, settlementusecase.Actor(stranger), h.only(summaries).ID); !errors.Is(err, kernel.ErrNotFound) {
 		t.Fatalf("settlement err = %v", err)
 	}

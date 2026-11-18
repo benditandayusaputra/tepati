@@ -73,7 +73,7 @@ type Repository interface {
 	Count(ctx context.Context, countID, orgID uuid.UUID) (CountRecord, error)
 	Lines(ctx context.Context, countID uuid.UUID) ([]LineView, error)
 	SettlementOf(ctx context.Context, countID uuid.UUID) (*SettlementRef, error)
-	Counts(ctx context.Context, orgID uuid.UUID, partnershipID *uuid.UUID) ([]CountRecord, error)
+	Counts(ctx context.Context, query CountQuery) ([]CountRecord, error)
 }
 
 type CorrectionWriter interface {

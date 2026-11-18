@@ -12,7 +12,8 @@ SELECT p.id, p.status, p.started_at, p.show_on_public, p.ending_effective_on, p.
         WHERE st.partnership_id = p.id AND st.status IN ('ISSUED', 'PARTIALLY_PAID', 'DISPUTED')
     ), 0)::bigint AS unpaid_amount,
     COALESCE((SELECT sum(pc.amount) FROM partnership_credits pc WHERE pc.partnership_id = p.id), 0)::bigint AS credit_balance,
-    (SELECT count(*) FROM disputes d WHERE d.partnership_id = p.id AND d.status = 'OPEN')::bigint AS open_disputes
+    (SELECT count(*) FROM disputes d
+        WHERE d.partnership_id = p.id AND d.status IN ('OPEN', 'COUNTERED', 'ESCALATED'))::bigint AS open_disputes
 FROM partnerships p
 JOIN organizations c ON c.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id

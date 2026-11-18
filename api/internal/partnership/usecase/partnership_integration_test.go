@@ -28,6 +28,7 @@ type partnershipHarness struct {
 	store         usecase.Actor
 	consignor     usecase.Actor
 	partnershipID uuid.UUID
+	rotiID        uuid.UUID
 }
 
 func newPartnershipHarness(t *testing.T) *partnershipHarness {
@@ -40,8 +41,8 @@ func newPartnershipHarness(t *testing.T) *partnershipHarness {
 	storeID := h.seed.Organization(testkit.Organization{Owner: h.store.UserID, Type: "STORE", Name: "Warung Bu Sri", CityCode: testkit.CitySemarang})
 	consignorID := h.seed.Organization(testkit.Organization{Owner: h.consignor.UserID, Type: "CONSIGNOR", Name: "Roti Mas Anton", CityCode: testkit.CitySemarang})
 	h.partnershipID = h.seed.Partnership(testkit.Partnership{StoreID: storeID, ConsignorID: consignorID})
-	roti := h.seed.Product(testkit.Product{ConsignorID: consignorID, Name: "Roti Manis", SKU: "ROT-0001", ShelfLifeDays: 2})
-	h.seed.Terms(h.partnershipID, "ON_COUNT", testkit.Term{ProductID: roti, Model: "FIXED_DEPOSIT", RetailPrice: 2000, DepositPrice: 1750})
+	h.rotiID = h.seed.Product(testkit.Product{ConsignorID: consignorID, Name: "Roti Manis", SKU: "ROT-0001", ShelfLifeDays: 2})
+	h.seed.Terms(h.partnershipID, "ON_COUNT", testkit.Term{ProductID: h.rotiID, Model: "FIXED_DEPOSIT", RetailPrice: 2000, DepositPrice: 1750})
 	return h
 }
 

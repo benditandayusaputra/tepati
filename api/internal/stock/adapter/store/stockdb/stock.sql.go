@@ -15,14 +15,18 @@ import (
 const combinedStock = `-- name: CombinedStock :many
 SELECT pr.id AS product_id, pr.name AS product_name, pr.unit, p.id AS partnership_id,
     (CASE WHEN p.consignor_org_id = $1::uuid THEN s.name ELSE c.name END)::text AS partner_name,
-    COALESCE(sum(sm.qty), 0)::bigint AS units
+    COALESCE(sum(sm.qty), 0)::bigint AS units,
+    pr.shelf_life_days,
+    COALESCE(to_char(min(held.expiry_date), 'YYYY-MM-DD'), '')::text AS nearest_expiry
 FROM stock_movements sm
 JOIN partnerships p ON p.id = sm.partnership_id
 JOIN products pr ON pr.id = sm.product_id
 JOIN organizations c ON c.id = p.consignor_org_id
 JOIN organizations s ON s.id = p.store_org_id
+LEFT JOIN drop_items held ON held.id = sm.drop_item_id
+    AND (SELECT COALESCE(sum(b.qty), 0) FROM stock_movements b WHERE b.drop_item_id = held.id) > 0
 WHERE $1::uuid IN (p.consignor_org_id, p.store_org_id)
-GROUP BY pr.id, pr.name, pr.unit, p.id, p.consignor_org_id, s.name, c.name
+GROUP BY pr.id, pr.name, pr.unit, pr.shelf_life_days, p.id, p.consignor_org_id, s.name, c.name
 HAVING sum(sm.qty) > 0
 ORDER BY pr.name, partner_name
 `
@@ -34,6 +38,8 @@ type CombinedStockRow struct {
 	PartnershipID uuid.UUID
 	PartnerName   string
 	Units         int64
+	ShelfLifeDays *int32
+	NearestExpiry string
 }
 
 func (q *Queries) CombinedStock(ctx context.Context, orgID uuid.UUID) ([]CombinedStockRow, error) {
@@ -52,6 +58,8 @@ func (q *Queries) CombinedStock(ctx context.Context, orgID uuid.UUID) ([]Combine
 			&i.PartnershipID,
 			&i.PartnerName,
 			&i.Units,
+			&i.ShelfLifeDays,
+			&i.NearestExpiry,
 		); err != nil {
 			return nil, err
 		}

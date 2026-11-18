@@ -45,12 +45,15 @@ func uuidParam(c fiber.Ctx, name string) (uuid.UUID, error) {
 }
 
 type holdingView struct {
-	ProductID     uuid.UUID `json:"product_id"`
-	ProductName   string    `json:"product_name"`
-	Unit          string    `json:"unit"`
-	PartnershipID uuid.UUID `json:"partnership_id"`
-	PartnerName   string    `json:"partner_name"`
-	Units         int       `json:"units"`
+	ProductID     uuid.UUID  `json:"product_id"`
+	ProductName   string     `json:"product_name"`
+	Unit          string     `json:"unit"`
+	PartnershipID uuid.UUID  `json:"partnership_id"`
+	PartnerName   string     `json:"partner_name"`
+	Units         int        `json:"units"`
+	ShelfLifeDays *int       `json:"shelf_life_days"`
+	NearestExpiry *time.Time `json:"nearest_expiry"`
+	Status        string     `json:"status"`
 }
 
 func (h *Handler) combined(c fiber.Ctx) error {

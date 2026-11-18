@@ -51,6 +51,9 @@ type Holding struct {
 	PartnershipID uuid.UUID
 	PartnerName   string
 	Units         int
+	ShelfLifeDays *int
+	NearestExpiry *time.Time
+	Status        string
 }
 
 type CardRequest struct {
@@ -86,8 +89,7 @@ func (s *Service) PartnershipStock(ctx context.Context, actor Actor, partnership
 	if err != nil {
 		return nil, err
 	}
-	local := s.Clock.Now().In(own.Zone)
-	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
+	today := s.localToday(own.Zone)
 	held := make([]Batch, 0, len(batches))
 	for _, batch := range batches {
 		if batch.Remaining <= 0 {
@@ -105,7 +107,23 @@ func (s *Service) Combined(ctx context.Context, actor Actor) ([]Holding, error) 
 	if err != nil {
 		return nil, err
 	}
-	return s.Repository.Combined(ctx, own.ID)
+	holdings, err := s.Repository.Combined(ctx, own.ID)
+	if err != nil {
+		return nil, err
+	}
+	return withStatus(holdings, s.localToday(own.Zone)), nil
+}
+
+func withStatus(holdings []Holding, today time.Time) []Holding {
+	for index, holding := range holdings {
+		holdings[index].Status = domain.BatchStatus(holding.NearestExpiry, holding.ShelfLifeDays, today)
+	}
+	return holdings
+}
+
+func (s *Service) localToday(zone *time.Location) time.Time {
+	local := s.Clock.Now().In(zone)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 func (s *Service) Card(ctx context.Context, actor Actor, partnershipID, productID uuid.UUID) ([]Movement, error) {

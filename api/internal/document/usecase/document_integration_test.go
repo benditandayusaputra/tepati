@@ -241,7 +241,8 @@ func TestFR_DOC_10_OnlyPartiesSeeDocument(t *testing.T) {
 	if err := h.service.Accept(h.ctx, stranger, h.offer(), true); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("want ErrNotFound on accept, got %v", err)
 	}
-	listed, err := h.service.List(h.ctx, h.consignor)
+	page, err := h.service.List(h.ctx, h.consignor, usecase.Filter{})
+	listed := page.Items
 	if err != nil || len(listed) != 2 {
 		t.Fatalf("want two documents for party, got %d err=%v", len(listed), err)
 	}

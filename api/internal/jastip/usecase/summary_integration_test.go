@@ -77,7 +77,7 @@ func TestBR_RPT_02_JastiperSummaryIgnoresOtherJastiper(t *testing.T) {
 	h.seed.Organization(testkit.Organization{Owner: h.jastiper.UserID, Type: "JASTIPER", Name: "Jastip Bayu", CityCode: testkit.CitySemarang})
 	h.openSession(caseJ1())
 	theirs := h.paidOrder(h.seed.User("Dimas Saputra"))
-	_, err := h.pool.Exec(h.ctx, `UPDATE jastip_orders SET status = 'CANCELLED' WHERE id = $1`, theirs)
+	_, err := h.pool.Exec(h.ctx, `UPDATE jastip_orders SET status = 'CANCELLED', cancel_code = 'JASTIPER', ended_at = $2 WHERE id = $1`, theirs, jastipNow)
 	h.must(err)
 	if owed := h.summary().Refunds; owed.Count != 1 || owed.Amount != 127_000 {
 		t.Fatalf("other jastiper refunds = %+v", owed)
@@ -166,7 +166,7 @@ func TestFR_DSH_19_2_CancelledPaidOrderCountsAsRefundOwed(t *testing.T) {
 	h := newHarness(t)
 	h.openSession(caseJ1())
 	orderID := h.paidOrder(h.seed.User("Dimas Saputra"))
-	_, err := h.pool.Exec(h.ctx, `UPDATE jastip_orders SET status = 'CANCELLED' WHERE id = $1`, orderID)
+	_, err := h.pool.Exec(h.ctx, `UPDATE jastip_orders SET status = 'CANCELLED', cancel_code = 'JASTIPER', ended_at = $2 WHERE id = $1`, orderID, jastipNow)
 	h.must(err)
 	summary := h.summary()
 	if summary.Refunds.Count != 1 || summary.Refunds.Amount != 127_000 || summary.Refunds.NextDueAt != nil {

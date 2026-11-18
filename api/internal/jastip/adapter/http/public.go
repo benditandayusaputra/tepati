@@ -1,34 +1,110 @@
 package http
 
 import (
+	"strconv"
+	"time"
+
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/benditandayusaputra/tepati/api/internal/jastip/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
 )
 
-type jastiperView struct {
-	Name     string        `json:"name"`
-	Slug     string        `json:"slug"`
-	CityName string        `json:"city_name"`
-	Bio      string        `json:"bio"`
-	Tier     int           `json:"tier"`
-	Limit    int64         `json:"trust_limit"`
-	Held     int64         `json:"trust_held"`
-	IsFrozen bool          `json:"is_frozen"`
-	Sessions []sessionView `json:"sessions"`
+const (
+	depositOnlyValue = "1"
+	minTierFilter    = 2
+	maxTierFilter    = 3
+)
+
+type ratingView struct {
+	AverageTenths int `json:"average_tenths"`
+	Count         int `json:"count"`
 }
 
-func sessionViewsOf(sessions []usecase.Session) []sessionView {
-	views := make([]sessionView, 0, len(sessions))
-	for _, session := range sessions {
-		views = append(views, sessionViewOf(session))
+type sessionCardView struct {
+	sessionView
+	Tier       int         `json:"tier"`
+	OrdersLeft int         `json:"orders_left"`
+	TrustLeft  int64       `json:"trust_left"`
+	Rating     *ratingView `json:"rating"`
+}
+
+type publicReviewView struct {
+	Rating    int        `json:"rating"`
+	Comment   string     `json:"comment"`
+	Reply     string     `json:"reply"`
+	CreatedAt time.Time  `json:"created_at"`
+	RepliedAt *time.Time `json:"replied_at"`
+}
+
+type jastiperView struct {
+	Name     string             `json:"name"`
+	Slug     string             `json:"slug"`
+	CityName string             `json:"city_name"`
+	Bio      string             `json:"bio"`
+	Tier     int                `json:"tier"`
+	Limit    int64              `json:"trust_limit"`
+	Held     int64              `json:"trust_held"`
+	IsFrozen bool               `json:"is_frozen"`
+	Rating   *ratingView        `json:"rating"`
+	Reviews  []publicReviewView `json:"reviews"`
+	Sessions []sessionCardView  `json:"sessions"`
+}
+
+func knownHandovers() map[string]bool {
+	return map[string]bool{domain.HandMeetup: true, domain.HandCourier: true, domain.HandExpedit: true}
+}
+
+func knownSorts() map[string]bool {
+	return map[string]bool{"deadline": true, "arrival": true, "tier": true}
+}
+
+func filterOf(c fiber.Ctx) usecase.SessionFilter {
+	filter := usecase.SessionFilter{DepositOnly: c.Query("deposit") == depositOnlyValue}
+	if tier, err := strconv.Atoi(c.Query("min_tier")); err == nil && tier >= minTierFilter && tier <= maxTierFilter {
+		filter.MinTier = tier
+	}
+	if handover := c.Query("handover"); knownHandovers()[handover] {
+		filter.Handover = handover
+	}
+	if sort := c.Query("sort"); knownSorts()[sort] {
+		filter.Sort = sort
+	}
+	if arriveBy, err := time.Parse(dateLayout, c.Query("arrive_by")); err == nil {
+		filter.ArriveBy = &arriveBy
+	}
+	return filter
+}
+
+func ratingViewOf(rating *usecase.Rating) *ratingView {
+	if rating == nil {
+		return nil
+	}
+	return &ratingView{AverageTenths: rating.AverageTenths, Count: rating.Count}
+}
+
+func sessionCardsOf(cards []usecase.SessionCard) []sessionCardView {
+	views := make([]sessionCardView, 0, len(cards))
+	for _, card := range cards {
+		views = append(views, sessionCardView{
+			sessionView: sessionViewOf(card.Session), Tier: card.Tier, OrdersLeft: card.OrdersLeft, TrustLeft: card.TrustLeft,
+			Rating: ratingViewOf(card.Rating),
+		})
+	}
+	return views
+}
+
+func publicReviewsOf(reviews []usecase.PublicReview) []publicReviewView {
+	views := make([]publicReviewView, 0, len(reviews))
+	for _, review := range reviews {
+		views = append(views, publicReviewView(review))
 	}
 	return views
 }
 
 func (h *Handler) openSessions(c fiber.Ctx) error {
-	sessions, err := h.service.OpenSessions(c.Context())
-	return h.responder.Result(c, h.logger, sessionViewsOf(sessions), err)
+	cards, err := h.service.OpenSessions(c.Context(), filterOf(c))
+	return h.responder.Result(c, h.logger, sessionCardsOf(cards), err)
 }
 
 func (h *Handler) jastiper(c fiber.Ctx) error {
@@ -36,6 +112,7 @@ func (h *Handler) jastiper(c fiber.Ctx) error {
 	profile := view.Profile
 	return h.responder.Result(c, h.logger, jastiperView{
 		Name: profile.Name, Slug: profile.Slug, CityName: profile.CityName, Bio: profile.Bio, Tier: profile.Tier,
-		Limit: view.Limit, Held: view.Held, IsFrozen: view.IsFrozen, Sessions: sessionViewsOf(view.Sessions),
+		Limit: view.Limit, Held: view.Held, IsFrozen: view.IsFrozen, Rating: ratingViewOf(view.Rating),
+		Reviews: publicReviewsOf(view.Reviews), Sessions: sessionCardsOf(view.Sessions),
 	}, err)
 }

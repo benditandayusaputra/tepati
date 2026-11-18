@@ -36,6 +36,8 @@ type Journal interface {
 	JastipLineBought(ctx context.Context, lineID uuid.UUID) error
 	JastipShippingPaid(ctx context.Context, orderID uuid.UUID) error
 	JastipReceived(ctx context.Context, orderID uuid.UUID) error
+	JastipDefaulted(ctx context.Context, orderID uuid.UUID) error
+	JastipLateCancelled(ctx context.Context, orderID uuid.UUID) error
 }
 
 type TermsPublisher interface {
@@ -68,6 +70,11 @@ type Repository interface {
 	JastiperSummaryRepository
 	BuyerSummaryRepository
 	JastipReportRepository
+	SessionChangeRepository
+	CatalogChangeRepository
+	EndingRepository
+	ListRepository
+	ReputationRepository
 }
 
 type SessionRepository interface {
@@ -106,7 +113,6 @@ type OrderRepository interface {
 	SettleRefund(ctx context.Context, orderID uuid.UUID, status string, at time.Time) error
 	MarkRefundOverdue(ctx context.Context, orderID uuid.UUID, at time.Time) error
 	OrdersOfSession(ctx context.Context, sessionID uuid.UUID) ([]OrderSummary, error)
-	OrdersOfBuyer(ctx context.Context, buyerID uuid.UUID) ([]OrderSummary, error)
 	ActiveOrders(ctx context.Context, sessionID uuid.UUID) ([]uuid.UUID, error)
 	InsertReview(ctx context.Context, orderID uuid.UUID, review Review) error
 	Review(ctx context.Context, orderID uuid.UUID) (*Review, error)
@@ -135,6 +141,7 @@ type Session struct {
 	ID              uuid.UUID
 	JastiperID      uuid.UUID
 	JastiperName    string
+	JastiperSlug    string
 	Code            string
 	Title           string
 	Description     string
@@ -165,27 +172,33 @@ type Item struct {
 }
 
 type Order struct {
-	ID            uuid.UUID
-	Session       Session
-	BuyerID       uuid.UUID
-	BuyerName     string
-	Number        string
-	Status        string
-	Scheme        string
-	Address       string
-	Estimate      domain.Estimate
-	UpfrontDueAt  *time.Time
-	AgreedAt      time.Time
-	BillNumber    string
-	Bill          *domain.Bill
-	BillApproved  *time.Time
-	Courier       string
-	Tracking      string
-	ShippedAt     *time.Time
-	ReceivedAt    *time.Time
-	RefundDueAt   *time.Time
-	RefundOverdue *time.Time
-	Lines         []Line
+	ID                  uuid.UUID
+	Session             Session
+	BuyerID             uuid.UUID
+	BuyerName           string
+	Number              string
+	Status              string
+	Scheme              string
+	Address             string
+	Estimate            domain.Estimate
+	UpfrontDueAt        *time.Time
+	AgreedAt            time.Time
+	BillNumber          string
+	Bill                *domain.Bill
+	BillIssuedAt        *time.Time
+	BillApproved        *time.Time
+	Courier             string
+	Tracking            string
+	ShippedAt           *time.Time
+	ReceivedAt          *time.Time
+	RefundDueAt         *time.Time
+	RefundOverdue       *time.Time
+	EndedAt             *time.Time
+	CancelCode          string
+	CancelNote          string
+	DefaultFee          int64
+	DefaultCompensation int64
+	Lines               []Line
 }
 
 type Line struct {
@@ -221,22 +234,25 @@ type OrderSummary struct {
 }
 
 type Payment struct {
-	ID          uuid.UUID
-	OrderID     uuid.UUID
-	Kind        string
-	Amount      int64
-	Method      string
-	ProofFileID *uuid.UUID
-	Status      string
-	RecordedBy  uuid.UUID
-	CreatedAt   time.Time
-	ReviewedAt  *time.Time
+	ID           uuid.UUID
+	OrderID      uuid.UUID
+	Kind         string
+	Amount       int64
+	Method       string
+	ProofFileID  *uuid.UUID
+	Status       string
+	RejectReason string
+	RecordedBy   uuid.UUID
+	CreatedAt    time.Time
+	ReviewedAt   *time.Time
 }
 
 type Review struct {
 	Rating    int
 	Comment   string
 	CreatedAt time.Time
+	Reply     string
+	RepliedAt *time.Time
 }
 
 type Notice struct {

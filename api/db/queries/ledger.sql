@@ -423,3 +423,10 @@ SET paid_on = @paid_on, paid_amount = @paid_amount, ntpn = @ntpn, payment_entry_
 WHERE tax_estimates.organization_id = @organization_id AND tax_estimates.month = @month
     AND (tax_estimates.payment_entry_id IS NULL
         OR EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_id = tax_estimates.payment_entry_id));
+
+-- name: JastipEndingForLedger :one
+SELECT o.number, s.jastiper_org_id, s.fee_model, o.default_fee, o.default_compensation,
+    COALESCE((SELECT sum(l.line_total) FROM jastip_order_lines l
+        WHERE l.order_id = o.id AND l.status = 'BOUGHT'), 0)::bigint AS goods_bought
+FROM jastip_orders o JOIN jastip_sessions s ON s.id = o.session_id
+WHERE o.id = @id;

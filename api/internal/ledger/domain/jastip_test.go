@@ -19,6 +19,13 @@ func TestAK_5_JastipPercentFeeLeavesOnlyFeeAsRevenue(t *testing.T) {
 	}
 }
 
+func Test18A_4_JastipLateCancelKeepsGoods(t *testing.T) {
+	expectTotals(t, totals(JastipGoodsKept(150_000, "o1").Lines()), map[string]int64{"1306": 150_000, "1202": -150_000})
+	if !JastipGoodsKept(0, "o1").IsEmpty() {
+		t.Fatal("no goods bought must post nothing")
+	}
+}
+
 func TestAK_6_JastipBuyerDefault(t *testing.T) {
 	journal := JastipBuyerDefault(JastipDefault{Goods: 150_000, Fee: 15_000, Compensation: 15_000}, "o1").Lines()
 	journal = append(journal, JastipRefundPaid(97_000, Cash, "o1").Lines()...)

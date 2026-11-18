@@ -185,4 +185,9 @@ func (m consignment) registerJastip(engine *deadline.Engine) {
 	engine.Register(jastipusecase.DeadlineUndecided, bySubject(m.jastip.DecideUndecided))
 	engine.Register(jastipusecase.DeadlineRefund, bySubject(m.jastip.RefundDue))
 	engine.Register(jastipusecase.DeadlineFreeze, bySubject(m.jastip.FreezeOverdue))
+	engine.Register(jastipusecase.DeadlineSessionClose, bySubject(m.jastip.CloseAtDeadline))
+	engine.Register(jastipusecase.DeadlineSessionShop, bySubject(m.jastip.StartShopping))
+	engine.Register(jastipusecase.DeadlineSessionDeliver, bySubject(m.jastip.FinishShopping))
+	engine.Register(jastipusecase.DeadlineSettleFirst, bySubject(m.jastip.RemindSettlement))
+	engine.Register(jastipusecase.DeadlineSettleSecond, bySubject(m.jastip.RemindSettlement))
 }

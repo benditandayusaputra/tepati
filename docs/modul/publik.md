@@ -22,8 +22,8 @@ Catatan ini menjelaskan beranda (`app/src/routes/+page.svelte` dan `app/src/lib/
 |---|---|---|
 | `/t/<slug>` | `GET /public/stores/:slug` dan `/public/stores/:slug/status` | Profil toko, status buka hari ini, jam buka mingguan, kategori dan komisi (FR-PUB-02, FR-JDW-08) |
 | `/u/<slug>` | `GET /public/consignors/:slug` | Profil penitip, legalitas yang dinyatakan, jumlah toko mitra, produk (FR-PUB-03) |
-| `/j/<slug>` | `GET /public/jastipers/:slug` | Profil jastiper, batas dana titipan dan yang terpakai, sesi terbuka (FR-PUB-04) |
-| `/jastip` | `GET /public/jastip` | Sesi yang sedang menerima pesanan, paling banyak 50 (FR-PUB-06) |
+| `/j/<slug>` | `GET /public/jastipers/:slug` | Profil jastiper, batas dana titipan dan yang terpakai, rating mulai 3 ulasan, 10 ulasan terakhir dengan balasan, kartu sesi terbuka, tautan bagikan (FR-PUB-04, BR-JST-61) |
+| `/jastip` | `GET /public/jastip` | Sesi yang sedang menerima pesanan dan belum penuh, paling banyak 50, dengan saringan serah terima, DP, tingkat, tiba paling lambat, dan urutan yang tersimpan di alamat (FR-PUB-06, FR-JST-13 sampai 16) |
 | `/p/<slug>/<sku>` | `GET /public/products/:slug/:sku` | Produk dan toko yang menjualnya (FR-PUB-05) |
 
 - Profil toko dan penitip yang tidak `ACTIVE` atau tidak tampil di direktori dibalas 404 (BR-PUB-02). Halaman produk tetap terbuka lewat QR.

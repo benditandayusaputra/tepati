@@ -12,7 +12,6 @@ import (
 
 const (
 	billPrefix    = "TA"
-	shoppingLead  = 24 * time.Hour
 	undecidedNote = "Tidak diputuskan jastiper"
 )
 
@@ -61,7 +60,7 @@ func (s *Service) ensureShopping(order Order, line Line) error {
 	if order.Status != domain.OrderActive || line.Status != domain.LinePending {
 		return domain.ErrNotAllowed
 	}
-	if now.Before(order.Session.ShopStart.Add(-shoppingLead)) || now.After(order.Session.ShopEnd.Add(domain.UndecidedAfter)) {
+	if !domain.ShoppingWindowOpen(order.Session.ShopStart, order.Session.ShopEnd, now) {
 		return ErrOutsideShopping
 	}
 	return nil
@@ -208,7 +207,7 @@ func (s *Service) approveBill(ctx context.Context, repo Repository, view OrderVi
 		return err
 	}
 	if refundDue == nil {
-		return nil
+		return s.scheduleSettlement(ctx, repo, view)
 	}
 	if err := repo.ScheduleDeadline(ctx, DeadlineRefund, view.Order.ID, *refundDue); err != nil {
 		return err

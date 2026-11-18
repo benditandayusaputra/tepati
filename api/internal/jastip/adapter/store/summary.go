@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/adapter/store/jastipdb"
+	"github.com/benditandayusaputra/tepati/api/internal/jastip/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
 	reportdomain "github.com/benditandayusaputra/tepati/api/internal/report/domain"
 )
@@ -55,7 +56,18 @@ func (r repository) BuyerHeldFunds(ctx context.Context, buyerID uuid.UUID) ([]us
 }
 
 func (r repository) BuyerRunningOrders(ctx context.Context, buyerID uuid.UUID) ([]usecase.RunningOrder, error) {
-	rows, err := r.queries.BuyerRunningOrders(ctx, buyerID)
+	return r.buyerOrders(ctx, buyerID, []string{domain.OrderAgreed, domain.OrderActive, domain.OrderBilled, domain.OrderFulfilling})
+}
+
+func (r repository) BuyerOrderHistory(ctx context.Context, buyerID uuid.UUID) ([]usecase.RunningOrder, error) {
+	return r.buyerOrders(ctx, buyerID, []string{
+		domain.OrderAgreed, domain.OrderActive, domain.OrderBilled, domain.OrderFulfilling,
+		domain.OrderCompleted, domain.OrderExpired, domain.OrderCancelled, domain.OrderDefaulted,
+	})
+}
+
+func (r repository) buyerOrders(ctx context.Context, buyerID uuid.UUID, statuses []string) ([]usecase.RunningOrder, error) {
+	rows, err := r.queries.BuyerOrdersWithStatus(ctx, jastipdb.BuyerOrdersWithStatusParams{BuyerUserID: buyerID, Statuses: statuses})
 	orders := make([]usecase.RunningOrder, 0, len(rows))
 	for _, row := range rows {
 		orders = append(orders, usecase.RunningOrder{
@@ -64,7 +76,7 @@ func (r repository) BuyerRunningOrders(ctx context.Context, buyerID uuid.UUID) (
 			BillIssuedAt: row.BillIssuedAt, ShippedAt: row.ShippedAt, ReceivedAt: row.ReceivedAt,
 		})
 	}
-	return orders, wrap(err, "buyer running orders")
+	return orders, wrap(err, "buyer orders")
 }
 
 func (r repository) BuyerSpent(ctx context.Context, buyerID uuid.UUID, window usecase.Window) (int64, error) {

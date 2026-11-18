@@ -15,7 +15,6 @@ import (
 const (
 	orgTypeJastiper = "JASTIPER"
 	codeLength      = 8
-	minItemName     = 2
 	sessionLink     = "/app/jastip/sesi/"
 )
 
@@ -52,13 +51,8 @@ func (s *Service) CreateSession(ctx context.Context, actor Actor, input SessionI
 		if err != nil {
 			return err
 		}
-		return repo.InsertSession(ctx, Session{
-			ID: sessionID, JastiperID: org.ID, Code: sessionCode(sessionID), Title: strings.TrimSpace(input.Title),
-			Description: input.Description, Zone: org.Zone, OrderDeadline: input.OrderDeadline, ShopStart: input.ShopStart,
-			ShopEnd: input.ShopEnd, ArriveFrom: input.ArriveFrom, ArriveTo: input.ArriveTo, Handover: input.Handover,
-			Schemes: input.Schemes, Terms: input.Terms, ApprovalMinutes: input.ApprovalMinutes, OrderQuota: input.OrderQuota,
-			UnitQuota: input.UnitQuota, Status: domain.SessionDraft, CreatedAt: s.Clock.Now(),
-		})
+		base := Session{ID: sessionID, JastiperID: org.ID, Code: sessionCode(sessionID), Zone: org.Zone, Status: domain.SessionDraft, CreatedAt: s.Clock.Now()}
+		return repo.InsertSession(ctx, draftSession(base, input))
 	})
 }
 
@@ -93,8 +87,8 @@ func (s *Service) ownSession(ctx context.Context, repo Repository, actor Actor, 
 }
 
 func (s *Service) AddItem(ctx context.Context, actor Actor, item Item) (uuid.UUID, error) {
-	if len([]rune(strings.TrimSpace(item.Name))) < minItemName || !kernel.IsPrice(item.Estimate) || item.Estimate == 0 {
-		return uuid.Nil, kernel.Invalid("name", "ITEM_INVALID")
+	if err := validItem(item); err != nil {
+		return uuid.Nil, err
 	}
 	item.ID = s.IDs.NewID()
 	return item.ID, s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
@@ -106,14 +100,9 @@ func (s *Service) AddItem(ctx context.Context, actor Actor, item Item) (uuid.UUI
 			return domain.ErrSessionNotOpen
 		}
 		item.CreatedAt = s.Clock.Now()
-		if item.PerBuyerLimit <= 0 {
-			item.PerBuyerLimit = maxPerBuyer
-		}
-		return repo.InsertItem(ctx, item)
+		return repo.InsertItem(ctx, withBuyerLimit(item))
 	})
 }
-
-const maxPerBuyer = 100
 
 func (s *Service) Open(ctx context.Context, signer Signer, sessionID uuid.UUID) error {
 	if !signer.IsVerified {
@@ -127,12 +116,9 @@ func (s *Service) Open(ctx context.Context, signer Signer, sessionID uuid.UUID) 
 		if err != nil {
 			return err
 		}
-		items, err := repo.Items(ctx, sessionID)
+		items, err := s.openableItems(ctx, repo, session)
 		if err != nil {
 			return err
-		}
-		if session.Status != domain.SessionDraft || len(items) == 0 {
-			return domain.ErrSessionNotOpen
 		}
 		documentID, err := s.Publisher.PublishTerms(ctx, termsOf(signer, session, items))
 		if err != nil {
@@ -141,8 +127,22 @@ func (s *Service) Open(ctx context.Context, signer Signer, sessionID uuid.UUID) 
 		if err := repo.OpenSession(ctx, sessionID, documentID, s.Clock.Now()); err != nil {
 			return err
 		}
-		return repo.ScheduleDeadline(ctx, DeadlineUndecided, sessionID, session.ShopEnd.Add(domain.UndecidedAfter))
+		return s.schedulePhases(ctx, repo, session)
 	})
+}
+
+func (s *Service) openableItems(ctx context.Context, repo Repository, session Session) ([]Item, error) {
+	items, err := repo.Items(ctx, session.ID)
+	if err != nil {
+		return nil, err
+	}
+	if session.Status != domain.SessionDraft || len(items) == 0 {
+		return nil, domain.ErrSessionNotOpen
+	}
+	if fields := domain.ValidateSession(sessionInputOf(session), s.Clock.Now()); len(fields) > 0 {
+		return nil, kernel.ValidationError{Fields: fields}
+	}
+	return items, nil
 }
 
 var (
@@ -206,6 +206,7 @@ type PublicSession struct {
 	OrdersLeft int
 	UnitsLeft  int
 	IsOpen     bool
+	Actions    domain.SessionActions
 }
 
 func (s *Service) Public(ctx context.Context, code string) (PublicSession, error) {
@@ -235,26 +236,40 @@ func (s *Service) publicOf(ctx context.Context, repo Repository, session Session
 		Session: session, Items: items, Limit: domain.TrustLimit(standing.Tier), Held: held, IsFrozen: standing.FrozenAt != nil,
 		OrdersLeft: max(session.OrderQuota-orders, 0), UnitsLeft: max(session.UnitQuota-units, 0),
 	}
-	view.IsOpen = session.Status == domain.SessionOpen && !view.IsFrozen && s.Clock.Now().Before(session.OrderDeadline) && view.OrdersLeft > 0
+	isAccepting := session.Status == domain.SessionOpen && s.Clock.Now().Before(session.OrderDeadline)
+	view.IsOpen = isAccepting && !view.IsFrozen && view.OrdersLeft > 0 && view.UnitsLeft > 0
 	return view, err
 }
 
 func (s *Service) SessionDetail(ctx context.Context, actor Actor, sessionID uuid.UUID) (PublicSession, []OrderSummary, error) {
 	repo := s.Store.Reader()
-	org, err := repo.OwnedOrganization(ctx, actor.UserID)
+	session, err := s.readSession(ctx, repo, actor, sessionID)
 	if err != nil {
 		return PublicSession{}, nil, err
-	}
-	session, err := repo.Session(ctx, sessionID)
-	if err != nil || session.JastiperID != org.ID {
-		return PublicSession{}, nil, firstError(err, kernel.ErrNotFound)
 	}
 	view, err := s.publicOf(ctx, repo, session)
 	if err != nil {
 		return PublicSession{}, nil, err
 	}
+	hasPurchases, err := repo.SessionHasPurchases(ctx, sessionID)
+	if err != nil {
+		return PublicSession{}, nil, err
+	}
+	view.Actions = domain.ActionsOf(sessionFactsOf(session, s.Clock.Now(), hasPurchases))
 	orders, err := repo.OrdersOfSession(ctx, sessionID)
 	return view, orders, err
+}
+
+func (s *Service) readSession(ctx context.Context, repo Repository, actor Actor, sessionID uuid.UUID) (Session, error) {
+	org, err := repo.OwnedOrganization(ctx, actor.UserID)
+	if err != nil {
+		return Session{}, err
+	}
+	session, err := repo.Session(ctx, sessionID)
+	if err != nil || session.JastiperID != org.ID {
+		return Session{}, firstError(err, kernel.ErrNotFound)
+	}
+	return session, nil
 }
 
 func firstError(err, fallback error) error {

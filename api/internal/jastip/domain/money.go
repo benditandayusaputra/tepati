@@ -180,14 +180,17 @@ func IsAboveCap(line Line, lineTotal, bought int64) bool {
 }
 
 type Default struct {
-	Withheld int64
-	Refund   int64
+	Fee          int64
+	Compensation int64
+	Withheld     int64
+	Refund       int64
 }
 
 func DefaultSettlement(bill Bill, paid, compensationBPS int64) Default {
 	compensation := kernel.RoundHalfUp(bill.Goods*compensationBPS, kernel.BPSDenominator)
-	withheld := min(bill.Fee+compensation, paid)
-	return Default{Withheld: withheld, Refund: paid - withheld}
+	withheld := max(min(bill.Fee+compensation, paid), 0)
+	fee := min(bill.Fee, withheld)
+	return Default{Fee: fee, Compensation: withheld - fee, Withheld: withheld, Refund: max(paid-withheld, 0)}
 }
 
 func ShippingRefund(locked, receipt int64) int64 {

@@ -56,10 +56,18 @@ func TestJ3_AND_J4_FeeRounding(t *testing.T) {
 	}
 }
 
-func TestJ5_BuyerDefaultWithholdsFeeAndCompensation(t *testing.T) {
+func TestJ5_DefaultWithholdsFeeAndCompensation(t *testing.T) {
 	bill := BillOf(caseJ1Lines(), caseJ1Terms, HandExpedit, 48_000)
 	settlement := DefaultSettlement(bill, 127_000, caseJ1Terms.CompensationBPS)
-	if settlement != (Default{Withheld: 30_000, Refund: 97_000}) {
+	if settlement != (Default{Fee: 15_000, Compensation: 15_000, Withheld: 30_000, Refund: 97_000}) {
+		t.Fatalf("default = %+v", settlement)
+	}
+}
+
+func TestBR_JST_51_DefaultWithholdsFeeFirstWhenPaidIsSmall(t *testing.T) {
+	bill := BillOf(caseJ1Lines(), caseJ1Terms, HandExpedit, 48_000)
+	settlement := DefaultSettlement(bill, 20_000, caseJ1Terms.CompensationBPS)
+	if settlement != (Default{Fee: 15_000, Compensation: 5_000, Withheld: 20_000, Refund: 0}) {
 		t.Fatalf("default = %+v", settlement)
 	}
 }

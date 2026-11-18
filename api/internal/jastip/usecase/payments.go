@@ -49,11 +49,13 @@ func obligationsOf(view OrderView) (int64, int64) {
 	switch {
 	case order.Status == domain.OrderAgreed:
 		return max(order.Estimate.Upfront-view.PaidNet-view.Pending, 0), 0
+	case order.Status == domain.OrderExpired || order.Status == domain.OrderCancelled:
+		return 0, max(view.PaidNet+view.Pending, 0)
+	case order.Status == domain.OrderDefaulted:
+		return 0, max(view.PaidNet+view.Pending-order.DefaultFee-order.DefaultCompensation, 0)
 	case order.Bill != nil && order.BillApproved != nil:
 		balance := order.Bill.Total - view.PaidNet - view.Pending
 		return max(balance, 0), max(-balance, 0)
-	case order.Status == domain.OrderExpired || order.Status == domain.OrderCancelled:
-		return 0, max(view.PaidNet+view.Pending, 0)
 	}
 	return 0, 0
 }
@@ -198,11 +200,18 @@ func (s *Service) afterRefund(ctx context.Context, repo Repository, view OrderVi
 	if err := repo.SettleRefund(ctx, view.Order.ID, status, now); err != nil {
 		return err
 	}
-	overdue, err := repo.OverdueRefunds(ctx, view.Order.Session.JastiperID)
+	if err := s.unfreezeIfClear(ctx, repo, view.Order.Session.JastiperID); err != nil {
+		return err
+	}
+	return s.completeIfDone(ctx, repo, view.Order.Session.ID)
+}
+
+func (s *Service) unfreezeIfClear(ctx context.Context, repo Repository, jastiperID uuid.UUID) error {
+	overdue, err := repo.OverdueRefunds(ctx, jastiperID)
 	if err != nil || overdue > 0 {
 		return err
 	}
-	return repo.Unfreeze(ctx, view.Order.Session.JastiperID, now)
+	return repo.Unfreeze(ctx, jastiperID, s.Clock.Now())
 }
 
 func (s *Service) notifyBuyer(ctx context.Context, repo Repository, order Order, kind, title string) error {
@@ -219,6 +228,8 @@ func (noJournal) JastipPaymentConfirmed(context.Context, uuid.UUID) error { retu
 func (noJournal) JastipLineBought(context.Context, uuid.UUID) error       { return nil }
 func (noJournal) JastipShippingPaid(context.Context, uuid.UUID) error     { return nil }
 func (noJournal) JastipReceived(context.Context, uuid.UUID) error         { return nil }
+func (noJournal) JastipDefaulted(context.Context, uuid.UUID) error        { return nil }
+func (noJournal) JastipLateCancelled(context.Context, uuid.UUID) error    { return nil }
 
 func (s *Service) journal() Journal {
 	if s.Journal == nil {

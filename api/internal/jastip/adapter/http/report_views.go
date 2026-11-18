@@ -23,6 +23,7 @@ type jastipFiguresView struct {
 	FeeAmount       int64 `json:"fee_amount"`
 	ShippingAmount  int64 `json:"shipping_amount"`
 	RefundAmount    int64 `json:"refund_amount"`
+	Compensation    int64 `json:"compensation_amount"`
 }
 
 type sessionReportView struct {
@@ -69,6 +70,7 @@ func jastipFiguresViewOf(figures usecase.JastipFigures) jastipFiguresView {
 		Orders: figures.Orders, RunningOrders: figures.Running, CompletedOrders: figures.Completed,
 		CancelledOrders: figures.Cancelled, ExpiredOrders: figures.Expired, DefaultedOrders: figures.Defaulted,
 		GoodsAmount: figures.Goods, FeeAmount: figures.Fee, ShippingAmount: figures.Shipping, RefundAmount: figures.Refunds,
+		Compensation: figures.Compensation,
 	}
 }
 

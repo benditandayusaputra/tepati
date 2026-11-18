@@ -37,6 +37,14 @@ func (j ledgerJournal) JastipReceived(ctx context.Context, id uuid.UUID) error {
 	return j.record(ctx, ledgerusecase.EventJastipReceived, id)
 }
 
+func (j ledgerJournal) JastipDefaulted(ctx context.Context, id uuid.UUID) error {
+	return j.record(ctx, ledgerusecase.EventJastipDefaulted, id)
+}
+
+func (j ledgerJournal) JastipLateCancelled(ctx context.Context, id uuid.UUID) error {
+	return j.record(ctx, ledgerusecase.EventJastipLateCancelled, id)
+}
+
 type ledgerJournal struct{ ledger *ledgerusecase.Service }
 
 func (j ledgerJournal) record(ctx context.Context, event string, id uuid.UUID) error {

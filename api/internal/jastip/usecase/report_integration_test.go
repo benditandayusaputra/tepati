@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/benditandayusaputra/tepati/api/internal/jastip/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	reportdomain "github.com/benditandayusaputra/tepati/api/internal/report/domain"
@@ -135,5 +136,18 @@ func TestBR_RPT_01_JastiperReportForOtherCallers(t *testing.T) {
 	var validation kernel.ValidationError
 	if _, err := h.jastip.BuyerReport(h.ctx, usecase.Actor{UserID: consignor}, tooLong); !errors.As(err, &validation) {
 		t.Fatalf("buyer report err = %v, want validation", err)
+	}
+}
+
+func TestFR_RPT_07_SessionReportCountsDefaultedAndCompensation(t *testing.T) {
+	h := newHarness(t)
+	h.openSession(caseJ1())
+	buyer := usecase.Actor{UserID: h.seed.User("Dimas Saputra")}
+	orderID := h.approvedJ1(buyer)
+	h.clock.Set(jastipNow.Add(domain.DefaultAfter))
+	h.must(h.jastip.DeclareDefault(h.ctx, h.jastiper, orderID))
+	totals := h.jastiperReport().Totals
+	if totals.Defaulted != 1 || totals.Compensation != 15_000 || !ordersAddUp(totals) {
+		t.Fatalf("totals = %+v", totals)
 	}
 }

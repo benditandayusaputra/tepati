@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -11,12 +10,7 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 )
 
-const (
-	minRating    = 1
-	maxRating    = 5
-	maxComment   = 500
-	frozenReason = "Ada pengembalian dana lewat tempo"
-)
+const frozenReason = "Ada pengembalian dana lewat tempo"
 
 func (s *Service) Ship(ctx context.Context, actor Actor, orderID uuid.UUID, courier, tracking string) error {
 	return s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
@@ -59,46 +53,35 @@ func (s *Service) Receive(ctx context.Context, actor Actor, orderID uuid.UUID) e
 		if err := repo.Receive(ctx, orderID, status, s.Clock.Now()); err != nil {
 			return err
 		}
-		if err := s.journal().JastipReceived(ctx, orderID); err != nil {
-			return err
-		}
-		return s.notifyJastiper(ctx, repo, view.Order, "JASTIP_RECEIVED", "Pesanan "+view.Order.Number+" diterima pemesan")
+		return s.afterReceive(ctx, repo, view.Order)
 	})
 }
 
-func (s *Service) ReviewOrder(ctx context.Context, actor Actor, orderID uuid.UUID, review Review) error {
-	length := utf8.RuneCountInString(review.Comment)
-	if review.Rating < minRating || review.Rating > maxRating || length > maxComment {
-		return kernel.Invalid("rating", "REVIEW_INVALID")
+func (s *Service) afterReceive(ctx context.Context, repo Repository, order Order) error {
+	if err := s.journal().JastipReceived(ctx, order.ID); err != nil {
+		return err
 	}
-	return s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
-		order, err := repo.LockOrder(ctx, orderID)
-		if err != nil {
-			return err
-		}
-		if order.BuyerID != actor.UserID {
-			return kernel.ErrNotFound
-		}
-		existing, err := repo.Review(ctx, orderID)
-		if err != nil {
-			return err
-		}
-		if order.Status != domain.OrderCompleted || existing != nil {
-			return domain.ErrNotAllowed
-		}
-		review.CreatedAt = s.Clock.Now()
-		return repo.InsertReview(ctx, orderID, review)
-	})
+	if err := s.notifyJastiper(ctx, repo, order, "JASTIP_RECEIVED", "Pesanan "+order.Number+" diterima pemesan"); err != nil {
+		return err
+	}
+	return s.completeIfDone(ctx, repo, order.Session.ID)
 }
 
 func (s *Service) ExpireUpfront(ctx context.Context, orderID uuid.UUID) error {
 	return s.Store.InTx(ctx, func(ctx context.Context, repo Repository) error {
-		view, err := s.lockedView(ctx, repo, orderID)
-		if err != nil || view.Order.Status != domain.OrderAgreed || view.PaidNet+view.Pending > 0 {
-			return err
-		}
-		return repo.SetOrderStatus(ctx, orderID, domain.OrderExpired, s.Clock.Now())
+		return s.expireUnpaid(ctx, repo, orderID)
 	})
+}
+
+func (s *Service) expireUnpaid(ctx context.Context, repo Repository, orderID uuid.UUID) error {
+	view, err := s.lockedView(ctx, repo, orderID)
+	if err != nil || view.Order.Status != domain.OrderAgreed || view.PaidNet+view.Pending > 0 {
+		return err
+	}
+	if err := repo.SetOrderStatus(ctx, orderID, domain.OrderExpired, s.Clock.Now()); err != nil {
+		return err
+	}
+	return s.completeIfDone(ctx, repo, view.Order.Session.ID)
 }
 
 func (s *Service) ExpireApproval(ctx context.Context, lineID uuid.UUID) error {
@@ -175,19 +158,23 @@ func (s *Service) RefundDue(ctx context.Context, orderID uuid.UUID) error {
 		if err != nil || view.RefundOwed <= 0 || view.Order.RefundDueAt == nil {
 			return err
 		}
-		now := s.Clock.Now()
-		if err := repo.MarkRefundOverdue(ctx, orderID, now); err != nil {
-			return err
-		}
-		if err := repo.ScheduleDeadline(ctx, DeadlineFreeze, orderID, now.Add(domain.FreezeAfter)); err != nil {
-			return err
-		}
-		title := "Pengembalian dana " + view.Order.Number + " lewat tempo"
-		if err := s.notifyBuyer(ctx, repo, view.Order, "JASTIP_REFUND_OVERDUE", title); err != nil {
-			return err
-		}
-		return s.notifyJastiper(ctx, repo, view.Order, "JASTIP_REFUND_OVERDUE", title+". Sesi Anda dibekukan dalam 24 jam bila belum dibayar")
+		return s.markOverdue(ctx, repo, view)
 	})
+}
+
+func (s *Service) markOverdue(ctx context.Context, repo Repository, view OrderView) error {
+	now := s.Clock.Now()
+	if err := repo.MarkRefundOverdue(ctx, view.Order.ID, now); err != nil {
+		return err
+	}
+	if err := repo.ScheduleDeadline(ctx, DeadlineFreeze, view.Order.ID, now.Add(domain.FreezeAfter)); err != nil {
+		return err
+	}
+	title := "Pengembalian dana " + view.Order.Number + " lewat tempo"
+	if err := s.notifyBuyer(ctx, repo, view.Order, "JASTIP_REFUND_OVERDUE", title); err != nil {
+		return err
+	}
+	return s.notifyJastiper(ctx, repo, view.Order, "JASTIP_REFUND_OVERDUE", title+". Sesi Anda dibekukan dalam 24 jam bila belum dibayar")
 }
 
 func (s *Service) FreezeOverdue(ctx context.Context, orderID uuid.UUID) error {

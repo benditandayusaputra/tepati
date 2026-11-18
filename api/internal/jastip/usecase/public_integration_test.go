@@ -31,12 +31,12 @@ func TestFR_PUB_04_JastiperProfileShowsTrustLimitAndOpenSessions(t *testing.T) {
 func TestFR_PUB_06_OpenSessionListDropsSessionsPastDeadline(t *testing.T) {
 	h := newHarness(t)
 	h.openSession(caseJ1())
-	listed, err := h.jastip.OpenSessions(h.ctx)
-	if err != nil || len(listed) != 1 || listed[0].Code != h.code {
+	listed, err := h.jastip.OpenSessions(h.ctx, usecase.SessionFilter{})
+	if err != nil || len(listed) != 1 || listed[0].Session.Code != h.code {
 		t.Fatalf("listed = %+v, err = %v", listed, err)
 	}
 	h.clock.Set(jastipNow.Add(3 * time.Hour))
-	listed, err = h.jastip.OpenSessions(h.ctx)
+	listed, err = h.jastip.OpenSessions(h.ctx, usecase.SessionFilter{})
 	if err != nil || len(listed) != 0 {
 		t.Fatalf("after deadline listed = %+v, err = %v", listed, err)
 	}

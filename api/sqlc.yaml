@@ -250,7 +250,9 @@ sql:
         out: internal/ledger/adapter/store/ledgerdb
   - engine: postgresql
     schema: db/migrations
-    queries: db/queries/jastip.sql
+    queries:
+      - db/queries/jastip.sql
+      - db/queries/jastip_manage.sql
     gen:
       go:
         <<: *go

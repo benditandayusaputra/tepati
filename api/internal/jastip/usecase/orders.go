@@ -196,6 +196,7 @@ type OrderView struct {
 	RefundOwed int64
 	Review     *Review
 	IsBuyer    bool
+	Actions    OrderActions
 }
 
 func (s *Service) OrderFor(ctx context.Context, actor Actor, orderID uuid.UUID) (OrderView, error) {
@@ -212,6 +213,7 @@ func (s *Service) OrderFor(ctx context.Context, actor Actor, orderID uuid.UUID) 
 	}
 	view, err := s.viewOf(ctx, repo, order)
 	view.IsBuyer = isBuyer
+	view.Actions = s.actionsOf(view)
 	return view, err
 }
 
@@ -221,10 +223,6 @@ func (s *Service) ownSessionRead(ctx context.Context, repo Repository, actor Act
 		return Organization{}, firstError(err, kernel.ErrNotFound)
 	}
 	return org, nil
-}
-
-func (s *Service) BuyerOrders(ctx context.Context, actor Actor) ([]OrderSummary, error) {
-	return s.Store.Reader().OrdersOfBuyer(ctx, actor.UserID)
 }
 
 func itoa(value int) string {

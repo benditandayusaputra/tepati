@@ -67,7 +67,9 @@ func (r repository) orderOf(ctx context.Context, row jastipdb.LockOrderRow) (use
 		Estimate:     domain.Estimate{Total: record.EstimateTotal, Max: record.MaxTotal, Upfront: record.Upfront},
 		UpfrontDueAt: record.UpfrontDueAt, AgreedAt: record.AgreedAt, BillApproved: record.BillApprovedAt, Courier: record.Courier,
 		Tracking: record.Tracking, ShippedAt: record.ShippedAt, ReceivedAt: record.ReceivedAt, RefundDueAt: record.RefundDueAt,
-		RefundOverdue: record.RefundOverdueAt,
+		RefundOverdue: record.RefundOverdueAt, BillIssuedAt: record.BillIssuedAt, EndedAt: record.EndedAt,
+		CancelCode: derefText(record.CancelCode), CancelNote: record.CancelNote, DefaultFee: record.DefaultFee,
+		DefaultCompensation: record.DefaultCompensation,
 	}
 	if record.BillNumber != nil {
 		order.BillNumber = *record.BillNumber
@@ -86,6 +88,13 @@ func (r repository) orderOf(ctx context.Context, row jastipdb.LockOrderRow) (use
 func deref(value *int64) int64 {
 	if value == nil {
 		return 0
+	}
+	return *value
+}
+
+func derefText(value *string) string {
+	if value == nil {
+		return ""
 	}
 	return *value
 }
@@ -162,13 +171,6 @@ func (r repository) OrdersOfSession(ctx context.Context, sessionID uuid.UUID) ([
 	}), wrap(err, "orders of session")
 }
 
-func (r repository) OrdersOfBuyer(ctx context.Context, buyerID uuid.UUID) ([]usecase.OrderSummary, error) {
-	rows, err := r.queries.OrdersOfBuyer(ctx, buyerID)
-	return summaries(rows, func(row jastipdb.OrdersOfBuyerRow) usecase.OrderSummary {
-		return usecase.OrderSummary{ID: row.ID, Number: row.Number, Status: row.Status, Estimate: row.EstimateTotal, BillTotal: row.BillTotal, Name: row.SessionTitle, CreatedAt: row.CreatedAt}
-	}), wrap(err, "orders of buyer")
-}
-
 func (r repository) ActiveOrders(ctx context.Context, sessionID uuid.UUID) ([]uuid.UUID, error) {
 	ids, err := r.queries.ActiveOrdersOfSession(ctx, sessionID)
 	return ids, wrap(err, "active orders")
@@ -186,7 +188,7 @@ func (r repository) Review(ctx context.Context, orderID uuid.UUID) (*usecase.Rev
 	if err != nil {
 		return nil, wrap(err, "get review")
 	}
-	return &usecase.Review{Rating: int(row.Rating), Comment: row.Comment, CreatedAt: row.CreatedAt}, nil
+	return &usecase.Review{Rating: int(row.Rating), Comment: row.Comment, CreatedAt: row.CreatedAt, Reply: row.Reply, RepliedAt: row.RepliedAt}, nil
 }
 
 func (r repository) InsertPayment(ctx context.Context, payment usecase.Payment) error {
@@ -202,7 +204,7 @@ func (r repository) Payments(ctx context.Context, orderID uuid.UUID) ([]usecase.
 	for _, row := range rows {
 		payments = append(payments, usecase.Payment{
 			ID: row.ID, OrderID: orderID, Kind: row.Kind, Amount: row.Amount, Method: row.Method, ProofFileID: row.ProofFileID,
-			Status: row.Status, CreatedAt: row.CreatedAt, ReviewedAt: row.ReviewedAt,
+			Status: row.Status, RejectReason: row.RejectReason, CreatedAt: row.CreatedAt, ReviewedAt: row.ReviewedAt,
 		})
 	}
 	return payments, wrap(err, "list payments")

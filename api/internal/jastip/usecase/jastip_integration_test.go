@@ -65,6 +65,19 @@ type sessionSpec struct {
 
 func (h *harness) openSession(spec sessionSpec) {
 	h.t.Helper()
+	sessionID := h.draftSession(spec)
+	if err := h.jastip.Open(h.ctx, signer(h.jastiper.UserID), sessionID); err != nil {
+		h.t.Fatalf("open session: %v", err)
+	}
+	detail, _, err := h.jastip.SessionDetail(h.ctx, h.jastiper, sessionID)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	h.session, h.code = sessionID, detail.Session.Code
+}
+
+func (h *harness) draftSession(spec sessionSpec) uuid.UUID {
+	h.t.Helper()
 	input := usecase.SessionInput{SessionInput: domain.SessionInput{
 		Title: "Jastip Malang ke Jakarta", OrderDeadline: jastipNow.Add(2 * time.Hour), ShopStart: jastipNow.Add(3 * time.Hour),
 		ShopEnd: jastipNow.Add(27 * time.Hour), ArriveFrom: time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC), ArriveTo: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),
@@ -82,14 +95,7 @@ func (h *harness) openSession(spec sessionSpec) {
 		}
 		h.items = append(h.items, itemID)
 	}
-	if err := h.jastip.Open(h.ctx, signer(h.jastiper.UserID), sessionID); err != nil {
-		h.t.Fatalf("open session: %v", err)
-	}
-	detail, _, err := h.jastip.SessionDetail(h.ctx, h.jastiper, sessionID)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	h.session, h.code = sessionID, detail.Session.Code
+	return sessionID
 }
 
 func caseJ1() sessionSpec {

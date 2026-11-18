@@ -1397,6 +1397,37 @@ func (q *Queries) InsertTaxEstimate(ctx context.Context, arg InsertTaxEstimatePa
 	return err
 }
 
+const jastipEndingForLedger = `-- name: JastipEndingForLedger :one
+SELECT o.number, s.jastiper_org_id, s.fee_model, o.default_fee, o.default_compensation,
+    COALESCE((SELECT sum(l.line_total) FROM jastip_order_lines l
+        WHERE l.order_id = o.id AND l.status = 'BOUGHT'), 0)::bigint AS goods_bought
+FROM jastip_orders o JOIN jastip_sessions s ON s.id = o.session_id
+WHERE o.id = $1
+`
+
+type JastipEndingForLedgerRow struct {
+	Number              string
+	JastiperOrgID       uuid.UUID
+	FeeModel            string
+	DefaultFee          int64
+	DefaultCompensation int64
+	GoodsBought         int64
+}
+
+func (q *Queries) JastipEndingForLedger(ctx context.Context, id uuid.UUID) (JastipEndingForLedgerRow, error) {
+	row := q.db.QueryRow(ctx, jastipEndingForLedger, id)
+	var i JastipEndingForLedgerRow
+	err := row.Scan(
+		&i.Number,
+		&i.JastiperOrgID,
+		&i.FeeModel,
+		&i.DefaultFee,
+		&i.DefaultCompensation,
+		&i.GoodsBought,
+	)
+	return i, err
+}
+
 const jastipLineForLedger = `-- name: JastipLineForLedger :one
 SELECT l.id, l.line_total, l.status, o.number, s.jastiper_org_id, s.fee_model
 FROM jastip_order_lines l

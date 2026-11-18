@@ -46,3 +46,14 @@ func (r repository) JastipOrder(ctx context.Context, orderID uuid.UUID) (usecase
 		JastiperID: row.JastiperOrgID, Number: row.Number, Goods: row.Goods, Fee: row.Fee, Shipping: row.Shipping, ShippingModel: row.ShippingModel,
 	}, nil
 }
+
+func (r repository) JastipEnding(ctx context.Context, orderID uuid.UUID) (usecase.JastipEndingFacts, error) {
+	row, err := r.queries.JastipEndingForLedger(ctx, orderID)
+	if err != nil {
+		return usecase.JastipEndingFacts{}, notFoundOr(err, "get jastip ending")
+	}
+	return usecase.JastipEndingFacts{
+		JastiperID: row.JastiperOrgID, Number: row.Number, GoodsBought: row.GoodsBought, Fee: row.DefaultFee,
+		Compensation: row.DefaultCompensation, IsFixedPrice: row.FeeModel == jastipFixedPrice,
+	}, nil
+}

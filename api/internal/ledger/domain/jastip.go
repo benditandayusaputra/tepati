@@ -54,9 +54,12 @@ type JastipDefault struct {
 	Compensation int64
 }
 
+func JastipGoodsKept(goods int64, tag string) *Builder {
+	return NewBuilder().Move(Merchandise, BuyerReceivable, goods, tag)
+}
+
 func JastipBuyerDefault(settlement JastipDefault, tag string) *Builder {
-	return NewBuilder().
-		Move(Merchandise, BuyerReceivable, settlement.Goods, tag).
+	return JastipGoodsKept(settlement.Goods, tag).
 		Debit(BuyerDeposits, settlement.Fee+settlement.Compensation, tag).
 		Credit(JastipFeeRevenue, settlement.Fee, tag).
 		Credit(CompensationIncome, settlement.Compensation, tag)

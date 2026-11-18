@@ -99,14 +99,10 @@ func (r repository) Unfreeze(ctx context.Context, orgID uuid.UUID, at time.Time)
 
 func (r repository) InsertSession(ctx context.Context, session usecase.Session) error {
 	terms := session.Terms
-	shipping := terms.ShippingModel
-	if session.Handover == domain.HandMeetup {
-		shipping = shippingNone
-	}
 	err := r.queries.InsertSession(ctx, jastipdb.InsertSessionParams{
 		ID: session.ID, JastiperOrgID: session.JastiperID, Code: session.Code, Title: session.Title, Description: session.Description,
 		Timezone: session.Zone.String(), OrderDeadline: session.OrderDeadline, ShopStart: session.ShopStart, ShopEnd: session.ShopEnd,
-		ArriveFrom: session.ArriveFrom, ArriveTo: session.ArriveTo, Handover: session.Handover, ShippingModel: shipping,
+		ArriveFrom: session.ArriveFrom, ArriveTo: session.ArriveTo, Handover: session.Handover, ShippingModel: storedShipping(session),
 		ShippingFlat: terms.ShippingFlat, ShippingEstimate: terms.ShippingEstimate, ShippingCap: terms.ShippingCap,
 		FeeModel: terms.FeeModel, FeeBps: int32OrZero(terms.FeeBPS), FeePerUnit: terms.FeePerUnit, FeeMinimum: terms.FeeMinimum,
 		Schemes: session.Schemes, DepositBps: int32OrZero(terms.DepositBPS), ApprovalMinutes: int32OrZero(int64(session.ApprovalMinutes)),
@@ -163,7 +159,9 @@ func (r repository) SessionByCode(ctx context.Context, code string) (usecase.Ses
 	if err != nil {
 		return usecase.Session{}, notFoundOr(err, "get session by code")
 	}
-	return sessionOf(row.JastipSession, row.JastiperName)
+	session, err := sessionOf(row.JastipSession, row.JastiperName)
+	session.JastiperSlug = row.JastiperSlug
+	return session, err
 }
 
 func (r repository) LockSession(ctx context.Context, sessionID uuid.UUID) (usecase.Session, error) {

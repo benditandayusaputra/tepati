@@ -13,7 +13,6 @@ import (
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
 	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/httpx"
-	"github.com/benditandayusaputra/tepati/api/internal/platform/proxysign"
 )
 
 const dateLayout = "2006-01-02"
@@ -56,6 +55,7 @@ func (h *Handler) Register(router fiber.Router) {
 	group.Post("/lines/:id/shopping", h.shopping)
 	group.Post("/lines/:id/approve", h.simple(h.service.Approve))
 	group.Post("/lines/:id/decline", h.simple(h.service.Decline))
+	h.registerManage(group)
 }
 
 func actorOf(c fiber.Ctx) usecase.Actor {
@@ -64,15 +64,7 @@ func actorOf(c fiber.Ctx) usecase.Actor {
 }
 
 func (h *Handler) signer(c fiber.Ctx) usecase.Signer {
-	principal, _ := authhttp.PrincipalOf(c)
-	signer := usecase.Signer{
-		UserID: principal.UserID, IsVerified: principal.IsVerified, HasFreshStepUp: h.auth.HasFreshStepUp(principal),
-		IP: proxysign.ClientIP(c), UserAgent: c.Get(fiber.HeaderUserAgent),
-	}
-	if principal.StepUpMethod != nil {
-		signer.StepUpMethod = string(*principal.StepUpMethod)
-	}
-	return signer
+	return signerOf(c, h.auth)
 }
 
 func idOf(c fiber.Ctx) (uuid.UUID, error) {
@@ -151,20 +143,11 @@ func (h *Handler) createSession(c fiber.Ctx) error {
 }
 
 func (h *Handler) addItem(c fiber.Ctx) error {
-	id, err := idOf(c)
+	id, body, err := idAndBody[itemBody](c)
 	if err != nil {
 		return h.responder.Error(c, h.logger, err)
 	}
-	var body struct {
-		Name          string `json:"name"`
-		Place         string `json:"place"`
-		Estimate      int64  `json:"estimate"`
-		PerBuyerLimit int    `json:"per_buyer_limit"`
-	}
-	if err := httpx.DecodeStrict(c, &body); err != nil {
-		return h.responder.Error(c, h.logger, err)
-	}
-	itemID, err := h.service.AddItem(c.Context(), actorOf(c), usecase.Item{SessionID: id, Name: body.Name, Place: body.Place, Estimate: body.Estimate, PerBuyerLimit: body.PerBuyerLimit})
+	itemID, err := h.service.AddItem(c.Context(), actorOf(c), body.item(uuid.Nil, id))
 	return h.responder.Result(c, h.logger, fiber.Map{"id": itemID}, err)
 }
 

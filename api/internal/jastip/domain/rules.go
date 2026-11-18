@@ -24,12 +24,14 @@ const (
 	OrderCompleted  = "COMPLETED"
 	OrderExpired    = "EXPIRED"
 	OrderCancelled  = "CANCELLED"
+	OrderDefaulted  = "DEFAULTED"
 
 	LinePending          = "PENDING"
 	LineAwaitingApproval = "AWAITING_APPROVAL"
 	LineBought           = "BOUGHT"
 	LineUnavailable      = "UNAVAILABLE"
 	LineDeclinedByBuyer  = "DECLINED_BY_BUYER"
+	LineCancelled        = "CANCELLED"
 
 	PaymentPending   = "PENDING_CONFIRMATION"
 	PaymentConfirmed = "CONFIRMED"

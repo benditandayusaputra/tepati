@@ -20,6 +20,7 @@ func (r repository) SessionReport(ctx context.Context, window usecase.Window) ([
 				Orders: row.Orders, Running: row.RunningOrders, Completed: row.CompletedOrders,
 				Cancelled: row.CancelledOrders, Expired: row.ExpiredOrders, Defaulted: row.DefaultedOrders,
 				Goods: row.GoodsAmount, Fee: row.FeeAmount, Shipping: row.ShippingAmount, Refunds: row.RefundAmount,
+				Compensation: row.CompensationAmount,
 			},
 		})
 	}

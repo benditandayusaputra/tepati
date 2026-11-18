@@ -35,7 +35,7 @@ SELECT sqlc.embed(s), o.name AS jastiper_name FROM jastip_sessions s JOIN organi
 WHERE s.id = @id;
 
 -- name: GetSessionByCode :one
-SELECT sqlc.embed(s), o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
+SELECT sqlc.embed(s), o.name AS jastiper_name, o.slug AS jastiper_slug FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
 WHERE s.code = @code;
 
 -- name: LockSession :one
@@ -54,7 +54,8 @@ VALUES (@id, @session_id, @name, @place, @estimate, @per_buyer_limit, @created_a
 SELECT id, name, place, estimate, per_buyer_limit FROM jastip_catalog_items WHERE session_id = @session_id ORDER BY created_at, id;
 
 -- name: QuotaUsage :one
-SELECT count(DISTINCT o.id)::integer AS orders, COALESCE(sum(l.qty), 0)::integer AS units
+SELECT count(DISTINCT o.id)::integer AS orders,
+    COALESCE(sum(l.qty) FILTER (WHERE l.status <> 'CANCELLED'), 0)::integer AS units
 FROM jastip_orders o JOIN jastip_order_lines l ON l.order_id = o.id
 WHERE o.session_id = @session_id AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING', 'COMPLETED');
 
@@ -64,7 +65,8 @@ SELECT COALESCE(sum(CASE WHEN p.kind = 'PAYMENT' AND p.status IN ('PENDING_CONFI
 FROM jastip_payments p
 JOIN jastip_orders o ON o.id = p.order_id
 JOIN jastip_sessions s ON s.id = o.session_id
-WHERE s.jastiper_org_id = @jastiper_org_id AND o.received_at IS NULL AND o.status NOT IN ('COMPLETED', 'EXPIRED');
+WHERE s.jastiper_org_id = @jastiper_org_id AND o.received_at IS NULL AND o.status NOT IN ('COMPLETED', 'EXPIRED')
+    AND NOT (o.status = 'DEFAULTED' AND o.refund_due_at IS NULL);
 
 -- name: BuyerOpenOrders :one
 SELECT count(*)::integer FROM jastip_orders
@@ -142,11 +144,6 @@ SELECT o.id, o.number, o.status, o.estimate_total, o.bill_total, u.full_name AS 
 FROM jastip_orders o JOIN users u ON u.id = o.buyer_user_id
 WHERE o.session_id = @session_id ORDER BY o.created_at;
 
--- name: OrdersOfBuyer :many
-SELECT o.id, o.number, o.status, o.estimate_total, o.bill_total, s.title AS session_title, o.created_at
-FROM jastip_orders o JOIN jastip_sessions s ON s.id = o.session_id
-WHERE o.buyer_user_id = @buyer_user_id ORDER BY o.created_at DESC;
-
 -- name: ActiveOrdersOfSession :many
 SELECT id FROM jastip_orders WHERE session_id = @session_id AND status = 'ACTIVE' ORDER BY id;
 
@@ -155,7 +152,7 @@ INSERT INTO jastip_payments (id, order_id, kind, amount, method, proof_file_id, 
 VALUES (@id, @order_id, @kind, @amount, @method, @proof_file_id, 'PENDING_CONFIRMATION', @recorded_by, @created_at);
 
 -- name: OrderPayments :many
-SELECT id, kind, amount, method, proof_file_id, status, created_at, reviewed_at FROM jastip_payments
+SELECT id, kind, amount, method, proof_file_id, status, reject_reason, created_at, reviewed_at FROM jastip_payments
 WHERE order_id = @order_id ORDER BY created_at, id;
 
 -- name: LockPayment :one
@@ -168,7 +165,7 @@ UPDATE jastip_payments SET status = @status, reviewed_at = @reviewed_at WHERE id
 INSERT INTO jastip_reviews (order_id, rating, comment, created_at) VALUES (@order_id, @rating, @comment, @created_at);
 
 -- name: GetReview :one
-SELECT rating, comment, created_at FROM jastip_reviews WHERE order_id = @order_id;
+SELECT rating, comment, created_at, reply, replied_at FROM jastip_reviews WHERE order_id = @order_id;
 
 -- name: PublicJastiper :one
 SELECT o.id, o.name, o.slug, c.name AS city_name, COALESCE(p.bio, '')::text AS bio, COALESCE(p.tier, 1)::integer AS tier,
@@ -179,17 +176,39 @@ LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
 WHERE o.slug = @slug AND o.type = 'JASTIPER' AND o.status = 'ACTIVE';
 
 -- name: OpenSessions :many
-SELECT sqlc.embed(s), o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
-WHERE s.status = 'OPEN' AND s.order_deadline > @now AND o.status = 'ACTIVE'
+WITH usage AS (
+    SELECT q.session_id, count(DISTINCT q.id)::integer AS orders_taken,
+        COALESCE(sum(l.qty) FILTER (WHERE l.status <> 'CANCELLED'), 0)::integer AS units_taken
+    FROM jastip_orders q
+    JOIN jastip_sessions qs ON qs.id = q.session_id AND qs.status = 'OPEN'
+    JOIN jastip_order_lines l ON l.order_id = q.id
+    WHERE q.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING', 'COMPLETED')
+    GROUP BY q.session_id
+)
+SELECT sqlc.embed(s), o.name AS jastiper_name, COALESCE(p.tier, 1)::integer AS tier,
+    COALESCE(u.orders_taken, 0)::integer AS orders_taken
+FROM jastip_sessions s
+JOIN organizations o ON o.id = s.jastiper_org_id
+LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
+LEFT JOIN usage u ON u.session_id = s.id
+WHERE s.status = 'OPEN' AND s.order_deadline > @now AND o.status = 'ACTIVE' AND p.frozen_at IS NULL
+    AND COALESCE(u.orders_taken, 0) < s.order_quota AND COALESCE(u.units_taken, 0) < s.unit_quota
     AND (@jastiper_org_id::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR s.jastiper_org_id = @jastiper_org_id::uuid)
-ORDER BY s.order_deadline, s.id
+    AND (sqlc.narg(handover)::text IS NULL OR s.handover = sqlc.narg(handover)::text)
+    AND (NOT @deposit_only::boolean OR 'DEPOSIT' = ANY(s.schemes))
+    AND COALESCE(p.tier, 1) >= @min_tier::integer
+    AND (sqlc.narg(arrive_by)::date IS NULL OR s.arrive_to <= sqlc.narg(arrive_by)::date)
+ORDER BY
+    CASE WHEN @sort::text = 'arrival' THEN s.arrive_to END,
+    CASE WHEN @sort::text = 'tier' THEN COALESCE(p.tier, 1) END DESC,
+    s.order_deadline, s.id
 LIMIT 50;
 
 -- name: SummarySessions :many
 SELECT s.id, s.code, s.title, s.status, s.order_deadline, s.order_quota,
     count(DISTINCT o.id)::bigint AS orders,
     COALESCE(sum(l.qty) FILTER (WHERE l.status NOT IN ('CANCELLED', 'DECLINED_BY_BUYER')), 0)::bigint AS units_ordered,
-    COALESCE(sum(l.bought_qty), 0)::bigint AS units_bought
+    COALESCE(sum(l.bought_qty) FILTER (WHERE l.status = 'BOUGHT'), 0)::bigint AS units_bought
 FROM jastip_sessions s
 LEFT JOIN jastip_orders o ON o.session_id = s.id AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING', 'COMPLETED')
 LEFT JOIN jastip_order_lines l ON l.order_id = o.id
@@ -243,19 +262,20 @@ JOIN jastip_sessions s ON s.id = o.session_id
 JOIN organizations j ON j.id = s.jastiper_org_id
 JOIN jastip_payments p ON p.order_id = o.id
 WHERE o.buyer_user_id = @buyer_user_id AND o.received_at IS NULL AND o.status NOT IN ('COMPLETED', 'EXPIRED')
+    AND NOT (o.status = 'DEFAULTED' AND o.refund_due_at IS NULL)
 GROUP BY j.id, j.name
 HAVING sum(CASE WHEN p.kind = 'PAYMENT' AND p.status IN ('PENDING_CONFIRMATION', 'CONFIRMED') THEN p.amount
     WHEN p.kind = 'REFUND' AND p.status = 'CONFIRMED' THEN -p.amount ELSE 0 END) > 0
 ORDER BY held DESC, j.name;
 
--- name: BuyerRunningOrders :many
+-- name: BuyerOrdersWithStatus :many
 SELECT o.id, o.number, o.status, o.estimate_total, o.bill_total, o.agreed_at, o.bill_issued_at, o.shipped_at, o.received_at,
     s.title AS session_title, j.name AS jastiper_name
 FROM jastip_orders o
 JOIN jastip_sessions s ON s.id = o.session_id
 JOIN organizations j ON j.id = s.jastiper_org_id
-WHERE o.buyer_user_id = @buyer_user_id AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING')
-ORDER BY o.agreed_at DESC;
+WHERE o.buyer_user_id = @buyer_user_id AND o.status = ANY(@statuses::text[])
+ORDER BY o.agreed_at DESC, o.number;
 
 -- name: BuyerSpent :one
 SELECT COALESCE(sum(CASE WHEN p.kind = 'PAYMENT' THEN p.amount ELSE -p.amount END), 0)::bigint AS spent
@@ -267,7 +287,8 @@ WHERE o.buyer_user_id = @buyer_user_id AND p.status = 'CONFIRMED'
 
 -- name: SessionReport :many
 WITH activity AS (
-    SELECT o.session_id, o.status, o.bill_goods, o.bill_fee, o.bill_shipping,
+    SELECT o.session_id, o.status, o.bill_goods, o.bill_fee, o.bill_shipping, o.default_compensation,
+        (o.status = 'DEFAULTED' AND o.ended_at >= @from_at::timestamptz AND o.ended_at < @to_at::timestamptz)::boolean AS is_defaulted_in_range,
         (o.agreed_at >= @from_at::timestamptz AND o.agreed_at < @to_at::timestamptz)::boolean AS is_agreed_in_range,
         (o.status = 'COMPLETED' AND o.received_at >= @from_at::timestamptz AND o.received_at < @to_at::timestamptz)::boolean AS is_completed_in_range
     FROM jastip_orders o
@@ -284,7 +305,8 @@ WITH activity AS (
         count(*) FILTER (WHERE a.is_completed_in_range) AS received_orders,
         sum(a.bill_goods) FILTER (WHERE a.is_completed_in_range) AS goods_amount,
         sum(a.bill_fee) FILTER (WHERE a.is_completed_in_range) AS fee_amount,
-        sum(a.bill_shipping) FILTER (WHERE a.is_completed_in_range) AS shipping_amount
+        sum(a.bill_shipping) FILTER (WHERE a.is_completed_in_range) AS shipping_amount,
+        sum(a.default_compensation) FILTER (WHERE a.is_defaulted_in_range) AS compensation_amount
     FROM activity a
     GROUP BY a.session_id
 ), refunds AS (
@@ -307,12 +329,14 @@ SELECT s.id, s.code, s.title, s.status,
     COALESCE(ps.goods_amount, 0)::bigint AS goods_amount,
     COALESCE(ps.fee_amount, 0)::bigint AS fee_amount,
     COALESCE(ps.shipping_amount, 0)::bigint AS shipping_amount,
+    COALESCE(ps.compensation_amount, 0)::bigint AS compensation_amount,
     COALESCE(r.amount, 0)::bigint AS refund_amount
 FROM jastip_sessions s
 LEFT JOIN per_session ps ON ps.session_id = s.id
 LEFT JOIN refunds r ON r.session_id = s.id
 WHERE s.jastiper_org_id = @jastiper_org_id
-    AND (COALESCE(ps.orders, 0) > 0 OR COALESCE(ps.received_orders, 0) > 0 OR r.amount IS NOT NULL)
+    AND (COALESCE(ps.orders, 0) > 0 OR COALESCE(ps.received_orders, 0) > 0 OR r.amount IS NOT NULL
+        OR COALESCE(ps.compensation_amount, 0) > 0)
 ORDER BY s.order_deadline DESC, s.code;
 
 -- name: BuyerSpendingByJastiper :many

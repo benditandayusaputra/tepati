@@ -62,6 +62,7 @@ JOIN jastip_sessions s ON s.id = o.session_id
 JOIN organizations j ON j.id = s.jastiper_org_id
 JOIN jastip_payments p ON p.order_id = o.id
 WHERE o.buyer_user_id = $1 AND o.received_at IS NULL AND o.status NOT IN ('COMPLETED', 'EXPIRED')
+    AND NOT (o.status = 'DEFAULTED' AND o.refund_due_at IS NULL)
 GROUP BY j.id, j.name
 HAVING sum(CASE WHEN p.kind = 'PAYMENT' AND p.status IN ('PENDING_CONFIRMATION', 'CONFIRMED') THEN p.amount
     WHEN p.kind = 'REFUND' AND p.status = 'CONFIRMED' THEN -p.amount ELSE 0 END) > 0
@@ -111,17 +112,22 @@ func (q *Queries) BuyerOpenOrders(ctx context.Context, arg BuyerOpenOrdersParams
 	return column_1, err
 }
 
-const buyerRunningOrders = `-- name: BuyerRunningOrders :many
+const buyerOrdersWithStatus = `-- name: BuyerOrdersWithStatus :many
 SELECT o.id, o.number, o.status, o.estimate_total, o.bill_total, o.agreed_at, o.bill_issued_at, o.shipped_at, o.received_at,
     s.title AS session_title, j.name AS jastiper_name
 FROM jastip_orders o
 JOIN jastip_sessions s ON s.id = o.session_id
 JOIN organizations j ON j.id = s.jastiper_org_id
-WHERE o.buyer_user_id = $1 AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING')
-ORDER BY o.agreed_at DESC
+WHERE o.buyer_user_id = $1 AND o.status = ANY($2::text[])
+ORDER BY o.agreed_at DESC, o.number
 `
 
-type BuyerRunningOrdersRow struct {
+type BuyerOrdersWithStatusParams struct {
+	BuyerUserID uuid.UUID
+	Statuses    []string
+}
+
+type BuyerOrdersWithStatusRow struct {
 	ID            uuid.UUID
 	Number        string
 	Status        string
@@ -135,15 +141,15 @@ type BuyerRunningOrdersRow struct {
 	JastiperName  string
 }
 
-func (q *Queries) BuyerRunningOrders(ctx context.Context, buyerUserID uuid.UUID) ([]BuyerRunningOrdersRow, error) {
-	rows, err := q.db.Query(ctx, buyerRunningOrders, buyerUserID)
+func (q *Queries) BuyerOrdersWithStatus(ctx context.Context, arg BuyerOrdersWithStatusParams) ([]BuyerOrdersWithStatusRow, error) {
+	rows, err := q.db.Query(ctx, buyerOrdersWithStatus, arg.BuyerUserID, arg.Statuses)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []BuyerRunningOrdersRow{}
+	items := []BuyerOrdersWithStatusRow{}
 	for rows.Next() {
-		var i BuyerRunningOrdersRow
+		var i BuyerOrdersWithStatusRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Number,
@@ -399,7 +405,7 @@ func (q *Queries) FreezeJastiper(ctx context.Context, arg FreezeJastiperParams) 
 }
 
 const getOrder = `-- name: GetOrder :one
-SELECT o.id, o.session_id, o.buyer_user_id, o.number, o.status, o.scheme, o.address, o.estimate_total, o.max_total, o.upfront, o.upfront_due_at, o.agreed_at, o.bill_number, o.bill_goods, o.bill_fee, o.bill_shipping, o.bill_total, o.bill_issued_at, o.bill_approved_at, o.courier, o.tracking, o.shipped_at, o.received_at, o.refund_due_at, o.refund_overdue_at, o.created_at, o.updated_at, s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, j.name AS jastiper_name, u.full_name AS buyer_name
+SELECT o.id, o.session_id, o.buyer_user_id, o.number, o.status, o.scheme, o.address, o.estimate_total, o.max_total, o.upfront, o.upfront_due_at, o.agreed_at, o.bill_number, o.bill_goods, o.bill_fee, o.bill_shipping, o.bill_total, o.bill_issued_at, o.bill_approved_at, o.courier, o.tracking, o.shipped_at, o.received_at, o.refund_due_at, o.refund_overdue_at, o.created_at, o.updated_at, o.cancel_code, o.cancel_note, o.ended_at, o.default_fee, o.default_compensation, s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, j.name AS jastiper_name, u.full_name AS buyer_name
 FROM jastip_orders o
 JOIN jastip_sessions s ON s.id = o.session_id
 JOIN organizations j ON j.id = s.jastiper_org_id
@@ -445,6 +451,11 @@ func (q *Queries) GetOrder(ctx context.Context, id uuid.UUID) (GetOrderRow, erro
 		&i.JastipOrder.RefundOverdueAt,
 		&i.JastipOrder.CreatedAt,
 		&i.JastipOrder.UpdatedAt,
+		&i.JastipOrder.CancelCode,
+		&i.JastipOrder.CancelNote,
+		&i.JastipOrder.EndedAt,
+		&i.JastipOrder.DefaultFee,
+		&i.JastipOrder.DefaultCompensation,
 		&i.JastipSession.ID,
 		&i.JastipSession.JastiperOrgID,
 		&i.JastipSession.Code,
@@ -508,19 +519,27 @@ func (q *Queries) GetOwnedOrganization(ctx context.Context, userID uuid.UUID) (G
 }
 
 const getReview = `-- name: GetReview :one
-SELECT rating, comment, created_at FROM jastip_reviews WHERE order_id = $1
+SELECT rating, comment, created_at, reply, replied_at FROM jastip_reviews WHERE order_id = $1
 `
 
 type GetReviewRow struct {
 	Rating    int32
 	Comment   string
 	CreatedAt time.Time
+	Reply     string
+	RepliedAt *time.Time
 }
 
 func (q *Queries) GetReview(ctx context.Context, orderID uuid.UUID) (GetReviewRow, error) {
 	row := q.db.QueryRow(ctx, getReview, orderID)
 	var i GetReviewRow
-	err := row.Scan(&i.Rating, &i.Comment, &i.CreatedAt)
+	err := row.Scan(
+		&i.Rating,
+		&i.Comment,
+		&i.CreatedAt,
+		&i.Reply,
+		&i.RepliedAt,
+	)
 	return i, err
 }
 
@@ -575,13 +594,14 @@ func (q *Queries) GetSession(ctx context.Context, id uuid.UUID) (GetSessionRow, 
 }
 
 const getSessionByCode = `-- name: GetSessionByCode :one
-SELECT s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
+SELECT s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, o.name AS jastiper_name, o.slug AS jastiper_slug FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
 WHERE s.code = $1
 `
 
 type GetSessionByCodeRow struct {
 	JastipSession JastipSession
 	JastiperName  string
+	JastiperSlug  string
 }
 
 func (q *Queries) GetSessionByCode(ctx context.Context, code string) (GetSessionByCodeRow, error) {
@@ -620,6 +640,7 @@ func (q *Queries) GetSessionByCode(ctx context.Context, code string) (GetSession
 		&i.JastipSession.CreatedAt,
 		&i.JastipSession.UpdatedAt,
 		&i.JastiperName,
+		&i.JastiperSlug,
 	)
 	return i, err
 }
@@ -631,6 +652,7 @@ FROM jastip_payments p
 JOIN jastip_orders o ON o.id = p.order_id
 JOIN jastip_sessions s ON s.id = o.session_id
 WHERE s.jastiper_org_id = $1 AND o.received_at IS NULL AND o.status NOT IN ('COMPLETED', 'EXPIRED')
+    AND NOT (o.status = 'DEFAULTED' AND o.refund_due_at IS NULL)
 `
 
 func (q *Queries) HeldFunds(ctx context.Context, jastiperOrgID uuid.UUID) (int64, error) {
@@ -977,7 +999,7 @@ func (q *Queries) LockLine(ctx context.Context, id uuid.UUID) (JastipOrderLine, 
 }
 
 const lockOrder = `-- name: LockOrder :one
-SELECT o.id, o.session_id, o.buyer_user_id, o.number, o.status, o.scheme, o.address, o.estimate_total, o.max_total, o.upfront, o.upfront_due_at, o.agreed_at, o.bill_number, o.bill_goods, o.bill_fee, o.bill_shipping, o.bill_total, o.bill_issued_at, o.bill_approved_at, o.courier, o.tracking, o.shipped_at, o.received_at, o.refund_due_at, o.refund_overdue_at, o.created_at, o.updated_at, s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, j.name AS jastiper_name, u.full_name AS buyer_name
+SELECT o.id, o.session_id, o.buyer_user_id, o.number, o.status, o.scheme, o.address, o.estimate_total, o.max_total, o.upfront, o.upfront_due_at, o.agreed_at, o.bill_number, o.bill_goods, o.bill_fee, o.bill_shipping, o.bill_total, o.bill_issued_at, o.bill_approved_at, o.courier, o.tracking, o.shipped_at, o.received_at, o.refund_due_at, o.refund_overdue_at, o.created_at, o.updated_at, o.cancel_code, o.cancel_note, o.ended_at, o.default_fee, o.default_compensation, s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, j.name AS jastiper_name, u.full_name AS buyer_name
 FROM jastip_orders o
 JOIN jastip_sessions s ON s.id = o.session_id
 JOIN organizations j ON j.id = s.jastiper_org_id
@@ -1023,6 +1045,11 @@ func (q *Queries) LockOrder(ctx context.Context, id uuid.UUID) (LockOrderRow, er
 		&i.JastipOrder.RefundOverdueAt,
 		&i.JastipOrder.CreatedAt,
 		&i.JastipOrder.UpdatedAt,
+		&i.JastipOrder.CancelCode,
+		&i.JastipOrder.CancelNote,
+		&i.JastipOrder.EndedAt,
+		&i.JastipOrder.DefaultFee,
+		&i.JastipOrder.DefaultCompensation,
 		&i.JastipSession.ID,
 		&i.JastipSession.JastiperOrgID,
 		&i.JastipSession.Code,
@@ -1167,25 +1194,62 @@ func (q *Queries) OpenSession(ctx context.Context, arg OpenSessionParams) error 
 }
 
 const openSessions = `-- name: OpenSessions :many
-SELECT s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, o.name AS jastiper_name FROM jastip_sessions s JOIN organizations o ON o.id = s.jastiper_org_id
-WHERE s.status = 'OPEN' AND s.order_deadline > $1 AND o.status = 'ACTIVE'
+WITH usage AS (
+    SELECT q.session_id, count(DISTINCT q.id)::integer AS orders_taken,
+        COALESCE(sum(l.qty) FILTER (WHERE l.status <> 'CANCELLED'), 0)::integer AS units_taken
+    FROM jastip_orders q
+    JOIN jastip_sessions qs ON qs.id = q.session_id AND qs.status = 'OPEN'
+    JOIN jastip_order_lines l ON l.order_id = q.id
+    WHERE q.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING', 'COMPLETED')
+    GROUP BY q.session_id
+)
+SELECT s.id, s.jastiper_org_id, s.code, s.title, s.description, s.timezone, s.order_deadline, s.shop_start, s.shop_end, s.arrive_from, s.arrive_to, s.handover, s.shipping_model, s.shipping_flat, s.shipping_estimate, s.shipping_cap, s.fee_model, s.fee_bps, s.fee_per_unit, s.fee_minimum, s.schemes, s.deposit_bps, s.upfront_hours, s.approval_minutes, s.compensation_bps, s.order_quota, s.unit_quota, s.status, s.terms_document_id, s.created_at, s.updated_at, o.name AS jastiper_name, COALESCE(p.tier, 1)::integer AS tier,
+    COALESCE(u.orders_taken, 0)::integer AS orders_taken
+FROM jastip_sessions s
+JOIN organizations o ON o.id = s.jastiper_org_id
+LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
+LEFT JOIN usage u ON u.session_id = s.id
+WHERE s.status = 'OPEN' AND s.order_deadline > $1 AND o.status = 'ACTIVE' AND p.frozen_at IS NULL
+    AND COALESCE(u.orders_taken, 0) < s.order_quota AND COALESCE(u.units_taken, 0) < s.unit_quota
     AND ($2::uuid = '00000000-0000-0000-0000-000000000000'::uuid OR s.jastiper_org_id = $2::uuid)
-ORDER BY s.order_deadline, s.id
+    AND ($3::text IS NULL OR s.handover = $3::text)
+    AND (NOT $4::boolean OR 'DEPOSIT' = ANY(s.schemes))
+    AND COALESCE(p.tier, 1) >= $5::integer
+    AND ($6::date IS NULL OR s.arrive_to <= $6::date)
+ORDER BY
+    CASE WHEN $7::text = 'arrival' THEN s.arrive_to END,
+    CASE WHEN $7::text = 'tier' THEN COALESCE(p.tier, 1) END DESC,
+    s.order_deadline, s.id
 LIMIT 50
 `
 
 type OpenSessionsParams struct {
 	Now           time.Time
 	JastiperOrgID uuid.UUID
+	Handover      *string
+	DepositOnly   bool
+	MinTier       int32
+	ArriveBy      *time.Time
+	Sort          string
 }
 
 type OpenSessionsRow struct {
 	JastipSession JastipSession
 	JastiperName  string
+	Tier          int32
+	OrdersTaken   int32
 }
 
 func (q *Queries) OpenSessions(ctx context.Context, arg OpenSessionsParams) ([]OpenSessionsRow, error) {
-	rows, err := q.db.Query(ctx, openSessions, arg.Now, arg.JastiperOrgID)
+	rows, err := q.db.Query(ctx, openSessions,
+		arg.Now,
+		arg.JastiperOrgID,
+		arg.Handover,
+		arg.DepositOnly,
+		arg.MinTier,
+		arg.ArriveBy,
+		arg.Sort,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -1226,6 +1290,8 @@ func (q *Queries) OpenSessions(ctx context.Context, arg OpenSessionsParams) ([]O
 			&i.JastipSession.CreatedAt,
 			&i.JastipSession.UpdatedAt,
 			&i.JastiperName,
+			&i.Tier,
+			&i.OrdersTaken,
 		); err != nil {
 			return nil, err
 		}
@@ -1279,19 +1345,20 @@ func (q *Queries) OrderLines(ctx context.Context, orderID uuid.UUID) ([]JastipOr
 }
 
 const orderPayments = `-- name: OrderPayments :many
-SELECT id, kind, amount, method, proof_file_id, status, created_at, reviewed_at FROM jastip_payments
+SELECT id, kind, amount, method, proof_file_id, status, reject_reason, created_at, reviewed_at FROM jastip_payments
 WHERE order_id = $1 ORDER BY created_at, id
 `
 
 type OrderPaymentsRow struct {
-	ID          uuid.UUID
-	Kind        string
-	Amount      int64
-	Method      string
-	ProofFileID *uuid.UUID
-	Status      string
-	CreatedAt   time.Time
-	ReviewedAt  *time.Time
+	ID           uuid.UUID
+	Kind         string
+	Amount       int64
+	Method       string
+	ProofFileID  *uuid.UUID
+	Status       string
+	RejectReason string
+	CreatedAt    time.Time
+	ReviewedAt   *time.Time
 }
 
 func (q *Queries) OrderPayments(ctx context.Context, orderID uuid.UUID) ([]OrderPaymentsRow, error) {
@@ -1310,52 +1377,9 @@ func (q *Queries) OrderPayments(ctx context.Context, orderID uuid.UUID) ([]Order
 			&i.Method,
 			&i.ProofFileID,
 			&i.Status,
+			&i.RejectReason,
 			&i.CreatedAt,
 			&i.ReviewedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const ordersOfBuyer = `-- name: OrdersOfBuyer :many
-SELECT o.id, o.number, o.status, o.estimate_total, o.bill_total, s.title AS session_title, o.created_at
-FROM jastip_orders o JOIN jastip_sessions s ON s.id = o.session_id
-WHERE o.buyer_user_id = $1 ORDER BY o.created_at DESC
-`
-
-type OrdersOfBuyerRow struct {
-	ID            uuid.UUID
-	Number        string
-	Status        string
-	EstimateTotal int64
-	BillTotal     *int64
-	SessionTitle  string
-	CreatedAt     time.Time
-}
-
-func (q *Queries) OrdersOfBuyer(ctx context.Context, buyerUserID uuid.UUID) ([]OrdersOfBuyerRow, error) {
-	rows, err := q.db.Query(ctx, ordersOfBuyer, buyerUserID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []OrdersOfBuyerRow{}
-	for rows.Next() {
-		var i OrdersOfBuyerRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Number,
-			&i.Status,
-			&i.EstimateTotal,
-			&i.BillTotal,
-			&i.SessionTitle,
-			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1458,7 +1482,8 @@ func (q *Queries) PublicJastiper(ctx context.Context, slug string) (PublicJastip
 }
 
 const quotaUsage = `-- name: QuotaUsage :one
-SELECT count(DISTINCT o.id)::integer AS orders, COALESCE(sum(l.qty), 0)::integer AS units
+SELECT count(DISTINCT o.id)::integer AS orders,
+    COALESCE(sum(l.qty) FILTER (WHERE l.status <> 'CANCELLED'), 0)::integer AS units
 FROM jastip_orders o JOIN jastip_order_lines l ON l.order_id = o.id
 WHERE o.session_id = $1 AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING', 'COMPLETED')
 `
@@ -1538,7 +1563,8 @@ func (q *Queries) ReviewPayment(ctx context.Context, arg ReviewPaymentParams) er
 
 const sessionReport = `-- name: SessionReport :many
 WITH activity AS (
-    SELECT o.session_id, o.status, o.bill_goods, o.bill_fee, o.bill_shipping,
+    SELECT o.session_id, o.status, o.bill_goods, o.bill_fee, o.bill_shipping, o.default_compensation,
+        (o.status = 'DEFAULTED' AND o.ended_at >= $2::timestamptz AND o.ended_at < $3::timestamptz)::boolean AS is_defaulted_in_range,
         (o.agreed_at >= $2::timestamptz AND o.agreed_at < $3::timestamptz)::boolean AS is_agreed_in_range,
         (o.status = 'COMPLETED' AND o.received_at >= $2::timestamptz AND o.received_at < $3::timestamptz)::boolean AS is_completed_in_range
     FROM jastip_orders o
@@ -1555,7 +1581,8 @@ WITH activity AS (
         count(*) FILTER (WHERE a.is_completed_in_range) AS received_orders,
         sum(a.bill_goods) FILTER (WHERE a.is_completed_in_range) AS goods_amount,
         sum(a.bill_fee) FILTER (WHERE a.is_completed_in_range) AS fee_amount,
-        sum(a.bill_shipping) FILTER (WHERE a.is_completed_in_range) AS shipping_amount
+        sum(a.bill_shipping) FILTER (WHERE a.is_completed_in_range) AS shipping_amount,
+        sum(a.default_compensation) FILTER (WHERE a.is_defaulted_in_range) AS compensation_amount
     FROM activity a
     GROUP BY a.session_id
 ), refunds AS (
@@ -1578,12 +1605,14 @@ SELECT s.id, s.code, s.title, s.status,
     COALESCE(ps.goods_amount, 0)::bigint AS goods_amount,
     COALESCE(ps.fee_amount, 0)::bigint AS fee_amount,
     COALESCE(ps.shipping_amount, 0)::bigint AS shipping_amount,
+    COALESCE(ps.compensation_amount, 0)::bigint AS compensation_amount,
     COALESCE(r.amount, 0)::bigint AS refund_amount
 FROM jastip_sessions s
 LEFT JOIN per_session ps ON ps.session_id = s.id
 LEFT JOIN refunds r ON r.session_id = s.id
 WHERE s.jastiper_org_id = $1
-    AND (COALESCE(ps.orders, 0) > 0 OR COALESCE(ps.received_orders, 0) > 0 OR r.amount IS NOT NULL)
+    AND (COALESCE(ps.orders, 0) > 0 OR COALESCE(ps.received_orders, 0) > 0 OR r.amount IS NOT NULL
+        OR COALESCE(ps.compensation_amount, 0) > 0)
 ORDER BY s.order_deadline DESC, s.code
 `
 
@@ -1594,20 +1623,21 @@ type SessionReportParams struct {
 }
 
 type SessionReportRow struct {
-	ID              uuid.UUID
-	Code            string
-	Title           string
-	Status          string
-	Orders          int64
-	RunningOrders   int64
-	CompletedOrders int64
-	CancelledOrders int64
-	ExpiredOrders   int64
-	DefaultedOrders int64
-	GoodsAmount     int64
-	FeeAmount       int64
-	ShippingAmount  int64
-	RefundAmount    int64
+	ID                 uuid.UUID
+	Code               string
+	Title              string
+	Status             string
+	Orders             int64
+	RunningOrders      int64
+	CompletedOrders    int64
+	CancelledOrders    int64
+	ExpiredOrders      int64
+	DefaultedOrders    int64
+	GoodsAmount        int64
+	FeeAmount          int64
+	ShippingAmount     int64
+	CompensationAmount int64
+	RefundAmount       int64
 }
 
 func (q *Queries) SessionReport(ctx context.Context, arg SessionReportParams) ([]SessionReportRow, error) {
@@ -1633,6 +1663,7 @@ func (q *Queries) SessionReport(ctx context.Context, arg SessionReportParams) ([
 			&i.GoodsAmount,
 			&i.FeeAmount,
 			&i.ShippingAmount,
+			&i.CompensationAmount,
 			&i.RefundAmount,
 		); err != nil {
 			return nil, err
@@ -1748,7 +1779,7 @@ const summarySessions = `-- name: SummarySessions :many
 SELECT s.id, s.code, s.title, s.status, s.order_deadline, s.order_quota,
     count(DISTINCT o.id)::bigint AS orders,
     COALESCE(sum(l.qty) FILTER (WHERE l.status NOT IN ('CANCELLED', 'DECLINED_BY_BUYER')), 0)::bigint AS units_ordered,
-    COALESCE(sum(l.bought_qty), 0)::bigint AS units_bought
+    COALESCE(sum(l.bought_qty) FILTER (WHERE l.status = 'BOUGHT'), 0)::bigint AS units_bought
 FROM jastip_sessions s
 LEFT JOIN jastip_orders o ON o.session_id = s.id AND o.status IN ('AGREED', 'ACTIVE', 'BILLED', 'FULFILLING', 'COMPLETED')
 LEFT JOIN jastip_order_lines l ON l.order_id = o.id

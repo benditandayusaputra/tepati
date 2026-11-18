@@ -23,4 +23,10 @@ SELECT EXISTS (
     JOIN partnerships p ON p.id = d.partnership_id
     JOIN memberships m ON m.organization_id IN (p.consignor_org_id, p.store_org_id) AND m.is_active
     WHERE @file_id::uuid = ANY(dr.evidence_file_ids) AND m.user_id = @user_id
+    UNION ALL
+    SELECT 1 FROM jastip_payments jp
+    JOIN jastip_orders o ON o.id = jp.order_id
+    JOIN jastip_sessions s ON s.id = o.session_id
+    LEFT JOIN memberships m ON m.organization_id = s.jastiper_org_id AND m.is_active AND m.user_id = @user_id
+    WHERE jp.proof_file_id = @file_id AND (o.buyer_user_id = @user_id OR m.user_id IS NOT NULL)
 );

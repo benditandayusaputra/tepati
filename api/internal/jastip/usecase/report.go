@@ -15,7 +15,7 @@ import (
 
 type JastipFigures struct {
 	Orders, Running, Completed, Cancelled, Expired, Defaulted int64
-	Goods, Fee, Shipping, Refunds                             int64
+	Goods, Fee, Shipping, Refunds, Compensation               int64
 }
 
 func (f JastipFigures) Plus(other JastipFigures) JastipFigures {
@@ -23,6 +23,7 @@ func (f JastipFigures) Plus(other JastipFigures) JastipFigures {
 		Orders: f.Orders + other.Orders, Running: f.Running + other.Running, Completed: f.Completed + other.Completed,
 		Cancelled: f.Cancelled + other.Cancelled, Expired: f.Expired + other.Expired, Defaulted: f.Defaulted + other.Defaulted,
 		Goods: f.Goods + other.Goods, Fee: f.Fee + other.Fee, Shipping: f.Shipping + other.Shipping, Refunds: f.Refunds + other.Refunds,
+		Compensation: f.Compensation + other.Compensation,
 	}
 }
 

@@ -411,33 +411,38 @@ type JastipCatalogItem struct {
 }
 
 type JastipOrder struct {
-	ID              uuid.UUID
-	SessionID       uuid.UUID
-	BuyerUserID     uuid.UUID
-	Number          string
-	Status          string
-	Scheme          string
-	Address         string
-	EstimateTotal   int64
-	MaxTotal        int64
-	Upfront         int64
-	UpfrontDueAt    *time.Time
-	AgreedAt        time.Time
-	BillNumber      *string
-	BillGoods       *int64
-	BillFee         *int64
-	BillShipping    *int64
-	BillTotal       *int64
-	BillIssuedAt    *time.Time
-	BillApprovedAt  *time.Time
-	Courier         string
-	Tracking        string
-	ShippedAt       *time.Time
-	ReceivedAt      *time.Time
-	RefundDueAt     *time.Time
-	RefundOverdueAt *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID                  uuid.UUID
+	SessionID           uuid.UUID
+	BuyerUserID         uuid.UUID
+	Number              string
+	Status              string
+	Scheme              string
+	Address             string
+	EstimateTotal       int64
+	MaxTotal            int64
+	Upfront             int64
+	UpfrontDueAt        *time.Time
+	AgreedAt            time.Time
+	BillNumber          *string
+	BillGoods           *int64
+	BillFee             *int64
+	BillShipping        *int64
+	BillTotal           *int64
+	BillIssuedAt        *time.Time
+	BillApprovedAt      *time.Time
+	Courier             string
+	Tracking            string
+	ShippedAt           *time.Time
+	ReceivedAt          *time.Time
+	RefundDueAt         *time.Time
+	RefundOverdueAt     *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	CancelCode          *string
+	CancelNote          string
+	EndedAt             *time.Time
+	DefaultFee          int64
+	DefaultCompensation int64
 }
 
 type JastipOrderLine struct {
@@ -460,16 +465,17 @@ type JastipOrderLine struct {
 }
 
 type JastipPayment struct {
-	ID          uuid.UUID
-	OrderID     uuid.UUID
-	Kind        string
-	Amount      int64
-	Method      string
-	ProofFileID *uuid.UUID
-	Status      string
-	RecordedBy  uuid.UUID
-	ReviewedAt  *time.Time
-	CreatedAt   time.Time
+	ID           uuid.UUID
+	OrderID      uuid.UUID
+	Kind         string
+	Amount       int64
+	Method       string
+	ProofFileID  *uuid.UUID
+	Status       string
+	RecordedBy   uuid.UUID
+	ReviewedAt   *time.Time
+	CreatedAt    time.Time
+	RejectReason string
 }
 
 type JastipReview struct {
@@ -477,6 +483,8 @@ type JastipReview struct {
 	Rating    int32
 	Comment   string
 	CreatedAt time.Time
+	Reply     string
+	RepliedAt *time.Time
 }
 
 type JastipSession struct {

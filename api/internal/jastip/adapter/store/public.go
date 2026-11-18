@@ -4,8 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/adapter/store/jastipdb"
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
 )
@@ -20,18 +18,37 @@ func (r repository) PublicJastiper(ctx context.Context, slug string) (usecase.Ja
 	}, nil
 }
 
-func (r repository) OpenSessions(ctx context.Context, jastiperID uuid.UUID, now time.Time) ([]usecase.Session, error) {
-	rows, err := r.queries.OpenSessions(ctx, jastipdb.OpenSessionsParams{Now: now, JastiperOrgID: jastiperID})
+const (
+	minTier       = 1
+	sortByDefault = "deadline"
+)
+
+func (r repository) OpenSessions(ctx context.Context, filter usecase.SessionFilter, now time.Time) ([]usecase.OpenSession, error) {
+	rows, err := r.queries.OpenSessions(ctx, openSessionsParams(filter, now))
 	if err != nil {
 		return nil, wrap(err, "list open sessions")
 	}
-	sessions := make([]usecase.Session, 0, len(rows))
+	sessions := make([]usecase.OpenSession, 0, len(rows))
 	for _, row := range rows {
 		session, err := sessionOf(row.JastipSession, row.JastiperName)
 		if err != nil {
 			return nil, err
 		}
-		sessions = append(sessions, session)
+		sessions = append(sessions, usecase.OpenSession{Session: session, Tier: int(row.Tier), OrdersTaken: int(row.OrdersTaken)})
 	}
 	return sessions, nil
+}
+
+func openSessionsParams(filter usecase.SessionFilter, now time.Time) jastipdb.OpenSessionsParams {
+	params := jastipdb.OpenSessionsParams{
+		Now: now, JastiperOrgID: filter.JastiperID, DepositOnly: filter.DepositOnly,
+		MinTier: int32OrZero(int64(max(filter.MinTier, minTier))), ArriveBy: filter.ArriveBy, Sort: filter.Sort,
+	}
+	if filter.Handover != "" {
+		params.Handover = &filter.Handover
+	}
+	if params.Sort == "" {
+		params.Sort = sortByDefault
+	}
+	return params
 }

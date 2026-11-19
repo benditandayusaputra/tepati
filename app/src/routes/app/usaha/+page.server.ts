@@ -1,6 +1,11 @@
 import { redirect, type RequestEvent } from '@sveltejs/kit';
-import { failFrom, optionalNumber, sendJson, text, texts } from '#lib/server/forms.ts';
-import { baseValues, jastiperBody } from '#lib/server/organization-form.ts';
+import { failFrom, optionalNumber, postJson, sendJson, text, texts } from '#lib/server/forms.ts';
+import {
+  baseRequests,
+  jastiperBody,
+  photoRequests,
+  type OrgRequest,
+} from '#lib/server/organization-form.ts';
 import { loadMyOrganization } from '#lib/server/organization.ts';
 import { loadCategories, loadProvinces } from '#lib/server/regions.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -19,24 +24,33 @@ function percentToBasisPoints(form: FormData, name: string): number | null {
   return percent === null ? null : Math.round(percent * BASIS_POINTS_PER_PERCENT);
 }
 
-interface SaveRequest {
-  path: string;
-  body: unknown;
-  section: string;
+function save(event: RequestEvent, request: { path: string; body: unknown; section: string }) {
+  return runRequests(
+    event,
+    [{ method: 'PUT', path: request.path, body: request.body }],
+    request.section,
+  );
 }
 
-async function save(event: RequestEvent, { path, body, section }: SaveRequest) {
-  const result = await sendJson(event, { method: 'PUT', path, body });
-  if (result.status !== 200) return failFrom(result, {}, section);
+async function runRequests(event: RequestEvent, requests: OrgRequest[], section: string) {
+  for (const request of requests) {
+    const result =
+      request.method === 'POST'
+        ? await postJson(event, request.path, request.body)
+        : await sendJson(event, { ...request, method: request.method });
+    if (result.status !== 200) return failFrom(result, {}, section);
+  }
   return { savedSection: section };
 }
 
 export const actions: Actions = {
   base: async (event) => {
-    const values = baseValues(await event.request.formData());
-    const result = await sendJson(event, { method: 'PATCH', path: '/orgs/mine', body: values });
-    if (result.status !== 200) return failFrom(result, values, 'base');
-    return { savedSection: 'base' };
+    const form = await event.request.formData();
+    return runRequests(event, baseRequests(form), 'base');
+  },
+  photos: async (event) => {
+    const form = await event.request.formData();
+    return runRequests(event, photoRequests(form), 'photos');
   },
   store: async (event) => {
     const form = await event.request.formData();

@@ -36,7 +36,7 @@ export function createScene(L: LeafletModule, container: HTMLElement): MapScene 
   return { L, map, layer: L.layerGroup().addTo(map) };
 }
 
-function pinIcon(L: LeafletModule, face: string, tone: string): Leaflet.DivIcon {
+export function pinIcon(L: LeafletModule, face: string, tone: string): Leaflet.DivIcon {
   return L.divIcon({
     className: '',
     iconSize: [PIN_WIDTH_PX, PIN_HEIGHT_PX],

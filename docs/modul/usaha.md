@@ -27,7 +27,10 @@ Migrasi `00005_wilayah.sql` memuat 38 provinsi dengan zona waktu dan 514 kota da
 ## Antarmuka
 
 - `/app/usaha/baru` mendaftarkan usaha. Beranda menampilkan kartu "Punya usaha?" untuk akun tanpa usaha.
-- `/app/usaha` berisi kelengkapan, lokasi dari peramban, logo, foto toko, profil per tipe, profil dasar, dan sakelar direktori.
+- `/app/usaha` berisi kepala dengan logo, kartu Profil dasar (logo, isian dasar, dan peta lokasi), Foto toko (khusus toko), Kelengkapan dengan sakelar direktori, dan profil per tipe.
+- Kartu Profil dasar, Foto toko, dan profil per tipe memakai mode edit `features/akun/KartuEdit.svelte`: terkunci sampai Edit ditekan, Batal mengembalikan nilai tersimpan, dan data baru tersimpan setelah Simpan dengan toast berhasil.
+- Logo dan foto toko dipilih dari galeri, langsung tampil sebagai pratinjau, dan baru diunggah saat Simpan (`features/berkas/draft.svelte.ts`, `PilihGambar.svelte`, `usaha/FotoToko.svelte`). Aksi `base` di `routes/app/usaha/+page.server.ts` mengirim `PATCH /orgs/mine`, lalu `PUT /orgs/mine/location` bila ada titik, lalu `PUT /orgs/mine/logo` bila ada logo baru. Aksi `photos` menghapus foto lewat `DELETE /orgs/mine/photos/:fileID` dulu, baru menambah lewat `POST /orgs/mine/photos`, supaya batas 5 foto (FR-ORG-05) tidak terlampaui. Daftar permintaan disusun `baseRequests` dan `photoRequests` di `lib/server/organization-form.ts`.
+- Lokasi dipilih di peta Leaflet (`usaha/PilihLokasi.svelte`, `peta-lokasi.ts`) dengan lapisan yang sama dengan halaman cari: ketuk peta, geser penanda, "Gunakan lokasi saya", atau "Pakai titik tengah peta" untuk pengguna papan ketik (FR-ORG-03). Server tetap menghitung lokasi publik (BR-ORG-03).
 - `/app/usaha/pembayaran` untuk penitip dan jastiper. Bila API menjawab `STEP_UP_REQUIRED`, dialog konfirmasi identitas terbuka lalu aksi diulang.
 - Navigasi bawah mengikuti tipe usaha lewat `roleOf` di `features/navigasi/roles.ts`. Akun tanpa usaha memakai navigasi pemesan.
 - Bilah samping peran usaha tidak mengulang isi kepala aplikasi: Pemberitahuan lewat Lonceng, Pengaturan dan Profil usaha lewat menu Akun dan kartu ruang kerja. Pindai kode masuk kelompok Kelola usaha. Kelompok Buku berisi Ringkasan buku, Laporan, dan Laporan keuangan; Jurnal umum, Neraca saldo, dan halaman Buku lain dibuka dari Ringkasan buku. Penitip 17 butir, toko 16, jastiper 12.
@@ -38,6 +41,8 @@ Migrasi `00005_wilayah.sql` memuat 38 provinsi dengan zona waktu dan 514 kota da
 ## Jalan pintas yang diketahui
 
 - `ActiveProductCount` menghitung produk yang tidak diarsipkan (`CountActiveProducts`), jadi penitip dengan satu produk aktif bisa tampil di direktori (BR-ORG-05).
+- Logo usaha belum bisa dihapus, hanya diganti, karena `PUT /orgs/mine/logo` mewajibkan berkas.
+- Posisi foto baru dihitung dari jumlah foto (`nextPhotoPosition`), jadi setelah foto dihapus dua foto bisa berbagi posisi dan urutannya tidak dijamin.
 - Kota yang sering dikunjungi jastiper belum punya isian di layar (isu I49). Menyimpan profil jastiper tidak lagi menghapusnya: nilai yang ada ikut terkirim lewat isian tersembunyi dan `jastiperBody` di `lib/server/organization-form.ts`.
 - Bio jastiper boleh sampai 500 karakter, sama dengan `maxBioLength` di API (FR-ORG-07).
 - Peringatan masa tenang dengan centang wajib di layar pembayar (EC-29) dibuat bersama Setoran (K-28). Modul ini menyimpan `cooling_until` yang dipakai layar itu.
@@ -45,6 +50,6 @@ Migrasi `00005_wilayah.sql` memuat 38 provinsi dengan zona waktu dan 514 kota da
 ## Uji
 
 - Domain: `org/domain/*_test.go`.
-- Integrasi: `org/usecase/listing_integration_test.go` (`TestBR_ORG_05_ConsignorWithActiveProductCanBeListed`) dan `org/usecase/org_integration_test.go`, termasuk `TestBR_ORG_01_*`, `TestBR_ORG_02_SlugClashGetsSuffix`, `TestFR_ORG_04_TimezoneFollowsProvince` untuk WIB, WITA, WIT, `TestBR_ORG_09_EC_29_*`, dan isolasi `TestFR_ORG_08_OtherBusinessCannotRemovePaymentMethod`.
-- Web: `lib/server/forms.test.ts` (kota yang sering dikunjungi ikut tersimpan) dan `features/usaha/ProfilJastiper.test.ts` (bio 500 karakter).
+- Integrasi: `org/usecase/listing_integration_test.go` (`TestBR_ORG_05_ConsignorWithActiveProductCanBeListed`) dan `org/usecase/org_integration_test.go`, termasuk `TestBR_ORG_01_*`, `TestBR_ORG_02_SlugClashGetsSuffix`, `TestFR_ORG_04_TimezoneFollowsProvince` untuk WIB, WITA, WIT, `TestBR_ORG_09_EC_29_*`, dan isolasi `TestFR_ORG_08_OtherBusinessCannotRemovePaymentMethod`. Foto dan logo di `org/usecase/photos_integration_test.go`: batas lima foto, foto terhapus memberi ruang, isolasi `TestFR_ORG_05_OtherBusinessCannotRemovePhoto`, dan logo milik akun lain ditolak.
+- Web: `lib/server/forms.test.ts` (kota yang sering dikunjungi ikut tersimpan), `lib/server/organization-form.test.ts` (urutan simpan profil dasar dan foto), `features/berkas/draft.svelte.test.ts` (pratinjau, batal, batas lima foto), `features/akun/submit.test.ts` (unggahan gagal membatalkan simpan), dan `features/usaha/ProfilJastiper.test.ts` (bio 500 karakter).
 - E2E: `e2e/tests/usaha/e2e-26-usaha.spec.ts`.

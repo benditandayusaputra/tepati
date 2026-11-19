@@ -1,4 +1,5 @@
 import type { OrganizationType } from '#lib/features/navigasi/roles.ts';
+import type { IconName } from '#lib/ui/ikon.ts';
 
 export interface OrganizationSummary {
   id: string;
@@ -85,6 +86,26 @@ export const ORGANIZATION_TYPE_LABELS: Record<OrganizationType, string> = {
   STORE: 'Toko',
   CONSIGNOR: 'Penitip',
   JASTIPER: 'Jastiper',
+};
+
+export interface TypeProfile {
+  section: 'store' | 'consignor' | 'jastiper';
+  icon: IconName;
+  caption: string;
+}
+
+export const TYPE_PROFILE: Record<OrganizationType, TypeProfile> = {
+  STORE: {
+    section: 'store',
+    icon: 'toko',
+    caption: 'Jenis toko, model harga, komisi, dan syarat.',
+  },
+  CONSIGNOR: {
+    section: 'consignor',
+    icon: 'antar',
+    caption: 'Jangkauan antar, hari antar, dan izin.',
+  },
+  JASTIPER: { section: 'jastiper', icon: 'tas', caption: 'Kategori belanja dan bio singkat.' },
 };
 
 export const STORE_KINDS: Record<string, string> = {

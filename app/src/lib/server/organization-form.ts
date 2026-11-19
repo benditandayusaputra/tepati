@@ -1,4 +1,4 @@
-import { text, texts } from './forms';
+import { optionalNumber, text, texts } from './forms';
 
 export const BASE_FIELDS = [
   'name',
@@ -21,4 +21,37 @@ export function jastiperBody(form: FormData) {
     categories: texts(form, 'categories'),
     bio: text(form, 'bio'),
   };
+}
+
+export interface OrgRequest {
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  path: string;
+  body?: unknown;
+}
+
+export function baseRequests(form: FormData): OrgRequest[] {
+  const latitude = optionalNumber(form, 'latitude');
+  const longitude = optionalNumber(form, 'longitude');
+  const logoFileID = text(form, 'logo_file_id');
+  const requests: OrgRequest[] = [{ method: 'PATCH', path: '/orgs/mine', body: baseValues(form) }];
+  if (latitude !== null && longitude !== null) {
+    requests.push({ method: 'PUT', path: '/orgs/mine/location', body: { latitude, longitude } });
+  }
+  if (logoFileID) {
+    requests.push({ method: 'PUT', path: '/orgs/mine/logo', body: { file_id: logoFileID } });
+  }
+  return requests;
+}
+
+export function photoRequests(form: FormData): OrgRequest[] {
+  const removals = texts(form, 'removed_photo').map((id): OrgRequest => ({
+    method: 'DELETE',
+    path: `/orgs/mine/photos/${encodeURIComponent(id)}`,
+  }));
+  const additions = texts(form, 'added_photo').map((id): OrgRequest => ({
+    method: 'POST',
+    path: '/orgs/mine/photos',
+    body: { file_id: id },
+  }));
+  return [...removals, ...additions];
 }

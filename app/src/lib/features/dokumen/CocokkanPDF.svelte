@@ -28,7 +28,7 @@
 <section aria-labelledby="{id}-judul" class="rounded-kartu bg-lembar p-5 shadow-lembar">
   <h2 id="{id}-judul" class="text-judul-kartu font-bold">Cocokkan berkas PDF</h2>
   <p class="mt-1 text-kecil text-tinta-redup">
-    Hash dihitung di perangkat ini. Berkas tidak diunggah.
+    Pemeriksaan dilakukan di perangkat ini. Berkas tidak diunggah.
   </p>
   <label
     for={id}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Ikon from '#lib/ui/Ikon.svelte';
   import { isContentIntact } from './signing.svelte';
   import type { DocumentDetail } from './types';
 
@@ -14,47 +15,46 @@
       isOfferIntact = result;
     });
   });
+
+  let contentTone = $derived(isOfferIntact === false ? 'text-cap-merah' : 'text-cap-hijau');
+  let sealTone = $derived(document.seal_intact ? 'text-cap-hijau' : 'text-cap-merah');
 </script>
 
-<section aria-labelledby="sidik" class="rounded-kartu bg-lembar p-5 shadow-lembar">
-  <h2 id="sidik" class="text-judul-kartu font-bold">Sidik dan segel</h2>
-  <dl class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 text-kecil">
-    <div>
-      <dt class="font-semibold">Kode dokumen</dt>
-      <dd class="font-mono">
-        <a class="underline" href="/cek/{document.verify_code}">{document.verify_code}</a>
-      </dd>
+<section
+  aria-labelledby="keaslian"
+  class="overflow-hidden rounded-kartu bg-lembar shadow-md shadow-tinta/10"
+>
+  <div class="flex items-center gap-3 bg-hijau-lembut px-5 py-4">
+    <span class="grid size-10 place-items-center rounded-ikon bg-lembar text-cap-hijau shadow-sm">
+      <Ikon name="segel" size={22} />
+    </span>
+    <h2 id="keaslian" class="text-judul-kartu font-bold">Keaslian dokumen</h2>
+  </div>
+  <div class="flex flex-col gap-4 p-5 text-kecil">
+    <p role="status" class="flex items-start gap-2 font-semibold {contentTone}">
+      <Ikon name={isOfferIntact === false ? 'tutup' : 'segel'} size={18} />
+      {#if isOfferIntact === null}
+        Memeriksa isi dokumen di perangkat ini...
+      {:else if isOfferIntact}
+        Isi penawaran cocok dengan yang ditandatangani. Belum ada yang diubah sejak itu.
+      {:else}
+        Isi penawaran berbeda dari yang ditandatangani. Jangan menandatangani dan hubungi Tepati.
+      {/if}
+    </p>
+    <p class="flex items-start gap-2 font-semibold {sealTone}">
+      <Ikon name={document.seal_intact ? 'passkey' : 'tutup'} size={18} />
+      {document.seal_intact
+        ? 'Segel aman. Dokumen ini tersimpan apa adanya di Tepati.'
+        : 'Segel tidak cocok. Kejadian ini sudah dicatat.'}
+    </p>
+    <div class="rounded-kontrol bg-kanvas p-3">
+      <p class="font-semibold">Kode cek dokumen</p>
+      <p class="mt-1 text-tinta-redup">
+        Siapa pun bisa memastikan dokumen ini asli lewat halaman Cek dengan kode
+        <a class="font-mono font-semibold" href="/cek/{document.verify_code}"
+          >{document.verify_code}</a
+        >.
+      </p>
     </div>
-    <div>
-      <dt class="font-semibold">Hash penawaran</dt>
-      <dd class="font-mono break-all">{document.offer_hash}</dd>
-    </div>
-    {#if document.document_hash}
-      <div>
-        <dt class="font-semibold">Hash dokumen</dt>
-        <dd class="font-mono break-all">{document.document_hash}</dd>
-      </div>
-    {/if}
-  </dl>
-  <p
-    class="mt-3 text-kecil font-semibold {isOfferIntact === false
-      ? 'text-cap-merah'
-      : 'text-cap-hijau'}"
-    role="status"
-  >
-    {#if isOfferIntact === null}
-      Memeriksa isi di perangkat ini...
-    {:else if isOfferIntact}
-      Isi penawaran cocok dengan hash yang ditandatangani.
-    {:else}
-      Isi penawaran tidak cocok dengan hash. Jangan menandatangani dan hubungi Tepati.
-    {/if}
-  </p>
-  <p
-    class="mt-1 text-kecil font-semibold {document.seal_intact
-      ? 'text-cap-hijau'
-      : 'text-cap-merah'}"
-  >
-    {document.seal_intact ? 'Segel utuh.' : 'Segel tidak cocok. Kejadian ini sudah dicatat.'}
-  </p>
+  </div>
 </section>

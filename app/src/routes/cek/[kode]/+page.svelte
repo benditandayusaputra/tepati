@@ -53,18 +53,6 @@
             </dd>
           </div>
         {/each}
-        {#if document.document_hash}
-          <div>
-            <dt class="font-semibold">Hash dokumen</dt>
-            <dd class="font-mono break-all">{document.document_hash}</dd>
-          </div>
-        {/if}
-        {#if document.pdf_sha256}
-          <div>
-            <dt class="font-semibold">Hash PDF resmi</dt>
-            <dd class="font-mono break-all">{document.pdf_sha256}</dd>
-          </div>
-        {/if}
       </dl>
     </section>
     {#if document.pdf_sha256}

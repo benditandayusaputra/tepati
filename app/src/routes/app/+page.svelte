@@ -13,7 +13,7 @@
 </script>
 
 <svelte:head>
-  <title>Beranda: Tepati</title>
+  <title>Dashboard: Tepati</title>
 </svelte:head>
 
 <h1 class="text-judul font-extrabold">Halo, {data.user.fullName}</h1>

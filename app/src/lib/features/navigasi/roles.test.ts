@@ -52,7 +52,7 @@ describe('29.7 navigasi per peran', () => {
 
   it('beranda hanya aktif di /app persis, butir terpanjang yang menang', () => {
     const groups = NAVIGATION.penitip.groups;
-    expect(currentPlace(groups, '/app')?.item.label).toBe('Beranda');
+    expect(currentPlace(groups, '/app')?.item.label).toBe('Dashboard');
     expect(currentPlace(groups, '/app/mitra/123')?.item.label).toBe('Mitra');
     expect(currentPlace(groups, '/app/buku/laporan')?.item.label).toBe('Laporan keuangan');
     expect(currentPlace(groups, '/app/buku/aset')?.item.label).toBe('Ringkasan buku');
@@ -106,7 +106,7 @@ describe('29.7 navigasi peran tanpa titip jual', () => {
 
   it('29.7 jastiper di HP: Beranda, Sesi, Belanja, Uang', () => {
     expect(NAVIGATION.jastiper.primary.map((item) => item.label)).toEqual([
-      'Beranda',
+      'Dashboard',
       'Sesi',
       'Belanja',
       'Uang',

@@ -20,7 +20,7 @@
       sendiri saat sinyal kembali.
     </p>
     <div class="flex flex-wrap gap-3">
-      <Tombol href="/app">Buka beranda aplikasi</Tombol>
+      <Tombol href="/app">Buka dashboard</Tombol>
       <Tombol href="/app/antrean" variant="garis">Lihat antrean</Tombol>
     </div>
   </div>

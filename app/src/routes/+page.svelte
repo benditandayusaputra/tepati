@@ -10,6 +10,9 @@
   import Pembuka from '#lib/features/beranda/Pembuka.svelte';
   import { PROBLEMS, SAFEGUARDS } from '#lib/features/beranda/points.ts';
   import UntukSiapa from '#lib/features/beranda/UntukSiapa.svelte';
+  import type { PageProps } from './$types';
+
+  let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
@@ -26,7 +29,7 @@
   <meta property="og:image" content="/ikon/ikon-512.png" />
 </svelte:head>
 
-<Kepala />
+<Kepala isSignedIn={data.isSignedIn} />
 <main data-gulir-halus>
   <Pembuka />
   <CariMitra />

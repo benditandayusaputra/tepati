@@ -1,6 +1,9 @@
 <script lang="ts">
   import Merek from '#lib/ui/Merek.svelte';
+  import Ikon from '#lib/ui/Ikon.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
+
+  let { isSignedIn = false }: { isSignedIn?: boolean } = $props();
 
   const SECTIONS = [
     { href: '#cari', label: 'Cari mitra' },
@@ -19,8 +22,12 @@
           {section.label}
         </a>
       {/each}
-      <a href="/masuk" class="text-tinta no-underline">Masuk</a>
-      <Tombol href="/daftar">Daftar</Tombol>
+      {#if isSignedIn}
+        <Tombol href="/app"><Ikon name="beranda" size={18} />Dashboard</Tombol>
+      {:else}
+        <a href="/masuk" class="text-tinta no-underline">Masuk</a>
+        <Tombol href="/daftar">Daftar</Tombol>
+      {/if}
     </nav>
   </header>
 </div>

@@ -31,7 +31,7 @@
     </div>
     <nav aria-label="Akun" class="flex items-center gap-4 text-[15px] font-semibold">
       {#if data.isSignedIn}
-        <Tombol href="/app">Buka aplikasi</Tombol>
+        <Tombol href="/app"><Ikon name="beranda" size={18} />Dashboard</Tombol>
       {:else}
         <a href={loginHref} class="text-tinta no-underline">Masuk</a>
         <Tombol href="/daftar">Daftar</Tombol>

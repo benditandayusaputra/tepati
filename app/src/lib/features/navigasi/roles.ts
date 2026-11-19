@@ -23,7 +23,7 @@ export interface CurrentPlace {
   item: NavItem;
 }
 
-const HOME: NavItem = { label: 'Beranda', href: '/app', icon: 'beranda' };
+const HOME: NavItem = { label: 'Dashboard', href: '/app', icon: 'beranda' };
 const TASKS: NavItem = { label: 'Tugas', href: '/app/tugas', icon: 'jam' };
 const PARTNERS: NavItem = { label: 'Mitra', href: '/app/mitra', icon: 'mitra' };
 const SETTLEMENTS: NavItem = { label: 'Setoran', href: '/app/setoran', icon: 'dompet' };

@@ -23,7 +23,7 @@
     { label: GENERAL_LABELS.startedOn, value: formatLocalDate(notes.general.started_on) },
   ]);
 
-  const ITEM = 'rounded-kartu border border-garis-tipis bg-lembar p-4';
+  const ITEM = 'rounded-kartu bg-lembar p-4 shadow-md shadow-tinta/10 print:break-inside-avoid';
 </script>
 
 <section aria-labelledby="catatan-laporan">

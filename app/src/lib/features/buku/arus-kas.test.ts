@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { activityRows, cashFlowSentence, closingRows } from './arus-kas';
+import { cashFlowSentence } from './arus-kas';
+import { cashFlowLines } from './lembar-keuangan';
 import type { CashFlow } from './types-laporan';
 
 const FLOW: CashFlow = {
@@ -29,11 +30,11 @@ describe('FR-AKT-22 arus kas metode langsung', () => {
   });
 
   it('baris aktivitas memakai label dan jumlah dari server', () => {
-    const rows = activityRows(FLOW.activities[0]!);
-    expect(rows.map((row) => [row.name, row.amount])).toEqual([
+    const lines = cashFlowLines(FLOW, null).filter((line) => line.kind === 'pos');
+    expect(lines.map((line) => [line.label, line.amount])).toEqual([
       ['Penerimaan dari toko mitra', 31500],
       ['Pembelian bahan dan kemasan', -312500],
+      ['Kas dan bank awal periode', 50000],
     ]);
-    expect(closingRows(FLOW).map((row) => row.amount)).toEqual([1119000, 50000]);
   });
 });

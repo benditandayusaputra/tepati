@@ -1,31 +1,32 @@
 <script lang="ts">
-  import BarisLaporan from './BarisLaporan.svelte';
+  import { COMPARE_HEADERS } from './labels-keuangan';
+  import { positionLines } from './lembar-keuangan';
+  import TabelKeuangan from './TabelKeuangan.svelte';
   import type { Statements } from './types';
 
   interface Props {
     position: Statements['position'];
+    previous: Statements['position'] | null;
+    caption: string;
   }
 
-  let { position }: Props = $props();
+  let { position, previous, caption }: Props = $props();
   let isBalanced = $derived(position.total_assets === position.total_liabilities_equity);
 </script>
 
-<section
-  aria-labelledby="posisi-keuangan"
-  class="flex flex-col gap-3 rounded-kartu border border-garis-tipis bg-lembar p-5"
+<TabelKeuangan
+  title="Laporan Posisi Keuangan"
+  {caption}
+  icon="pembukuan"
+  lines={positionLines(position, previous)}
+  headers={{
+    current: COMPARE_HEADERS.currentEnd,
+    previous: previous === null ? null : COMPARE_HEADERS.previousEnd,
+  }}
 >
-  <h2 id="posisi-keuangan" class="text-judul-kartu font-bold">Laporan Posisi Keuangan</h2>
-  <BarisLaporan
-    rows={[...position.current_assets, ...position.fixed_assets]}
-    total={{ label: 'Jumlah aset', amount: position.total_assets }}
-  />
-  <BarisLaporan
-    rows={[...position.liabilities, ...position.equity]}
-    total={{ label: 'Jumlah liabilitas dan ekuitas', amount: position.total_liabilities_equity }}
-  />
   <p class="text-kecil font-semibold {isBalanced ? 'text-cap-hijau' : 'text-cap-merah'}">
     {isBalanced
       ? 'Seimbang: aset sama dengan liabilitas ditambah ekuitas.'
       : 'Posisi keuangan tidak seimbang.'}
   </p>
-</section>
+</TabelKeuangan>

@@ -13,6 +13,40 @@ export function periodQuery(period: PeriodRange): string {
   return `from=${encodeURIComponent(period.from)}&to=${encodeURIComponent(period.to)}`;
 }
 
+const DAY_MS = 86_400_000;
+const ISO_DATE_LENGTH = 10;
+const FIRST_DAY = '01';
+const MONTHS_PER_YEAR = 12;
+
+export function previousPeriod(period: PeriodRange): PeriodRange {
+  const to = shiftDays(period.from, -1);
+  if (period.from.endsWith(`-${FIRST_DAY}`)) {
+    return { from: monthStartBefore(period.from, monthSpan(period) + 1), to };
+  }
+  const length = Math.round((dateOf(period.to) - dateOf(period.from)) / DAY_MS);
+  return { from: shiftDays(to, -length), to };
+}
+
+function monthSpan(period: PeriodRange): number {
+  const [fromYear = 0, fromMonth = 0] = period.from.split('-').map(Number);
+  const [toYear = 0, toMonth = 0] = period.to.split('-').map(Number);
+  return Math.max(0, (toYear - fromYear) * MONTHS_PER_YEAR + toMonth - fromMonth);
+}
+
+function monthStartBefore(date: string, months: number): string {
+  const [year = 0, month = 0] = date.split('-').map(Number);
+  const start = new Date(Date.UTC(year, month - 1 - months, 1));
+  return start.toISOString().slice(0, ISO_DATE_LENGTH);
+}
+
+function shiftDays(date: string, days: number): string {
+  return new Date(dateOf(date) + days * DAY_MS).toISOString().slice(0, ISO_DATE_LENGTH);
+}
+
+function dateOf(date: string): number {
+  return Date.parse(`${date}T00:00:00Z`);
+}
+
 const PERMIL_PER_PERCENT = 10;
 
 export function permilLabel(permil: number): string {

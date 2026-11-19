@@ -1,33 +1,25 @@
 <script lang="ts">
-  import BarisLaporan from './BarisLaporan.svelte';
-  import { activityRows, closingRows } from './arus-kas';
-  import { ACTIVITY_LABELS, ACTIVITY_TOTALS } from './labels-laporan';
+  import { COMPARE_HEADERS } from './labels-keuangan';
+  import { cashFlowLines } from './lembar-keuangan';
+  import TabelKeuangan from './TabelKeuangan.svelte';
   import type { CashFlow } from './types-laporan';
 
   interface Props {
     flow: CashFlow;
+    previous: CashFlow | null;
+    caption: string;
   }
 
-  let { flow }: Props = $props();
+  let { flow, previous, caption }: Props = $props();
 </script>
 
-<section
-  aria-labelledby="arus-kas"
-  class="flex flex-col gap-3 rounded-kartu border border-garis-tipis bg-lembar p-5"
->
-  <h2 id="arus-kas" class="text-judul-kartu font-bold">Laporan Arus Kas</h2>
-  {#each flow.activities as activity (activity.kind)}
-    <h3 class="font-bold">{ACTIVITY_LABELS[activity.kind]}</h3>
-    {#if activity.items.length === 0}
-      <p class="text-kecil text-tinta-redup">Tidak ada arus kas.</p>
-    {/if}
-    <BarisLaporan
-      rows={activityRows(activity)}
-      total={{ label: ACTIVITY_TOTALS[activity.kind], amount: activity.total }}
-    />
-  {/each}
-  <BarisLaporan
-    rows={closingRows(flow)}
-    total={{ label: 'Kas dan bank akhir periode', amount: flow.ending }}
-  />
-</section>
+<TabelKeuangan
+  title="Laporan Arus Kas"
+  {caption}
+  icon="dompet"
+  lines={cashFlowLines(flow, previous)}
+  headers={{
+    current: COMPARE_HEADERS.current,
+    previous: previous === null ? null : COMPARE_HEADERS.previous,
+  }}
+/>

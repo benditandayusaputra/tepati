@@ -80,6 +80,15 @@ Modul lain hanya memanggil port `Journal` miliknya di transaksi peristiwa. `asse
 - Laporan Keuangan resmi diterbitkan sebagai dokumen `FINANCIAL_STATEMENT` bernomor `LK-` lewat `document.Service.Issue` dengan konfirmasi identitas. Cek Dokumen tidak menampilkan angka (BR-AKT-35).
 - Harga saran dan peringatan harga memakai vektor emas `api/testdata/golden/pricing.json` yang sama di Go dan `app/src/lib/domain/pricing.ts`. Peringatan di Ajuan hanya tampil di formulir penitip (BR-AKT-47).
 
+## Halaman laporan keuangan
+
+- `/app/buku/laporan` memuat periode terpilih dan periode pembanding (`previousPeriod` di `features/buku/period.ts`): rentang yang mulai tanggal 1 dibandingkan dengan jumlah bulan yang sama tepat sebelumnya (bulan berjalan dengan bulan lalu penuh, triwulan, tahun), rentang lain dengan jumlah hari yang sama tepat sebelumnya. Pembanding dimuat dengan `loadOptional` dan hanya tampil bila periode itu punya jurnal atau aset.
+- Ringkasan atas: empat KPI (pendapatan usaha, laba bersih, jumlah aset, kas dan bank akhir) dengan angka periode lalu, lalu grafik ringkasan laba rugi (`GrafikKolom`), struktur posisi keuangan (`GrafikTumpuk`), dan beban usaha terbesar (`GrafikBatang`). Grafik disembunyikan saat cetak.
+- Laba Rugi, Posisi Keuangan, dan Arus Kas dirender `TabelKeuangan` dari baris `StatementLine` (`features/buku/lembar-keuangan.ts`): judul bagian, pos, subjumlah bergaris, dan jumlah akhir tebal dengan latar `karbon-lembut`, angka rata kanan `angka`, kolom periode lalu bila ada. Akun yang hanya ada di salah satu periode tetap tampil dengan nol. Semua jumlah dan subjumlah datang dari server, aplikasi tidak menjumlah uang.
+- API: `GET /ledger/statements` menambah `income.total_expenses` dan `income.total_other` (`IncomeStatementOf`, uji `TestFR_AKT_14_IncomeStatementShowsExpenseAndOtherSubtotals`). Subjumlah posisi (`total_current_assets`, `total_fixed_assets`, `total_liabilities`, `total_equity`) sudah ada dan kini dipakai layar.
+- Tombol Cetak laporan memanggil dialog cetak peramban. Navigasi, pemilih periode, tombol, dan grafik disembunyikan, kartu tidak terpotong antarhalaman.
+- Uji aplikasi: `lembar-keuangan.test.ts`, `grafik-keuangan.test.ts`, `period.test.ts` (periode pembanding), `arus-kas.test.ts`.
+
 ## Uji
 
 - Domain: `ledger/domain/ledger_test.go` (AK-1, AK-2, AK-3, AK-4, AK-7, AK-8, AK-9, AK-10, AK-11, AK-12, EC-101, EC-103, EC-104), `pricing_golden_test.go`, `account_test.go`, `cashflow_test.go` (AK-13, AK-14), `aging_test.go` (AK-15), `tax_test.go` (AK-10, AK-16, BR-AKT-42 sampai 44, EC-109, EC-110), `schedule_test.go`, `closing_test.go`, `notes_test.go`, `summary_test.go` (INS-17).

@@ -63,18 +63,24 @@ export interface Statements {
     cogs: number;
     gross_profit: number;
     expenses: ReportRow[];
+    total_expenses: number;
     operating_profit: number;
     other: ReportRow[];
+    total_other: number;
     profit_before_tax: number;
     tax: number;
     net_profit: number;
   };
   position: {
     current_assets: ReportRow[];
+    total_current_assets: number;
     fixed_assets: ReportRow[];
+    total_fixed_assets: number;
     total_assets: number;
     liabilities: ReportRow[];
+    total_liabilities: number;
     equity: ReportRow[];
+    total_equity: number;
     total_liabilities_equity: number;
   };
   trial: { rows: TrialRow[]; total_debit: number; total_credit: number };

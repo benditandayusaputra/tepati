@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dateParam, monthParam, pageParam, permilLabel, yearParam } from './period';
+import { dateParam, monthParam, pageParam, permilLabel, previousPeriod, yearParam } from './period';
 
 const TODAY = '2026-11-18';
 
@@ -34,5 +34,32 @@ describe('FR-AKT-17 parameter periode dari alamat', () => {
   it('BR-AKT-45 permil ditulis sebagai persen satu desimal', () => {
     expect(permilLabel(158)).toBe('15,8%');
     expect(permilLabel(-5)).toBe('-0,5%');
+  });
+});
+
+describe('FR-AKT-14 periode pembanding laporan keuangan', () => {
+  it('bulan berjalan dibandingkan dengan bulan lalu penuh', () => {
+    expect(previousPeriod({ from: '2026-11-01', to: '2026-11-19' })).toEqual({
+      from: '2026-10-01',
+      to: '2026-10-31',
+    });
+  });
+
+  it('triwulan dan tahun dibandingkan dengan rentang bulan yang sama sebelumnya', () => {
+    expect(previousPeriod({ from: '2026-04-01', to: '2026-06-30' })).toEqual({
+      from: '2026-01-01',
+      to: '2026-03-31',
+    });
+    expect(previousPeriod({ from: '2026-01-01', to: '2026-12-31' })).toEqual({
+      from: '2025-01-01',
+      to: '2025-12-31',
+    });
+  });
+
+  it('rentang bebas dibandingkan dengan jumlah hari yang sama tepat sebelumnya', () => {
+    expect(previousPeriod({ from: '2026-03-10', to: '2026-03-16' })).toEqual({
+      from: '2026-03-03',
+      to: '2026-03-09',
+    });
   });
 });

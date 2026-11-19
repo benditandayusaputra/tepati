@@ -51,8 +51,10 @@ type IncomeStatement struct {
 	COGS            int64
 	GrossProfit     int64
 	Expenses        []Row
+	TotalExpenses   int64
 	OperatingProfit int64
 	Other           []Row
+	TotalOther      int64
 	ProfitBeforeTax int64
 	Tax             int64
 	NetProfit       int64
@@ -60,7 +62,6 @@ type IncomeStatement struct {
 
 func IncomeStatementOf(balances []AccountBalance) IncomeStatement {
 	report := IncomeStatement{Revenue: []Row{}, Expenses: []Row{}, Other: []Row{}}
-	var otherTotal, expenseTotal int64
 	for _, balance := range balances {
 		switch {
 		case strings.HasPrefix(balance.Code, "4"):
@@ -70,17 +71,17 @@ func IncomeStatementOf(balances []AccountBalance) IncomeStatement {
 			report.COGS += balance.Net()
 		case strings.HasPrefix(balance.Code, "6"):
 			report.Expenses = appendRow(report.Expenses, balance, balance.Net())
-			expenseTotal += balance.Net()
+			report.TotalExpenses += balance.Net()
 		case strings.HasPrefix(balance.Code, "7"):
 			report.Other = appendRow(report.Other, balance, -balance.Net())
-			otherTotal -= balance.Net()
+			report.TotalOther -= balance.Net()
 		case strings.HasPrefix(balance.Code, "8"):
 			report.Tax += balance.Net()
 		}
 	}
 	report.GrossProfit = report.TotalRevenue - report.COGS
-	report.OperatingProfit = report.GrossProfit - expenseTotal
-	report.ProfitBeforeTax = report.OperatingProfit + otherTotal
+	report.OperatingProfit = report.GrossProfit - report.TotalExpenses
+	report.ProfitBeforeTax = report.OperatingProfit + report.TotalOther
 	report.NetProfit = report.ProfitBeforeTax - report.Tax
 	return report
 }

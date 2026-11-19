@@ -1,17 +1,20 @@
 <script lang="ts">
-  import { formatRupiah } from '#lib/domain/rupiah.ts';
   import ArusKas from '#lib/features/buku/ArusKas.svelte';
   import CatatanLaporan from '#lib/features/buku/CatatanLaporan.svelte';
   import LabaRugi from '#lib/features/buku/LabaRugi.svelte';
   import PilihPeriode from '#lib/features/buku/PilihPeriode.svelte';
   import PosisiKeuangan from '#lib/features/buku/PosisiKeuangan.svelte';
+  import RingkasanKeuangan from '#lib/features/buku/RingkasanKeuangan.svelte';
   import TerbitkanLaporan from '#lib/features/buku/TerbitkanLaporan.svelte';
   import { cashFlowSentence } from '#lib/features/buku/arus-kas.ts';
   import { statementsWorkbook } from '#lib/features/buku/ekspor-laporan.ts';
+  import { SUMMARY_LABELS } from '#lib/features/buku/labels-keuangan.ts';
+  import { asOfCaption, periodCaption } from '#lib/features/buku/lembar-keuangan.ts';
   import { permilLabel } from '#lib/features/buku/period.ts';
   import { bucketLabels } from '#lib/features/buku/umur.ts';
-  import KartuKpi from '#lib/ui/KartuKpi.svelte';
+  import Ikon from '#lib/ui/Ikon.svelte';
   import TabPilihan from '#lib/ui/TabPilihan.svelte';
+  import Tombol from '#lib/ui/Tombol.svelte';
   import TombolExcel from '#lib/ui/TombolExcel.svelte';
   import type { PageProps } from './$types';
 
@@ -20,9 +23,11 @@
     { key: 'arus-kas', label: 'Arus kas' },
     { key: 'catatan', label: 'Catatan' },
   ];
+  const PRINT_ICON_SIZE = 18;
 
   let { data }: PageProps = $props();
-  let flow = $derived(data.cashFlow);
+  let comparison = $derived(data.comparison);
+  let previousPeriod = $derived(comparison?.period ?? null);
   let meta = $derived({
     businessName: data.book.name,
     period: data.period,
@@ -43,35 +48,38 @@
 
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="text-judul font-extrabold">Laporan keuangan</h1>
-  <TombolExcel fileName="laporan-keuangan-{data.period.from}-{data.period.to}.xlsx" {build} />
+  <div class="flex flex-wrap gap-2 print:hidden">
+    <TombolExcel fileName="laporan-keuangan-{data.period.from}-{data.period.to}.xlsx" {build} />
+    <Tombol variant="garis" onclick={() => window.print()}>
+      <Ikon name="laporan" size={PRINT_ICON_SIZE} />
+      {SUMMARY_LABELS.print}
+    </Tombol>
+  </div>
 </div>
 <p class="mt-1 max-w-[60ch] text-tinta-redup">
-  Disusun menurut SAK EMKM dari {data.statements.entry_count} jurnal. Rasio terkonfirmasi
+  Disusun menurut SAK EMKM dari {data.statements.entry_count} jurnal untuk
+  {periodCaption(data.period, previousPeriod)}. Rasio terkonfirmasi
   {permilLabel(data.statements.confirmed_ratio_permil)}.
 </p>
-<PilihPeriode period={data.period} />
+<div class="print:hidden"><PilihPeriode period={data.period} /></div>
 
-<div class="mt-6">
+<div class="mt-6 flex flex-col gap-5">
+  <RingkasanKeuangan
+    statements={data.statements}
+    previous={comparison?.statements ?? null}
+    flow={data.cashFlow}
+    previousFlow={comparison?.cashFlow ?? null}
+  />
   <TabPilihan label="Jenis laporan" tabs={TABS}>
     {#snippet panel(selected)}
       {#if selected === 'arus-kas'}
-        <div
-          class="grid grid-cols-[minmax(0,1fr)] gap-6 laptop:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
-        >
-          <ArusKas {flow} />
-          <div class="flex flex-col gap-3">
-            <p class="text-tinta-redup">{cashFlowSentence(flow)}</p>
-            <dl class="grid grid-cols-[minmax(0,1fr)] gap-2.5 hp:grid-cols-3 laptop:grid-cols-1">
-              <KartuKpi label="Kas dan bank awal" value={formatRupiah(flow.beginning)} />
-              <KartuKpi
-                label="Perubahan bersih"
-                value={formatRupiah(flow.net_change)}
-                caption={flow.net_change < 0 ? 'Kas berkurang' : undefined}
-                tone={flow.net_change < 0 ? 'bahaya' : 'umum'}
-              />
-              <KartuKpi label="Kas dan bank akhir" value={formatRupiah(flow.ending)} />
-            </dl>
-          </div>
+        <div class="flex flex-col gap-3">
+          <p class="text-tinta-redup">{cashFlowSentence(data.cashFlow)}</p>
+          <ArusKas
+            flow={data.cashFlow}
+            previous={comparison?.cashFlow ?? null}
+            caption={periodCaption(data.period, previousPeriod)}
+          />
         </div>
       {:else if selected === 'catatan'}
         <CatatanLaporan
@@ -80,13 +88,21 @@
           bucketLabels={bucketLabels(data.notes.bucket_days)}
         />
       {:else}
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-6 laptop:grid-cols-2">
-          <LabaRugi income={data.statements.income} />
-          <PosisiKeuangan position={data.statements.position} />
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-5 desktop:grid-cols-2">
+          <LabaRugi
+            income={data.statements.income}
+            previous={comparison?.statements.income ?? null}
+            caption={periodCaption(data.period, previousPeriod)}
+          />
+          <PosisiKeuangan
+            position={data.statements.position}
+            previous={comparison?.statements.position ?? null}
+            caption={asOfCaption(data.period, previousPeriod)}
+          />
         </div>
       {/if}
     {/snippet}
   </TabPilihan>
 </div>
 
-<TerbitkanLaporan period={data.period} />
+<div class="print:hidden"><TerbitkanLaporan period={data.period} /></div>

@@ -171,8 +171,10 @@ type incomeView struct {
 	COGS            int64     `json:"cogs"`
 	GrossProfit     int64     `json:"gross_profit"`
 	Expenses        []rowView `json:"expenses"`
+	TotalExpenses   int64     `json:"total_expenses"`
 	OperatingProfit int64     `json:"operating_profit"`
 	Other           []rowView `json:"other"`
+	TotalOther      int64     `json:"total_other"`
 	ProfitBeforeTax int64     `json:"profit_before_tax"`
 	Tax             int64     `json:"tax"`
 	NetProfit       int64     `json:"net_profit"`
@@ -204,7 +206,8 @@ func statementsViewOf(statements usecase.Statements) statementsView {
 	return statementsView{
 		Income: incomeView{
 			Revenue: rowsOf(income.Revenue), TotalRevenue: income.TotalRevenue, COGS: income.COGS, GrossProfit: income.GrossProfit,
-			Expenses: rowsOf(income.Expenses), OperatingProfit: income.OperatingProfit, Other: rowsOf(income.Other),
+			Expenses: rowsOf(income.Expenses), TotalExpenses: income.TotalExpenses, OperatingProfit: income.OperatingProfit,
+			Other: rowsOf(income.Other), TotalOther: income.TotalOther,
 			ProfitBeforeTax: income.ProfitBeforeTax, Tax: income.Tax, NetProfit: income.NetProfit,
 		},
 		Position: positionView{

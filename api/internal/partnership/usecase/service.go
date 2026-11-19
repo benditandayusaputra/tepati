@@ -50,6 +50,8 @@ type Record struct {
 	StoreID       uuid.UUID
 	ConsignorName string
 	StoreName     string
+	ConsignorLogo *uuid.UUID
+	StoreLogo     *uuid.UUID
 	StoreZone     *time.Location
 	Balances      domain.Balances
 }
@@ -59,6 +61,13 @@ func (r Record) PartnerName(orgID uuid.UUID) string {
 		return r.StoreName
 	}
 	return r.ConsignorName
+}
+
+func (r Record) PartnerImage(orgID uuid.UUID) *uuid.UUID {
+	if orgID == r.ConsignorID {
+		return r.StoreLogo
+	}
+	return r.ConsignorLogo
 }
 
 type Locked struct {

@@ -15,6 +15,7 @@ type summaryView struct {
 	Status        string     `json:"status"`
 	PartnerName   string     `json:"partner_name"`
 	PartnerOrgID  uuid.UUID  `json:"partner_org_id"`
+	PartnerImage  *uuid.UUID `json:"partner_image_file_id"`
 	ConsignorID   uuid.UUID  `json:"consignor_org_id"`
 	StoreID       uuid.UUID  `json:"store_org_id"`
 	StoreTimezone string     `json:"store_timezone"`
@@ -34,7 +35,8 @@ func summaryViewOf(summary usecase.Summary) summaryView {
 	}
 	return summaryView{
 		ID: summary.ID, Status: summary.Status, PartnerName: summary.PartnerName(summary.MyOrgID), PartnerOrgID: partner,
-		ConsignorID: summary.ConsignorID, StoreID: summary.StoreID, StoreTimezone: summary.StoreZone.String(),
+		PartnerImage: summary.PartnerImage(summary.MyOrgID),
+		ConsignorID:  summary.ConsignorID, StoreID: summary.StoreID, StoreTimezone: summary.StoreZone.String(),
 		StartedAt: summary.StartedAt, IsShown: summary.IsShown, EndingOn: summary.EndingOn,
 		StockUnits: summary.Balances.StockUnits, UnpaidAmount: summary.Balances.UnpaidAmount,
 		CreditBalance: summary.Balances.CreditBalance, OpenDisputes: summary.Balances.OpenDisputes,

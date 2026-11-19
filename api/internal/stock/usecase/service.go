@@ -48,6 +48,7 @@ type Holding struct {
 	ProductID     uuid.UUID
 	ProductName   string
 	Unit          string
+	PhotoFileID   *uuid.UUID
 	PartnershipID uuid.UUID
 	PartnerName   string
 	Units         int

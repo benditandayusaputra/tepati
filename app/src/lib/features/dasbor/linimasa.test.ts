@@ -34,6 +34,7 @@ function partnership(id: string, status: PartnershipSummary['status'], stock: nu
     status,
     partner_name: id,
     partner_org_id: id,
+    partner_image_file_id: null,
     consignor_org_id: id,
     store_org_id: id,
     store_timezone: 'Asia/Jakarta',

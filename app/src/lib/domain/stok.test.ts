@@ -22,6 +22,7 @@ function holding(units: number, overrides: Partial<StockHolding>): StockHolding 
   return {
     product_id: 'roti',
     product_name: 'Roti Manis',
+    photo_file_id: 'foto-roti',
     unit: 'bungkus',
     units,
     nearest_expiry: null,
@@ -67,6 +68,7 @@ describe('FR-STK-02 stok gabungan per produk', () => {
       {
         product_id: 'roti',
         product_name: 'Roti Manis',
+        photo_file_id: 'foto-roti',
         unit: 'bungkus',
         partners: 2,
         units: 10,

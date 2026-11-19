@@ -18,6 +18,7 @@ function productStateText(product: Product): string {
 export const PRODUCT_VIEW: ListView<Product> = {
   caption: 'Daftar Produk',
   noun: 'produk',
+  thumbnailIcon: 'kotak',
   columns: [
     { key: 'produk', label: 'Produk' },
     { key: 'sku', label: 'SKU' },
@@ -28,6 +29,7 @@ export const PRODUCT_VIEW: ListView<Product> = {
   rowOf: (product) => ({
     key: product.id,
     href: `/app/produk/${product.id}`,
+    imageFileID: product.photo_file_id,
     cells: {
       produk: product.name,
       sku: product.sku,

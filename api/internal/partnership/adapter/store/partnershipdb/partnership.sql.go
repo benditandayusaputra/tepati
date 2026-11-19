@@ -204,6 +204,8 @@ func (q *Queries) ListLedgerDocuments(ctx context.Context, ledgerID uuid.UUID) (
 const listPartnerships = `-- name: ListPartnerships :many
 SELECT p.id, p.status, p.started_at, p.show_on_public, p.ending_effective_on, p.consignor_org_id, p.store_org_id,
     c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone,
+    COALESCE(c.logo_file_id, (SELECT op.file_id FROM org_photos op WHERE op.organization_id = c.id ORDER BY op.position LIMIT 1)) AS consignor_image_file_id,
+    COALESCE(s.logo_file_id, (SELECT op.file_id FROM org_photos op WHERE op.organization_id = s.id ORDER BY op.position LIMIT 1)) AS store_image_file_id,
     COALESCE((SELECT sum(sm.qty) FROM stock_movements sm WHERE sm.partnership_id = p.id), 0)::bigint AS stock_units,
     COALESCE((
         SELECT sum(st.amount_due - st.paid_total) FROM settlements st
@@ -220,20 +222,22 @@ ORDER BY (p.status IN ('ACTIVE', 'ENDING')) DESC, p.started_at DESC
 `
 
 type ListPartnershipsRow struct {
-	ID                uuid.UUID
-	Status            string
-	StartedAt         time.Time
-	ShowOnPublic      bool
-	EndingEffectiveOn *time.Time
-	ConsignorOrgID    uuid.UUID
-	StoreOrgID        uuid.UUID
-	ConsignorName     string
-	StoreName         string
-	StoreTimezone     string
-	StockUnits        int64
-	UnpaidAmount      int64
-	CreditBalance     int64
-	OpenDisputes      int64
+	ID                   uuid.UUID
+	Status               string
+	StartedAt            time.Time
+	ShowOnPublic         bool
+	EndingEffectiveOn    *time.Time
+	ConsignorOrgID       uuid.UUID
+	StoreOrgID           uuid.UUID
+	ConsignorName        string
+	StoreName            string
+	StoreTimezone        string
+	ConsignorImageFileID *uuid.UUID
+	StoreImageFileID     *uuid.UUID
+	StockUnits           int64
+	UnpaidAmount         int64
+	CreditBalance        int64
+	OpenDisputes         int64
 }
 
 func (q *Queries) ListPartnerships(ctx context.Context, orgID uuid.UUID) ([]ListPartnershipsRow, error) {
@@ -256,6 +260,8 @@ func (q *Queries) ListPartnerships(ctx context.Context, orgID uuid.UUID) ([]List
 			&i.ConsignorName,
 			&i.StoreName,
 			&i.StoreTimezone,
+			&i.ConsignorImageFileID,
+			&i.StoreImageFileID,
 			&i.StockUnits,
 			&i.UnpaidAmount,
 			&i.CreditBalance,

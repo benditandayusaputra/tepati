@@ -19,6 +19,7 @@ export interface TableRow {
   sortValues?: Record<string, number | string>;
   href?: string;
   tones?: Record<string, CellTone>;
+  imageFileID?: string | null;
 }
 
 export interface TablePage<T = TableRow> {

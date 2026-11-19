@@ -69,7 +69,7 @@ func (r Repository) Combined(ctx context.Context, orgID uuid.UUID) ([]usecase.Ho
 			return nil, err
 		}
 		holdings = append(holdings, usecase.Holding{
-			ProductID: row.ProductID, ProductName: row.ProductName, Unit: row.Unit, PartnershipID: row.PartnershipID,
+			ProductID: row.ProductID, ProductName: row.ProductName, Unit: row.Unit, PhotoFileID: row.PhotoFileID, PartnershipID: row.PartnershipID,
 			PartnerName: row.PartnerName, Units: int(row.Units), ShelfLifeDays: database.OptionalInt(row.ShelfLifeDays),
 			NearestExpiry: nearest,
 		})

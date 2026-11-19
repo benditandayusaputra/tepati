@@ -43,6 +43,7 @@ function statusCells(nearestExpiry: string | null, status: BatchStatus): Record<
 export const PRODUCT_STOCK_VIEW: ListView<ProductStock> = {
   caption: 'Stok per produk',
   noun: 'produk',
+  thumbnailIcon: 'kotak',
   columns: [
     { key: 'produk', label: 'Produk' },
     { key: 'mitra', label: 'Mitra', isNumeric: true },
@@ -52,6 +53,7 @@ export const PRODUCT_STOCK_VIEW: ListView<ProductStock> = {
   ],
   rowOf: (stock) => ({
     key: stock.product_id,
+    imageFileID: stock.photo_file_id,
     cells: {
       produk: stock.product_name,
       mitra: `${stock.partners} mitra`,
@@ -66,6 +68,7 @@ export const PRODUCT_STOCK_VIEW: ListView<ProductStock> = {
 export const PARTNER_STOCK_VIEW: ListView<Holding> = {
   caption: 'Stok per mitra',
   noun: 'baris',
+  thumbnailIcon: 'kotak',
   columns: [
     { key: 'produk', label: 'Produk' },
     { key: 'mitra', label: 'Mitra' },
@@ -75,6 +78,7 @@ export const PARTNER_STOCK_VIEW: ListView<Holding> = {
   ],
   rowOf: (holding) => ({
     key: `${holding.partnership_id}|${holding.product_id}`,
+    imageFileID: holding.photo_file_id,
     href: `/app/stok/${holding.partnership_id}/${holding.product_id}`,
     cells: {
       produk: holding.product_name,

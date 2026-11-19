@@ -6,6 +6,8 @@ WHERE m.user_id = @user_id AND m.role = 'OWNER' AND m.is_active;
 -- name: ListPartnerships :many
 SELECT p.id, p.status, p.started_at, p.show_on_public, p.ending_effective_on, p.consignor_org_id, p.store_org_id,
     c.name AS consignor_name, s.name AS store_name, s.timezone AS store_timezone,
+    COALESCE(c.logo_file_id, (SELECT op.file_id FROM org_photos op WHERE op.organization_id = c.id ORDER BY op.position LIMIT 1)) AS consignor_image_file_id,
+    COALESCE(s.logo_file_id, (SELECT op.file_id FROM org_photos op WHERE op.organization_id = s.id ORDER BY op.position LIMIT 1)) AS store_image_file_id,
     COALESCE((SELECT sum(sm.qty) FROM stock_movements sm WHERE sm.partnership_id = p.id), 0)::bigint AS stock_units,
     COALESCE((
         SELECT sum(st.amount_due - st.paid_total) FROM settlements st

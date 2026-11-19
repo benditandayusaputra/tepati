@@ -127,6 +127,7 @@ export interface PartnershipSummary {
   status: 'ACTIVE' | 'ENDING' | 'ENDED' | 'ENDED_UNRESOLVED';
   partner_name: string;
   partner_org_id: string;
+  partner_image_file_id: string | null;
   consignor_org_id: string;
   store_org_id: string;
   store_timezone: string;
@@ -194,6 +195,7 @@ export interface Batch {
 export interface Holding {
   product_id: string;
   product_name: string;
+  photo_file_id: string | null;
   unit: string;
   partnership_id: string;
   partner_name: string;

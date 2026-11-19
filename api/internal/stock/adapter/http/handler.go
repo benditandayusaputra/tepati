@@ -48,6 +48,7 @@ type holdingView struct {
 	ProductID     uuid.UUID  `json:"product_id"`
 	ProductName   string     `json:"product_name"`
 	Unit          string     `json:"unit"`
+	PhotoFileID   *uuid.UUID `json:"photo_file_id"`
 	PartnershipID uuid.UUID  `json:"partnership_id"`
 	PartnerName   string     `json:"partner_name"`
 	Units         int        `json:"units"`

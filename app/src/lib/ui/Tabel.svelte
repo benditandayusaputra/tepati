@@ -9,6 +9,7 @@
     type TableSort,
   } from '#lib/domain/tabel.ts';
   import { untrack } from 'svelte';
+  import type { IconName } from './ikon';
   import Isian from './Isian.svelte';
   import KeadaanKosong from './KeadaanKosong.svelte';
   import TabelHalaman from './TabelHalaman.svelte';
@@ -29,6 +30,7 @@
     emptyMessage?: string;
     initialSort?: TableSort | null;
     isSortable?: boolean;
+    thumbnailIcon?: IconName;
   }
 
   let {
@@ -41,6 +43,7 @@
     emptyMessage = 'Belum ada data.',
     initialSort = null,
     isSortable = true,
+    thumbnailIcon = 'kotak',
   }: Props = $props();
 
   const id = $props.id();
@@ -75,13 +78,29 @@
   {#if filtered.length === 0}
     <KeadaanKosong message={query.trim() ? NO_MATCH : emptyMessage} />
   {:else if isNarrow}
-    <TabelLebar {caption} {columns} rows={current.rows} {sort} onSort={changeSort} {isSortable} />
+    <TabelLebar
+      {caption}
+      {columns}
+      rows={current.rows}
+      {sort}
+      onSort={changeSort}
+      {isSortable}
+      {thumbnailIcon}
+    />
   {:else}
     <div class="hidden tablet:block">
-      <TabelLebar {caption} {columns} rows={current.rows} {sort} onSort={changeSort} {isSortable} />
+      <TabelLebar
+        {caption}
+        {columns}
+        rows={current.rows}
+        {sort}
+        onSort={changeSort}
+        {isSortable}
+        {thumbnailIcon}
+      />
     </div>
     <div class="tablet:hidden">
-      <TabelKartu {caption} {columns} rows={current.rows} />
+      <TabelKartu {caption} {columns} rows={current.rows} {thumbnailIcon} />
     </div>
   {/if}
   {#if current.pageCount > 1}

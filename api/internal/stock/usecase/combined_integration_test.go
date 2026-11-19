@@ -98,3 +98,18 @@ func TestFR_STK_05_CombinedStockShowsNearestExpiryAndStatus(t *testing.T) {
 		t.Fatalf("BR-AUTHZ-02 outsider holdings = %+v err %v", holdings, err)
 	}
 }
+
+func TestFR_STK_05_CombinedStockCarriesProductPhoto(t *testing.T) {
+	h := newCombinedHarness(t)
+	h.dropExpiring(3, 2)
+	if photo := h.only().PhotoFileID; photo != nil {
+		t.Fatalf("photo without upload = %v", photo)
+	}
+	photo := h.seed.File(h.consignor, filesdomain.PurposeProduct, filesdomain.SourceGallery)
+	if _, err := h.seed.Pool.Exec(h.ctx, "UPDATE products SET photo_file_id = $1 WHERE id = $2", photo, h.rotiID); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.only().PhotoFileID; got == nil || *got != photo {
+		t.Fatalf("photo = %v, want %s", got, photo)
+	}
+}

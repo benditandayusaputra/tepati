@@ -20,6 +20,7 @@ function partnershipTones(partnership: PartnershipSummary): Record<string, CellT
 export const PARTNERSHIP_VIEW: ListView<PartnershipSummary> = {
   caption: 'Daftar Mitra',
   noun: 'mitra',
+  thumbnailIcon: 'toko',
   columns: [
     { key: 'mitra', label: 'Mitra' },
     { key: 'status', label: 'Status' },
@@ -31,6 +32,7 @@ export const PARTNERSHIP_VIEW: ListView<PartnershipSummary> = {
   rowOf: (partnership) => ({
     key: partnership.id,
     href: `/app/mitra/${partnership.id}`,
+    imageFileID: partnership.partner_image_file_id,
     cells: {
       mitra: partnership.partner_name,
       status: PARTNERSHIP_STATUS[partnership.status] ?? partnership.status,

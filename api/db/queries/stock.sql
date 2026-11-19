@@ -15,7 +15,7 @@ WHERE d.partnership_id = @partnership_id AND @org_id::uuid IN (p.consignor_org_i
 ORDER BY pr.name, di.expiry_date NULLS LAST, di.stocked_at;
 
 -- name: CombinedStock :many
-SELECT pr.id AS product_id, pr.name AS product_name, pr.unit, p.id AS partnership_id,
+SELECT pr.id AS product_id, pr.name AS product_name, pr.unit, pr.photo_file_id, p.id AS partnership_id,
     (CASE WHEN p.consignor_org_id = @org_id::uuid THEN s.name ELSE c.name END)::text AS partner_name,
     COALESCE(sum(sm.qty), 0)::bigint AS units,
     pr.shelf_life_days,
@@ -28,7 +28,7 @@ JOIN organizations s ON s.id = p.store_org_id
 LEFT JOIN drop_items held ON held.id = sm.drop_item_id
     AND (SELECT COALESCE(sum(b.qty), 0) FROM stock_movements b WHERE b.drop_item_id = held.id) > 0
 WHERE @org_id::uuid IN (p.consignor_org_id, p.store_org_id)
-GROUP BY pr.id, pr.name, pr.unit, pr.shelf_life_days, p.id, p.consignor_org_id, s.name, c.name
+GROUP BY pr.id, pr.name, pr.unit, pr.photo_file_id, pr.shelf_life_days, p.id, p.consignor_org_id, s.name, c.name
 HAVING sum(sm.qty) > 0
 ORDER BY pr.name, partner_name;
 

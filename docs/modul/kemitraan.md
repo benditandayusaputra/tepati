@@ -26,6 +26,7 @@ Tambah produk ke kemitraan yang sudah berjalan memakai ajuan jenis adendum dan m
 - `GET /partnerships` dan `GET /partnerships/:id` untuk daftar dan detail dengan tab Kesepakatan, stok, catatan titipan, dan setoran.
 - Hanya toko yang mengatur tampil atau tidaknya kemitraan di halaman publik (FR-PRT-03).
 - Permintaan mengakhiri bisa ditarik. `BlockersOf` menampilkan langkah yang masih tersisa, misalnya stok di toko atau setoran belum lunas (FR-PRT-04).
+- `partner_image_file_id` di `GET /partnerships`: logo mitra, atau foto profil mitra pertama bila belum ada logo, atau `null` (FR-PRT-01). Keduanya berkas publik (`ORG_LOGO`, `ORG_PHOTO`).
 - `open_disputes` di `GET /partnerships` menghitung sanggahan aktif: `OPEN`, `COUNTERED`, dan `ESCALATED` (FR-PRT-01). Sebelumnya hanya `OPEN`.
 - `GET /proposals` dan `GET /proposals/:id` menambah `is_incoming`: benar bila revisi 1 ditulis pihak lain. Arah diambil dari penulis revisi pertama, bukan `from_org_id` yang berganti setiap revisi (FR-PRP-08).
 - Layar `/app/mitra` dan `/app/ajuan` menyaring di `load` (nama, status, arah). Aturan bersama di `daftar.md`.

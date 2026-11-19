@@ -116,3 +116,27 @@ describe('26.8 tabel daftar dengan tautan baris dan tanda status', () => {
     expect(body).not.toContain('text-cap-');
   });
 });
+
+describe('FR-PRT-01 foto mini di baris tabel', () => {
+  it('baris berfoto menampilkan foto mini, tanpa foto memakai ikon', () => {
+    const rows: TableRow[] = [
+      { ...rowOf('Warung Bu Sri', 200), imageFileID: 'logo-sri' },
+      { ...rowOf('Kios Ani', 900), imageFileID: null },
+    ];
+    const { body } = render(Tabel, {
+      props: { caption: 'Daftar Mitra', columns: WIDE_COLUMNS, rows, thumbnailIcon: 'toko' },
+    });
+    expect(body).toContain('src="/api/files/logo-sri"');
+    expect(body).toContain('alt=""');
+    expect(body.match(/<img /g)).toHaveLength(2);
+    expect(body).toMatch(/<span aria-hidden="true" class="flex size-10[^"]*bg-karbon-lembut/);
+  });
+
+  it('baris tanpa kolom foto tidak menampilkan foto mini', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Penjualan', columns: WIDE_COLUMNS, rows: ROWS },
+    });
+    expect(body).not.toContain('<img');
+    expect(body).not.toContain('size-10');
+  });
+});

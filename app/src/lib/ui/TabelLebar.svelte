@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { SortDirection, TableColumn, TableRow, TableSort } from '#lib/domain/tabel.ts';
   import { toneClassOf } from './cell-tone';
+  import FotoMini from './FotoMini.svelte';
   import Ikon from './Ikon.svelte';
+  import type { IconName } from './ikon';
 
   interface Props {
     caption: string;
@@ -10,9 +12,10 @@
     sort: TableSort | null;
     onSort: (key: string) => void;
     isSortable: boolean;
+    thumbnailIcon: IconName;
   }
 
-  let { caption, columns, rows, sort, onSort, isSortable }: Props = $props();
+  let { caption, columns, rows, sort, onSort, isSortable, thumbnailIcon }: Props = $props();
 
   const SORT_ICON_TURN: Record<SortDirection, string> = {
     ascending: '-rotate-90',
@@ -65,12 +68,21 @@
                 ? 'text-right angka'
                 : ''} {toneClassOf(row, column.key)}"
             >
-              {#if index === 0 && row.href}
-                <a
-                  href={row.href}
-                  class="inline-flex min-h-11 items-center font-semibold whitespace-nowrap underline"
-                  >{row.cells[column.key] ?? ''}</a
-                >
+              {#if index === 0}
+                <div class="flex items-center gap-3">
+                  {#if row.imageFileID !== undefined}
+                    <FotoMini fileID={row.imageFileID} icon={thumbnailIcon} />
+                  {/if}
+                  {#if row.href}
+                    <a
+                      href={row.href}
+                      class="inline-flex min-h-11 items-center font-semibold whitespace-nowrap underline"
+                      >{row.cells[column.key] ?? ''}</a
+                    >
+                  {:else}
+                    {row.cells[column.key] ?? ''}
+                  {/if}
+                </div>
               {:else}
                 {row.cells[column.key] ?? ''}
               {/if}

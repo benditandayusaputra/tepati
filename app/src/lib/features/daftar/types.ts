@@ -35,6 +35,7 @@ export interface EmptyState {
 export interface ListView<T> {
   caption: string;
   noun: string;
+  thumbnailIcon?: IconName;
   columns: TableColumn[];
   rowOf: (item: T) => TableRow;
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	filesdomain "github.com/benditandayusaputra/tepati/api/internal/files/domain"
 	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 	"github.com/benditandayusaputra/tepati/api/internal/partnership/adapter/store"
 	"github.com/benditandayusaputra/tepati/api/internal/partnership/domain"
@@ -28,6 +29,7 @@ type partnershipHarness struct {
 	store         usecase.Actor
 	consignor     usecase.Actor
 	partnershipID uuid.UUID
+	storeOrgID    uuid.UUID
 	rotiID        uuid.UUID
 }
 
@@ -40,6 +42,7 @@ func newPartnershipHarness(t *testing.T) *partnershipHarness {
 	h.consignor = usecase.Actor{UserID: h.seed.User("Anton Wijaya")}
 	storeID := h.seed.Organization(testkit.Organization{Owner: h.store.UserID, Type: "STORE", Name: "Warung Bu Sri", CityCode: testkit.CitySemarang})
 	consignorID := h.seed.Organization(testkit.Organization{Owner: h.consignor.UserID, Type: "CONSIGNOR", Name: "Roti Mas Anton", CityCode: testkit.CitySemarang})
+	h.storeOrgID = storeID
 	h.partnershipID = h.seed.Partnership(testkit.Partnership{StoreID: storeID, ConsignorID: consignorID})
 	h.rotiID = h.seed.Product(testkit.Product{ConsignorID: consignorID, Name: "Roti Manis", SKU: "ROT-0001", ShelfLifeDays: 2})
 	h.seed.Terms(h.partnershipID, "ON_COUNT", testkit.Term{ProductID: h.rotiID, Model: "FIXED_DEPOSIT", RetailPrice: 2000, DepositPrice: 1750})
@@ -63,6 +66,39 @@ func TestFR_PRT_01_02_ListAndDetail(t *testing.T) {
 	h.seed.Organization(testkit.Organization{Owner: stranger.UserID, Type: "STORE", Name: "Toko Dewi", CityCode: testkit.CitySemarang})
 	if _, err := h.service.Get(h.ctx, stranger, h.partnershipID); !errors.Is(err, kernel.ErrNotFound) {
 		t.Fatalf("stranger err = %v", err)
+	}
+}
+
+func TestFR_PRT_01_PartnerImagePrefersLogoThenFirstPhoto(t *testing.T) {
+	h := newPartnershipHarness(t)
+	if image := h.partnerImage(t, h.store); image != nil {
+		t.Fatalf("consignor without logo image = %v", image)
+	}
+	photo := h.seed.File(h.store.UserID, filesdomain.PurposeOrgPhoto, filesdomain.SourceGallery)
+	h.exec(t, "INSERT INTO org_photos (organization_id, file_id, position, created_at) VALUES ($1, $2, 1, $3)", h.storeOrgID, photo, partneredAt)
+	if image := h.partnerImage(t, h.consignor); image == nil || *image != photo {
+		t.Fatalf("first photo image = %v, want %s", image, photo)
+	}
+	logo := h.seed.File(h.store.UserID, filesdomain.PurposeOrgLogo, filesdomain.SourceGallery)
+	h.exec(t, "UPDATE organizations SET logo_file_id = $1 WHERE id = $2", logo, h.storeOrgID)
+	if image := h.partnerImage(t, h.consignor); image == nil || *image != logo {
+		t.Fatalf("logo image = %v, want %s", image, logo)
+	}
+}
+
+func (h *partnershipHarness) partnerImage(t *testing.T, actor usecase.Actor) *uuid.UUID {
+	t.Helper()
+	summaries, err := h.service.List(h.ctx, actor)
+	if err != nil || len(summaries) != 1 {
+		t.Fatalf("summaries = %+v err %v", summaries, err)
+	}
+	return summaries[0].PartnerImage(summaries[0].MyOrgID)
+}
+
+func (h *partnershipHarness) exec(t *testing.T, sql string, args ...any) {
+	t.Helper()
+	if _, err := h.seed.Pool.Exec(h.ctx, sql, args...); err != nil {
+		t.Fatal(err)
 	}
 }
 

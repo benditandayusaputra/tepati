@@ -17,6 +17,7 @@ export interface MovementLine extends StockMovement {
 export interface StockHolding {
   product_id: string;
   product_name: string;
+  photo_file_id: string | null;
   unit: string;
   units: number;
   nearest_expiry: string | null;
@@ -26,6 +27,7 @@ export interface StockHolding {
 export interface ProductStock {
   product_id: string;
   product_name: string;
+  photo_file_id: string | null;
   unit: string;
   partners: number;
   units: number;
@@ -68,8 +70,17 @@ export function stockByProduct(holdings: StockHolding[]): ProductStock[] {
 }
 
 function firstOf(holding: StockHolding): ProductStock {
-  const { product_id, product_name, unit, units, nearest_expiry, status } = holding;
-  return { product_id, product_name, unit, partners: 1, units, nearest_expiry, status };
+  const { product_id, product_name, photo_file_id, unit, units, nearest_expiry, status } = holding;
+  return {
+    product_id,
+    product_name,
+    photo_file_id,
+    unit,
+    partners: 1,
+    units,
+    nearest_expiry,
+    status,
+  };
 }
 
 function combined(current: ProductStock, holding: StockHolding): ProductStock {

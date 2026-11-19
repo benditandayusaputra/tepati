@@ -45,10 +45,15 @@
 {#snippet card(view: ListView<never>, rows: TableRow[])}
   <section
     aria-label={view.caption}
-    class="flex flex-col gap-3 rounded-kartu bg-lembar p-4 shadow-lembar laptop:p-5"
+    class="flex flex-col gap-3 rounded-kartu bg-lembar p-4 shadow-md shadow-tinta/10 laptop:p-5"
   >
     <h2 class="text-judul-kartu font-bold">{view.caption}</h2>
-    <Tabel caption={view.caption} columns={view.columns} {rows} />
+    <Tabel
+      caption={view.caption}
+      columns={view.columns}
+      {rows}
+      thumbnailIcon={view.thumbnailIcon}
+    />
   </section>
 {/snippet}
 

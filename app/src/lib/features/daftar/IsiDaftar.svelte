@@ -52,7 +52,9 @@
   {:else if content}
     {@render content(list.data)}
   {:else if view}
-    <div class="flex flex-col gap-3 rounded-kartu bg-lembar p-4 shadow-lembar laptop:p-5">
+    <div
+      class="flex flex-col gap-3 rounded-kartu bg-lembar p-4 shadow-md shadow-tinta/10 laptop:p-5"
+    >
       <p role="status" class="text-kecil text-tinta-redup">
         {countLabel(list.data.length, view.noun, paging !== undefined)}
       </p>
@@ -61,6 +63,7 @@
         columns={view.columns}
         rows={list.data.map(view.rowOf)}
         isSortable={paging === undefined}
+        thumbnailIcon={view.thumbnailIcon}
         pageSize={paging ? ALL_ROWS : undefined}
       />
       {#if paging}

@@ -76,7 +76,7 @@ func (r repository) Partnerships(ctx context.Context, orgID uuid.UUID) ([]usecas
 		records = append(records, usecase.Record{
 			ID: row.ID, Status: row.Status, StartedAt: row.StartedAt, IsShown: row.ShowOnPublic, EndingOn: row.EndingEffectiveOn,
 			ConsignorID: row.ConsignorOrgID, StoreID: row.StoreOrgID, ConsignorName: row.ConsignorName, StoreName: row.StoreName,
-			StoreZone: zone, Balances: domain.Balances{
+			ConsignorLogo: row.ConsignorImageFileID, StoreLogo: row.StoreImageFileID, StoreZone: zone, Balances: domain.Balances{
 				StockUnits: row.StockUnits, UnpaidAmount: row.UnpaidAmount, CreditBalance: row.CreditBalance, OpenDisputes: row.OpenDisputes,
 			},
 		})

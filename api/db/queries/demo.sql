@@ -21,3 +21,6 @@ SELECT id FROM disputes WHERE subject_id = @subject_id ORDER BY created_at DESC,
 
 -- name: SetProductPhoto :exec
 UPDATE products SET photo_file_id = @photo_file_id WHERE id = @id;
+
+-- name: SetProductPrices :exec
+UPDATE products SET suggested_retail_price = @retail_price::bigint, suggested_deposit_price = @deposit_price::bigint WHERE id = @id;

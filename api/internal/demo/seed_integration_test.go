@@ -85,7 +85,7 @@ func TestSpec30_1_DemoSeedBuildsBalancedBooksAndOpenJastip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if demoUsers < 4 || openSessions != 1 || paidSettlements < 20 || openSettlements == 0 {
+	if demoUsers < 4 || openSessions != demoBusinessesPerType || paidSettlements < 20 || openSettlements == 0 {
 		t.Fatalf("users %d sessions %d paid %d open %d", demoUsers, openSessions, paidSettlements, openSettlements)
 	}
 	var bakerID string

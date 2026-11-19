@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/benditandayusaputra/tepati/api/internal/demo/demodb"
 	"github.com/benditandayusaputra/tepati/api/internal/platform/database"
 	"github.com/benditandayusaputra/tepati/api/internal/schedule/adapter/store/scheduledb"
 	"github.com/benditandayusaputra/tepati/api/internal/testhooks/testhooksdb"
@@ -49,11 +50,13 @@ type productSpec struct {
 	name          string
 	category      string
 	shelfLifeDays int32
+	retailPrice   int64
+	depositPrice  int64
 }
 
 var (
-	breadSpec = productSpec{"ROT-0001", "Roti Manis", "ROTI_KUE_BASAH", breadShelfLifeDays}
-	chipsSpec = productSpec{"KER-0001", "Keripik Pedas", "KERIPIK_KERUPUK", chipsShelfLifeDays}
+	breadSpec = productSpec{"ROT-0001", "Roti Manis", "ROTI_KUE_BASAH", breadShelfLifeDays, 2_000, 1_750}
+	chipsSpec = productSpec{"KER-0001", "Keripik Pedas", "KERIPIK_KERUPUK", chipsShelfLifeDays, 15_000, 12_000}
 )
 
 func (s *seeder) createGoods() error {
@@ -92,6 +95,11 @@ func (s *seeder) product(consignor member, spec productSpec) (uuid.UUID, error) 
 		ID: id, ConsignorOrgID: consignor.orgID, Sku: spec.sku, Name: spec.name, CategoryCode: spec.category, Unit: "bungkus",
 		ShelfLifeDays: &spec.shelfLifeDays, IsPerishable: spec.shelfLifeDays <= breadShelfLifeDays, CreatedAt: s.Clock.Now(),
 	})
+	if err == nil {
+		err = demodb.New(s.Pool).SetProductPrices(s.ctx, demodb.SetProductPricesParams{
+			RetailPrice: spec.retailPrice, DepositPrice: spec.depositPrice, ID: id,
+		})
+	}
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("demo product %s: %w", spec.sku, err)
 	}

@@ -81,10 +81,11 @@ type Seeding struct {
 
 type seeder struct {
 	Seeding
-	ctx   context.Context
-	zone  *time.Location
-	cast  cast
-	goods goods
+	ctx       context.Context
+	zone      *time.Location
+	cast      cast
+	goods     goods
+	neighbors neighbors
 }
 
 func Reset(ctx context.Context, pool *pgxpool.Pool) error {
@@ -102,8 +103,8 @@ func Seed(ctx context.Context, seeding Seeding) error {
 	s := &seeder{Seeding: seeding, ctx: ctx, zone: zone}
 	s.Clock.Set(s.bookStart())
 	steps := []func() error{
-		s.createCast, s.createGoods, s.openBooks, s.keepMonthlyBooks, s.runHistory, s.runJastip,
-		s.proposePartnerships, s.planAhead, s.closeEndedMonths,
+		s.createCast, s.createGoods, s.createNeighbors, s.openBooks, s.keepMonthlyBooks, s.runHistory, s.stockNeighbors,
+		s.runJastip, s.openNeighborJastip, s.proposePartnerships, s.planAhead, s.closeEndedMonths,
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {

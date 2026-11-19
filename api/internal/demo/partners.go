@@ -32,7 +32,7 @@ const (
 	closureReason     = "Libur keluarga, warung tutup sehari."
 )
 
-var cakeSpec = productSpec{"BOL-0001", "Bolu Pandan", "ROTI_KUE_BASAH", cakeShelfLifeDays}
+var cakeSpec = productSpec{"BOL-0001", "Bolu Pandan", "ROTI_KUE_BASAH", cakeShelfLifeDays, cakeRetailPrice, cakeDepositPrice}
 
 func signedProposalActor(userID uuid.UUID) proposalusecase.Actor {
 	return proposalusecase.Actor{UserID: userID, IsVerified: true, HasFreshStepUp: true, StepUpMethod: passwordStepUp}

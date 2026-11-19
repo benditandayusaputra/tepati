@@ -19,6 +19,8 @@ const (
 	cityJakSouth   = "31.74"
 	cityJakCentral = "31.71"
 	citySurabaya   = "35.78"
+	citySidoarjo   = "35.15"
+	cityMalangLand = "35.07"
 	sampleWhatsApp = "6281234567890"
 	emailDomain    = "@demo.tepati.id"
 )
@@ -48,6 +50,7 @@ type cast struct {
 	jastiper  member
 	rina      member
 	dewi      member
+	coffee    member
 	buyer     uuid.UUID
 	friend    uuid.UUID
 }
@@ -76,7 +79,7 @@ func (s *seeder) createCast() error {
 			return err
 		}
 	}
-	if _, err = s.business(coffeeShop); err != nil {
+	if s.cast.coffee, err = s.business(coffeeShop); err != nil {
 		return err
 	}
 	if s.cast.buyer, err = s.user("Dimas Saputra", "pemesan"); err != nil {

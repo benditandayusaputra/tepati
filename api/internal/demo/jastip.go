@@ -87,14 +87,18 @@ func (s *seeder) openJastip() error {
 }
 
 func (s *seeder) openSession(plan sessionPlan) (openedSession, error) {
+	return s.openSessionOf(s.cast.jastiper.userID, malangCatalog, plan)
+}
+
+func (s *seeder) openSessionOf(ownerID uuid.UUID, catalog []catalogEntry, plan sessionPlan) (openedSession, error) {
 	s.Clock.Set(plan.created)
-	jastiper := jastipusecase.Actor{UserID: s.cast.jastiper.userID}
+	jastiper := jastipusecase.Actor{UserID: ownerID}
 	sessionID, err := s.Services.Jastip.CreateSession(s.ctx, jastiper, sessionInputOf(plan))
 	if err != nil {
 		return openedSession{}, fmt.Errorf("create jastip session: %w", err)
 	}
-	session := openedSession{id: sessionID, items: make([]uuid.UUID, 0, len(malangCatalog))}
-	for _, entry := range malangCatalog {
+	session := openedSession{id: sessionID, items: make([]uuid.UUID, 0, len(catalog))}
+	for _, entry := range catalog {
 		id, err := s.Services.Jastip.AddItem(s.ctx, jastiper, jastipusecase.Item{
 			SessionID: sessionID, Name: entry.name, Place: entry.place, Estimate: entry.estimate,
 		})
@@ -103,7 +107,7 @@ func (s *seeder) openSession(plan sessionPlan) (openedSession, error) {
 		}
 		session.items = append(session.items, id)
 	}
-	if err := s.Services.Jastip.Open(s.ctx, signerOf(s.cast.jastiper.userID), sessionID); err != nil {
+	if err := s.Services.Jastip.Open(s.ctx, signerOf(ownerID), sessionID); err != nil {
 		return openedSession{}, fmt.Errorf("open jastip session: %w", err)
 	}
 	detail, _, err := s.Services.Jastip.SessionDetail(s.ctx, jastiper, sessionID)

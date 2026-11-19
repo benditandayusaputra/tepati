@@ -97,3 +97,18 @@ func (q *Queries) SetProductPhoto(ctx context.Context, arg SetProductPhotoParams
 	_, err := q.db.Exec(ctx, setProductPhoto, arg.PhotoFileID, arg.ID)
 	return err
 }
+
+const setProductPrices = `-- name: SetProductPrices :exec
+UPDATE products SET suggested_retail_price = $1::bigint, suggested_deposit_price = $2::bigint WHERE id = $3
+`
+
+type SetProductPricesParams struct {
+	RetailPrice  int64
+	DepositPrice int64
+	ID           uuid.UUID
+}
+
+func (q *Queries) SetProductPrices(ctx context.Context, arg SetProductPricesParams) error {
+	_, err := q.db.Exec(ctx, setProductPrices, arg.RetailPrice, arg.DepositPrice, arg.ID)
+	return err
+}

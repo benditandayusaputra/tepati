@@ -2,6 +2,8 @@
   import type { TableColumn, TableRow } from '#lib/domain/tabel.ts';
   import type { Snippet } from 'svelte';
   import Ikon from './Ikon.svelte';
+  import IkonTile from './IkonTile.svelte';
+  import type { IconName } from './ikon';
   import KeadaanKosong from './KeadaanKosong.svelte';
   import Tabel from './Tabel.svelte';
   import Tombol from './Tombol.svelte';
@@ -9,6 +11,7 @@
   interface Props {
     title: string;
     headingLevel?: 2 | 3;
+    icon?: IconName;
     columns: TableColumn[];
     rows: TableRow[];
     isEmpty: boolean;
@@ -20,6 +23,7 @@
   let {
     title,
     headingLevel = 2,
+    icon = 'grafik',
     columns,
     rows,
     isEmpty,
@@ -37,12 +41,15 @@
 
 <section
   aria-labelledby={headingID}
-  class="flex h-full min-w-0 flex-col gap-4 rounded-kartu bg-lembar p-4 laptop:p-5"
+  class="flex h-full min-w-0 flex-col gap-4 rounded-kartu bg-lembar p-4 shadow-md shadow-tinta/10 laptop:p-5"
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <svelte:element this={`h${headingLevel}`} id={headingID} class="text-judul-kartu font-bold">
-      {title}
-    </svelte:element>
+    <div class="flex min-w-0 items-center gap-3">
+      <IkonTile name={icon} />
+      <svelte:element this={`h${headingLevel}`} id={headingID} class="text-judul-kartu font-bold">
+        {title}
+      </svelte:element>
+    </div>
     <div class="flex flex-wrap items-center gap-2">
       {@render controls?.()}
       {#if !isEmpty}

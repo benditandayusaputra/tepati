@@ -76,6 +76,13 @@ Uji K-50:
 - Integrasi: `report/usecase/laporan_integration_test.go` (total sama dengan dasbor dan Setoran, pengembalian, rekap harian, zona usaha, umur, sanggahan dibuka lalu ditarik, isolasi, 404 untuk pengguna biasa dan jastiper, rentang terlalu panjang), `demo/report_integration_test.go` (`TestBR_RPT_03_DemoSalesReportMatchesDashboard`).
 - Aplikasi: `lib/domain/laporan.test.ts`, `features/laporan/*.test.ts`. E2E-29 dan E2E-30 di `e2e/tests/laporan`.
 
+## Grafik dasbor dan laporan
+
+- Dasbor usaha: tren harian memakai `GrafikGaris`, produk teratas `GrafikBatang`, pembagian omzet `GrafikDonat`.
+- Tab Penjualan: omzet harian `GrafikKolom`, pembagian omzet `GrafikDonat`, produk paling banyak dikembalikan `GrafikBatang`, dan bagi hasil per mitra `GrafikTumpuk` (`partnerShareBars`, enam mitra dengan omzet terbesar, irisan bagian penitip dan untung toko dari server).
+- Tab Setoran: tagihan terbayar dan sisa per status sebagai `GrafikTumpuk` (`paymentBars`). Semua angka dari server, aplikasi hanya memformat.
+- Uji: `features/laporan/grafik.test.ts`, `lib/domain/grafik-bentuk.test.ts`, `ui/GrafikGaris.test.ts`, `ui/GrafikTumpuk.test.ts`.
+
 ## Belum dikerjakan
 
 - Pemberitahuan kedaluwarsa INS-01 yang dicatat waktunya (BR-CNT-11). Dasbor hanya menampilkan saran.

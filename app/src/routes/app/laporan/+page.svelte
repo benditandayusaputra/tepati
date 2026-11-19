@@ -12,11 +12,12 @@
   import PilihTanggal from '#lib/features/laporan/PilihTanggal.svelte';
   import RentangLaporan from '#lib/features/laporan/RentangLaporan.svelte';
   import { disputeSheet, progressSlices } from '#lib/features/laporan/sanggahan.ts';
-  import { settlementSheet } from '#lib/features/laporan/setoran.ts';
+  import { paymentBars, settlementSheet } from '#lib/features/laporan/setoran.ts';
   import { PAGE_TITLES, sideOf, TAB_LABELS } from '#lib/features/laporan/tabs.ts';
   import TungguLaporan from '#lib/features/laporan/TungguLaporan.svelte';
   import type { RangeState, TabKey } from '#lib/features/laporan/types.ts';
   import GrafikDonat from '#lib/ui/GrafikDonat.svelte';
+  import GrafikTumpuk from '#lib/ui/GrafikTumpuk.svelte';
   import Kerangka from '#lib/ui/Kerangka.svelte';
   import TabPilihan from '#lib/ui/TabPilihan.svelte';
   import { untrack } from 'svelte';
@@ -74,7 +75,18 @@
           <PanelLaporan
             report={settlementSheet(report, sideOf(data.role), businessName)}
             fileName={reportFileName('setoran', report.period)}
-          />
+          >
+            {#snippet aside()}
+              <GrafikTumpuk
+                title={LABELS.paymentTitle}
+                bars={paymentBars(report)}
+                labelHeader="Status"
+                valueHeader="Tagihan"
+                emptyMessage={LABELS.paymentEmpty}
+                headingLevel={3}
+              />
+            {/snippet}
+          </PanelLaporan>
         {/snippet}
       </TungguLaporan>
     {:else if key === 'sanggahan'}

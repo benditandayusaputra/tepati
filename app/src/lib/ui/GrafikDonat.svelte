@@ -8,6 +8,7 @@
     type DonutSlice,
   } from '#lib/domain/grafik.ts';
   import KartuGrafik from './KartuGrafik.svelte';
+  import { CHART_FILL } from './warna-grafik';
 
   interface Props {
     title: string;
@@ -50,13 +51,6 @@
     kuning: 'stroke-cap-kuning',
     hijau: 'stroke-cap-hijau',
     lembut: 'stroke-karbon-lembut',
-  };
-  const DOT: Record<ChartTone, string> = {
-    karbon: 'bg-karbon',
-    magenta: 'bg-cap-magenta',
-    kuning: 'bg-cap-kuning',
-    hijau: 'bg-cap-hijau',
-    lembut: 'bg-karbon-lembut',
   };
 
   let arcs = $derived(arcsOf(slices, circumference, ARC_GAP));
@@ -116,7 +110,7 @@
       <ul class="flex w-full min-w-0 flex-col gap-2">
         {#each slices as slice, index (slice.key)}
           <li class="flex items-center gap-2">
-            <span class="size-2.5 flex-none rounded-full {DOT[slice.tone]}"></span>
+            <span class="size-2.5 flex-none rounded-full {CHART_FILL[slice.tone]}"></span>
             <span class="min-w-0 flex-1">{slice.label}</span>
             <span class="font-semibold angka">{slice.valueLabel}</span>
             <span class="text-tinta-redup angka">{percents[index]}%</span>

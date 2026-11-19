@@ -23,6 +23,10 @@ export const LABELS = {
   shareChartEmpty: 'Belum ada omzet untuk dibagi.',
   returnChartEmpty: 'Tidak ada produk yang dikembalikan.',
   disputeChartEmpty: 'Tidak ada sanggahan untuk digambarkan.',
+  partnerShareTitle: 'Bagi hasil per mitra',
+  partnerShareEmpty: 'Belum ada omzet mitra untuk dibagi.',
+  paymentTitle: 'Tagihan terbayar dan sisa',
+  paymentEmpty: 'Belum ada Setoran untuk digambarkan.',
   bookTitle: 'Pembukuan',
   bookActive:
     'Laba rugi, posisi keuangan, dan catatan atas laporan keuangan disusun dari jurnal Buku.',

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import GrafikKolom from '#lib/ui/GrafikKolom.svelte';
+  import GrafikGaris from '#lib/ui/GrafikGaris.svelte';
   import { untrack } from 'svelte';
   import { LABELS, RANGE_LABELS } from './labels';
   import PilihanSegmen from './PilihanSegmen.svelte';
@@ -31,7 +31,7 @@
   <PilihanSegmen label={LABELS.range} options={RANGES} bind:selected={rangeKey} />
 {/snippet}
 
-<GrafikKolom
+<GrafikGaris
   title={metric.title}
   {points}
   formatValue={metric.format}

@@ -1,4 +1,5 @@
 import { formatLocalDate } from '#lib/domain/dates.ts';
+import type { StackBar } from '#lib/domain/grafik-bentuk.ts';
 import type { ReportBlock, ReportKpi, ReportSheet } from '#lib/domain/laporan.ts';
 import { formatRupiah } from '#lib/domain/rupiah.ts';
 import type { Side } from '#lib/features/dasbor/types.ts';
@@ -66,6 +67,30 @@ function statusBlock(report: SettlementReport): ReportBlock {
     })),
     total: totalRow(moneyValues(report.totals)),
   });
+}
+
+export function paymentBars(report: SettlementReport): StackBar[] {
+  return report.statuses.map((status) => ({
+    key: status.status,
+    label: SETTLEMENT_STATUS[status.status] ?? status.status,
+    valueLabel: formatRupiah(status.amount_due),
+    slices: [
+      {
+        key: 'paid',
+        label: COLUMNS.paid,
+        value: status.paid_amount,
+        valueLabel: formatRupiah(status.paid_amount),
+        tone: 'hijau',
+      },
+      {
+        key: 'unpaid',
+        label: COLUMNS.unpaid,
+        value: status.unpaid_amount,
+        valueLabel: formatRupiah(status.unpaid_amount),
+        tone: 'kuning',
+      },
+    ],
+  }));
 }
 
 function agingBlock(report: SettlementReport): ReportBlock {

@@ -1,3 +1,4 @@
+import type { StackBar } from '#lib/domain/grafik-bentuk.ts';
 import type { ChartPoint, DonutSlice } from '#lib/domain/grafik.ts';
 import { percentLabel } from '#lib/domain/consignment.ts';
 import type { ReportBlock, ReportColumn, ReportKpi, ReportSheet } from '#lib/domain/laporan.ts';
@@ -11,6 +12,7 @@ import type { ProductSales, SalesFigures, SalesReport } from './types';
 export type SalesGroup = 'mitra' | 'produk' | 'hari';
 
 export const RETURN_BARS_LIMIT = 6;
+export const SHARE_BARS_LIMIT = 6;
 const NAME = 'name';
 const GROSS_METRIC: Metric = {
   key: 'gross_amount',
@@ -147,11 +149,27 @@ export function salesPoints(report: SalesReport): ChartPoint[] {
 }
 
 export function shareSlices(report: SalesReport): DonutSlice[] {
-  const { consignor_share_amount: consignor, store_share_amount: store } = report.totals;
+  return shareSlicesOf(report.totals, report.side);
+}
+
+export function partnerShareBars(report: SalesReport): StackBar[] {
+  return report.partners
+    .toSorted((a, b) => b.gross_amount - a.gross_amount)
+    .slice(0, SHARE_BARS_LIMIT)
+    .map((partner) => ({
+      key: partner.partner_org_id,
+      label: partner.partner_name,
+      valueLabel: formatRupiah(partner.gross_amount),
+      slices: shareSlicesOf(partner, report.side),
+    }));
+}
+
+function shareSlicesOf(figures: SalesFigures, side: Side): DonutSlice[] {
+  const { consignor_share_amount: consignor, store_share_amount: store } = figures;
   return [
     {
       key: 'consignor',
-      label: SIDE_LABELS[report.side].consignorShare,
+      label: SIDE_LABELS[side].consignorShare,
       value: Math.max(0, consignor),
       valueLabel: formatRupiah(consignor),
       tone: 'karbon',

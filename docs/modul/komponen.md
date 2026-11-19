@@ -62,3 +62,6 @@ Pola layar daftar dijelaskan lengkap di `daftar.md`. Komponennya:
 - Komponen: `app/src/lib/ui/<Komponen>.test.ts` merender di server dengan `render` dari `svelte/server` dan memeriksa markah serta atribut ARIA. `toast.svelte.test.ts` memeriksa pewaktu dengan jam palsu.
 - `laporan.test.ts` memeriksa urutan lembar Excel, gaya per jenis, lebar kolom, serta format durasi, rentang, dan bulan. E2E-30 mengurai setiap bagian berkas unduhan dengan `DOMParser` Chromium.
 - E2E-26 (`e2e/tests/komponen/e2e-26-komponen.spec.ts`) membuka grafik sebagai tabel, dialog, dan toast, lalu menjalankan axe.
+- `KepalaHalaman` (`title`, `icon`, `description`, `illustration`, `tone` umum, jual, jastip, hijau, `actions`): kepala halaman berwarna dengan ikon timbul dan ilustrasi di layar lebar, dipakai halaman daftar utama di `/app`.
+- `Tombol` dengan `isBusy` menampilkan pemutar dan `aria-busy`, bukan hanya nonaktif. Halaman masuk dan daftar memakai keadaan ini selama verifikasi keamanan disiapkan.
+- Semua elemen yang bisa diklik mendapat kursor penunjuk dan transisi hover dari `app.css`; tombol tanpa latar mendapat latar karbon tipis saat diarahkan.

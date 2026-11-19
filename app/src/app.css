@@ -60,7 +60,7 @@
   --radius-kartu: 16px;
   --radius-panel: 24px;
 
-  --shadow-lembar: 0 1px 2px rgb(20 36 70 / 0.08);
+  --shadow-lembar: 0 1px 2px rgb(20 36 70 / 0.06), 0 6px 16px -6px rgb(20 36 70 / 0.16);
   --shadow-angkat: 0 8px 20px -6px rgb(20 36 70 / 0.22);
 
   --breakpoint-hp: 620px;
@@ -209,8 +209,42 @@ html:has([data-gulir-halus]) {
     color: var(--color-tinta);
   }
 
-  :where(button:not(:disabled), [role='button'], summary, select, label[for]) {
+  :where(
+    button:not(:disabled),
+    [role='button'],
+    [role='tab'],
+    [aria-haspopup],
+    summary,
+    select,
+    label[for],
+    label:has(> input[type='checkbox']),
+    label:has(> input[type='radio']),
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='file'],
+    input[type='date']
+  ) {
     cursor: pointer;
+  }
+
+  :where(a, button, [role='button'], [role='tab'], summary, select, label[for]) {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  :where(button:not(:disabled), [role='button'], summary):hover {
+    background-color: color-mix(in srgb, var(--color-karbon) 8%, transparent);
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(a, button, [role='button'], [role='tab'], summary, select, label[for]) {
+      transition-duration: 0ms;
+    }
   }
 
   :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {

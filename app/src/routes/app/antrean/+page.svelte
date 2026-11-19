@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { formatDate } from '#lib/domain/dates.ts';
   import { useOutbox, type OutboxStatus } from '#lib/offline/outbox.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
@@ -15,10 +16,12 @@
   <title>Antrean: Tepati</title>
 </svelte:head>
 
-<h1 class="text-judul font-extrabold">Antrean catatan</h1>
-<p class="mt-1 max-w-[60ch] text-tinta-redup">
-  Catatan yang dibuat tanpa sinyal terkirim sendiri saat sinyal kembali, berurutan per mitra.
-</p>
+<KepalaHalaman
+  title="Antrean catatan"
+  icon="luring"
+  tone="umum"
+  description="Catatan yang dibuat tanpa sinyal terkirim sendiri saat sinyal kembali, berurutan per mitra."
+/>
 
 {#if outbox.entries.length === 0}
   <p class="mt-6 text-kecil text-tinta-redup">Tidak ada catatan di antrean.</p>

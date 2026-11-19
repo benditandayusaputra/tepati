@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import DaftarPesanan from '#lib/features/jastip/DaftarPesanan.svelte';
   import { buyerRows, incomingRows, type OrderRow } from '#lib/features/jastip/pesanan.ts';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
@@ -29,8 +30,13 @@
   <title>{copy.title}: Tepati</title>
 </svelte:head>
 
-<h1 class="text-judul font-extrabold">{copy.title}</h1>
-<p class="mt-1 max-w-[60ch] text-tinta-redup">{copy.intro}</p>
+<KepalaHalaman
+  title={copy.title}
+  icon="keranjang"
+  illustration="IL-10"
+  tone="jastip"
+  description={copy.intro}
+/>
 
 <div class="mt-6 flex flex-col gap-6">
   <TungguMuat data={data.page} label="Memuat pesanan">

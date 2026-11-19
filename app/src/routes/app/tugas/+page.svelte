@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
   import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
@@ -15,10 +16,13 @@
   <title>Kotak Tugas: Tepati</title>
 </svelte:head>
 
-<h1 class="text-judul font-extrabold">Kotak Tugas</h1>
-<p class="mt-1 text-tinta-redup">
-  {data.inbox.open_count} hal menunggu tindakan Anda, diurutkan dari tenggat terdekat.
-</p>
+<KepalaHalaman
+  title="Kotak Tugas"
+  icon="catat"
+  illustration="IL-01"
+  tone="umum"
+  description={`${data.inbox.open_count} hal menunggu tindakan Anda, diurutkan dari tenggat terdekat.`}
+/>
 
 <div class="mt-5 flex flex-col gap-5">
   <SaringDaftar label="Tugas" fields={TASK_FIELDS} values={data.filters} clearHref={PATH} />

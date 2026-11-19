@@ -6,3 +6,4 @@ export type CopyTone = 'jual' | 'jastip';
 export type KpiTone = 'umum' | 'peringatan' | 'bahaya';
 export type DialogPlacement = 'tengah' | 'bawah';
 export type SkeletonShape = 'teks' | 'kpi' | 'grafik' | 'baris';
+export type PageTone = 'umum' | 'jual' | 'jastip' | 'hijau';

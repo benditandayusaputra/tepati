@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
   import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
@@ -20,7 +21,13 @@
   <title>Setoran: Tepati</title>
 </svelte:head>
 
-<h1 class="text-judul font-extrabold">Setoran</h1>
+<KepalaHalaman
+  title="Setoran"
+  icon="dompet"
+  illustration="IL-07"
+  tone="hijau"
+  description="Tagihan hasil penjualan titipan, pembayaran, dan buktinya."
+/>
 
 <div class="mt-5 flex flex-col gap-5">
   <SaringDaftar

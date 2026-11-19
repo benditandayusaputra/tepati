@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
   import { stockByProduct } from '#lib/domain/stok.ts';
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
@@ -33,7 +34,13 @@
   <title>Stok: Tepati</title>
 </svelte:head>
 
-<h1 class="text-judul font-extrabold">Stok titipan</h1>
+<KepalaHalaman
+  title="Stok titipan"
+  icon="hitung-sisa"
+  illustration="IL-05"
+  tone="umum"
+  description="Jumlah barang titipan per mitra, dari kiriman sampai terjual atau kembali."
+/>
 
 {#snippet card(view: ListView<never>, rows: TableRow[])}
   <section

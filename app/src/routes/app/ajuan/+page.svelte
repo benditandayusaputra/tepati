@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
   import { PROPOSAL_EMPTY, PROPOSAL_FIELDS, PROPOSAL_VIEW } from '#lib/features/daftar/ajuan.ts';
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
@@ -17,10 +18,17 @@
   <title>Ajuan: Tepati</title>
 </svelte:head>
 
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-judul font-extrabold">Ajuan kerja sama</h1>
-  <Tombol href="/cari/toko" variant="garis">Cari toko</Tombol>
-</div>
+<KepalaHalaman
+  title="Ajuan kerja sama"
+  icon="perjanjian"
+  illustration="IL-02"
+  tone="umum"
+  description="Penawaran syarat titip jual yang dikirim dan diterima usaha Anda."
+>
+  {#snippet actions()}
+    <Tombol href="/cari/toko" variant="garis">Cari toko</Tombol>
+  {/snippet}
+</KepalaHalaman>
 
 <div class="mt-5 flex flex-col gap-5">
   <SaringDaftar label="Ajuan" fields={PROPOSAL_FIELDS} values={data.filters} clearHref={PATH} />

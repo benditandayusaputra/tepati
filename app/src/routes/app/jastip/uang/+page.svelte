@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
   import { heldTable, paymentTable, pendingFigures } from '#lib/features/jastip/uang.ts';
   import UangPerluDikerjakan from '#lib/features/jastip/UangPerluDikerjakan.svelte';
@@ -24,10 +25,13 @@
   <title>Uang jastip: Tepati</title>
 </svelte:head>
 
-<h1 class="text-judul font-extrabold">Uang jastip</h1>
-<p class="mt-1 max-w-[60ch] text-tinta-redup">
-  Uang pemesan yang Anda pegang, yang menunggu konfirmasi, dan yang wajib dikembalikan.
-</p>
+<KepalaHalaman
+  title="Uang jastip"
+  icon="dompet"
+  illustration="IL-12"
+  tone="jastip"
+  description="Uang pemesan yang Anda pegang, yang menunggu konfirmasi, dan yang wajib dikembalikan."
+/>
 
 <div class="mt-6 flex flex-col gap-6">
   <TungguMuat data={data.page} label="Memuat uang" shape="kpi">

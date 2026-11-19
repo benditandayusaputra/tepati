@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
   import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
@@ -16,7 +17,12 @@
   <title>Sanggahan: Tepati</title>
 </svelte:head>
 
-<h1 class="text-judul font-extrabold">Sanggahan</h1>
+<KepalaHalaman
+  title="Sanggahan"
+  icon="masalah-sisa"
+  tone="jual"
+  description="Selisih yang diajukan salah satu pihak dan jalan penyelesaiannya."
+/>
 
 <div class="mt-5 flex flex-col gap-5">
   <SaringDaftar

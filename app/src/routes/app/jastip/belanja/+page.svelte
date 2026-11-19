@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import KartuSesiSaya from '#lib/features/jastip/KartuSesiSaya.svelte';
   import { sessionCards, shoppingFirst } from '#lib/features/jastip/sesi.ts';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
@@ -13,8 +14,13 @@
   <title>Belanja: Tepati</title>
 </svelte:head>
 
-<h1 class="text-judul font-extrabold">Belanja</h1>
-<p class="mt-1 max-w-[60ch] text-tinta-redup">Pilih sesi untuk mencatat Nota Belanja.</p>
+<KepalaHalaman
+  title="Belanja"
+  icon="struk"
+  illustration="IL-11"
+  tone="jastip"
+  description="Pilih sesi untuk mencatat Nota Belanja."
+/>
 
 <div class="mt-6">
   <TungguMuat data={data.page} label="Memuat sesi">

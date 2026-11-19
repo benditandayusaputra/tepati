@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
   import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
@@ -18,10 +19,17 @@
   <title>Titipan: Tepati</title>
 </svelte:head>
 
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-judul font-extrabold">Titipan</h1>
-  {#if action}<Tombol href={action.href}>{action.label}</Tombol>{/if}
-</div>
+<KepalaHalaman
+  title="Titipan"
+  icon="kotak"
+  illustration="IL-04"
+  tone="jual"
+  description="Barang yang dikirim ke toko, lengkap dengan Surat Jalan dan foto serah terima."
+>
+  {#snippet actions()}
+    {#if action}<Tombol href={action.href}>{action.label}</Tombol>{/if}
+  {/snippet}
+</KepalaHalaman>
 
 <div class="mt-5 flex flex-col gap-5">
   <SaringDaftar

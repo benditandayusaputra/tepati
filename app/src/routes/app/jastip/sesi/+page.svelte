@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import KartuSesiSaya from '#lib/features/jastip/KartuSesiSaya.svelte';
   import { SESSION_GROUP_LABEL, trustLabel } from '#lib/features/jastip/labels.ts';
   import { sessionCards, SESSION_GROUPS, type SessionGroup } from '#lib/features/jastip/sesi.ts';
@@ -24,15 +25,17 @@
   <title>Sesi jastip: Tepati</title>
 </svelte:head>
 
-<div class="flex flex-wrap items-start justify-between gap-3">
-  <div>
-    <h1 class="text-judul font-extrabold">Sesi jastip</h1>
-    <p class="mt-1 max-w-[60ch] text-tinta-redup">
-      Buka, ubah, dan tutup sesi. Kemajuan pesanan dan belanja tiap sesi ada di kartunya.
-    </p>
-  </div>
-  <Tombol href="/app/jastip/sesi/baru">{NEW_SESSION}</Tombol>
-</div>
+<KepalaHalaman
+  title="Sesi jastip"
+  icon="tas"
+  illustration="IL-09"
+  tone="jastip"
+  description="Buka, ubah, dan tutup sesi. Kemajuan pesanan dan belanja tiap sesi ada di kartunya."
+>
+  {#snippet actions()}
+    <Tombol href="/app/jastip/sesi/baru">{NEW_SESSION}</Tombol>
+  {/snippet}
+</KepalaHalaman>
 
 <div class="mt-6 flex flex-col gap-4">
   <TungguMuat data={data.page} label="Memuat sesi">

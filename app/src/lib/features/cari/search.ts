@@ -97,3 +97,16 @@ export function nextPageHref(url: PageUrl, cursor: string): string | null {
   query.set('cursor', cursor);
   return `${url.pathname}?${query.toString()}`;
 }
+
+export function isSameOriginReferrer(referrer: string, origin: string): boolean {
+  if (!referrer) return false;
+  try {
+    return new URL(referrer).origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+export function homeHrefOf(isSignedIn: boolean): string {
+  return isSignedIn ? '/app' : '/';
+}

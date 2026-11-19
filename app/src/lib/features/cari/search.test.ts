@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  homeHrefOf,
   hrefWith,
+  isSameOriginReferrer,
   joinHref,
   nextPageHref,
   noticesOf,
@@ -78,5 +80,19 @@ describe('pemberitahuan hasil pencarian', () => {
   it('membuat tautan halaman berikutnya hanya bila ada kursor (BR-DIR-05)', () => {
     expect(nextPageHref(url('/cari/toko?q=a'), '20')).toBe('/cari/toko?q=a&cursor=20');
     expect(nextPageHref(url('/cari/toko'), '')).toBeNull();
+  });
+});
+
+describe('tombol kembali di halaman cari', () => {
+  it('kembali ke riwayat hanya bila halaman sebelumnya dari Tepati sendiri', () => {
+    expect(isSameOriginReferrer('https://tepati.test/app/mitra', 'https://tepati.test')).toBe(true);
+    expect(isSameOriginReferrer('https://google.com/search', 'https://tepati.test')).toBe(false);
+    expect(isSameOriginReferrer('', 'https://tepati.test')).toBe(false);
+    expect(isSameOriginReferrer('bukan url', 'https://tepati.test')).toBe(false);
+  });
+
+  it('tanpa riwayat, pengguna yang sudah masuk kembali ke Dashboard', () => {
+    expect(homeHrefOf(true)).toBe('/app');
+    expect(homeHrefOf(false)).toBe('/');
   });
 });

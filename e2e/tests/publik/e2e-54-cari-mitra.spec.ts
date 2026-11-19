@@ -43,6 +43,10 @@ test(
     const search = page.getByRole('region', { name: 'Cari mitra di sekitar Anda' });
     await search.getByRole('link', { name: /^Cari penitip/ }).click();
     await expect(page).toHaveURL(/\/cari\/penitip$/);
+    await page.getByRole('link', { name: 'Kembali ke halaman sebelumnya' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await search.getByRole('link', { name: /^Cari penitip/ }).click();
+    await expect(page).toHaveURL(/\/cari\/penitip$/);
     await page.getByLabel('Cari penitip atau produk').fill(`Bakpia ${runTag}`);
     await page.getByRole('button', { name: 'Terapkan filter' }).click();
     await expect(page).toHaveURL(/\/cari\/penitip\?.*q=Bakpia/);

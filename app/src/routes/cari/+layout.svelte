@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
+  import { homeHrefOf, isSameOriginReferrer } from '#lib/features/cari/search.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
   import type { IconName } from '#lib/ui/ikon.ts';
   import Merek from '#lib/ui/Merek.svelte';
@@ -14,6 +16,18 @@
     { href: '/cari/jastip', label: 'Cari jastip', icon: 'tas' },
   ];
 
+  let hasPrevious = $state(false);
+
+  afterNavigate(({ from }) => {
+    hasPrevious ||= Boolean(from) || isSameOriginReferrer(document.referrer, location.origin);
+  });
+
+  function goBack(event: MouseEvent) {
+    if (!hasPrevious) return;
+    event.preventDefault();
+    history.back();
+  }
+
   let loginHref = $derived(`/masuk?ke=${encodeURIComponent(page.url.pathname + page.url.search)}`);
 </script>
 
@@ -21,8 +35,9 @@
   <header class="wadah flex flex-wrap items-center justify-between gap-3 py-3">
     <div class="flex items-center gap-1">
       <a
-        href="/"
-        aria-label="Kembali ke beranda"
+        href={homeHrefOf(data.isSignedIn)}
+        aria-label="Kembali ke halaman sebelumnya"
+        onclick={goBack}
         class="-ml-3 inline-grid min-h-11 min-w-11 place-items-center rounded-kontrol text-tinta no-underline"
       >
         <Ikon name="kembali" size={24} />

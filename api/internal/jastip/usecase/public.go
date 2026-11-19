@@ -16,13 +16,18 @@ type PublicRepository interface {
 }
 
 type JastiperProfile struct {
-	ID       uuid.UUID
-	Name     string
-	Slug     string
-	CityName string
-	Bio      string
-	Tier     int
-	FrozenAt *time.Time
+	ID           uuid.UUID
+	Name         string
+	Slug         string
+	CityName     string
+	Bio          string
+	Tier         int
+	FrozenAt     *time.Time
+	WhatsApp     string
+	LogoFileID   *uuid.UUID
+	PhotoFileIDs []uuid.UUID
+	JoinedAt     time.Time
+	Location     kernel.Point
 }
 
 type PublicJastiper struct {

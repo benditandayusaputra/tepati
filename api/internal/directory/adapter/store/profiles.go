@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -24,7 +25,11 @@ func (r Repository) PublicStore(ctx context.Context, slug string) (usecase.Store
 		return usecase.StoreProfile{}, notFoundOr(err, "get public store")
 	}
 	return usecase.StoreProfile{
-		Name: row.Name, Slug: row.Slug, Description: row.Description, Address: row.Address, District: row.District,
+		Showcase: showcaseOf(showcaseRow{
+			whatsapp: row.Whatsapp, logo: row.LogoFileID, photos: row.PhotoFileIds, joinedAt: row.CreatedAt,
+			location: pointOf(row.HasLocation, row.Latitude, row.Longitude), partners: row.PartnerCount,
+		}),
+		ID: row.ID, Name: row.Name, Slug: row.Slug, Description: row.Description, Address: row.Address, District: row.District,
 		CityName: row.CityName, StoreKind: row.StoreKind, CommissionMinBPS: intOf(row.CommissionMinBps),
 		CommissionMaxBPS: intOf(row.CommissionMaxBps), AcceptedModels: row.AcceptedModels,
 		Requirements: row.ConsignorRequirements, Categories: row.Categories,
@@ -37,9 +42,13 @@ func (r Repository) PublicConsignor(ctx context.Context, slug string) (usecase.C
 		return usecase.ConsignorProfile{}, notFoundOr(err, "get public consignor")
 	}
 	return usecase.ConsignorProfile{
+		Showcase: showcaseOf(showcaseRow{
+			whatsapp: row.Whatsapp, logo: row.LogoFileID, photos: row.PhotoFileIds, joinedAt: row.CreatedAt,
+			location: pointOf(row.HasLocation, row.Latitude, row.Longitude), partners: row.PartnerCount,
+		}),
 		ID: row.ID, Name: row.Name, Slug: row.Slug, Description: row.Description, District: row.District, CityName: row.CityName,
 		HasNIB: row.HasNib, HasDistributionPermit: row.HasDistributionPermit, HasHalalCertificate: row.HasHalalCertificate,
-		PartnerCount: int(row.PartnerCount),
+		CanSendSamples: row.CanSendSamples, DeliveryRadiusKm: int(row.DeliveryRadiusKm), Categories: row.Categories,
 	}, nil
 }
 
@@ -52,7 +61,24 @@ func (r Repository) PublicProducts(ctx context.Context, consignorID uuid.UUID) (
 	for _, row := range rows {
 		products = append(products, usecase.PublicProduct{
 			Name: row.Name, SKU: row.Sku, Unit: row.Unit, Description: row.Description, RetailPrice: row.SuggestedRetailPrice,
+			PhotoFileID: row.PhotoFileID, CategoryName: row.CategoryName,
 		})
 	}
 	return products, nil
+}
+
+type showcaseRow struct {
+	whatsapp string
+	logo     *uuid.UUID
+	photos   []uuid.UUID
+	joinedAt time.Time
+	location *usecase.Point
+	partners int32
+}
+
+func showcaseOf(row showcaseRow) usecase.Showcase {
+	return usecase.Showcase{
+		WhatsApp: row.whatsapp, LogoFileID: row.logo, PhotoFileIDs: row.photos, JoinedAt: row.joinedAt,
+		Location: row.location, PartnerCount: int(row.partners),
+	}
 }

@@ -169,7 +169,10 @@ SELECT rating, comment, created_at, reply, replied_at FROM jastip_reviews WHERE 
 
 -- name: PublicJastiper :one
 SELECT o.id, o.name, o.slug, c.name AS city_name, COALESCE(p.bio, '')::text AS bio, COALESCE(p.tier, 1)::integer AS tier,
-    p.frozen_at
+    p.frozen_at, o.whatsapp, o.logo_file_id, o.created_at,
+    ARRAY(SELECT op.file_id FROM org_photos op WHERE op.organization_id = o.id ORDER BY op.position)::uuid[] AS photo_file_ids,
+    ST_Y(COALESCE(o.location_public, c.center)::geometry)::float8 AS latitude,
+    ST_X(COALESCE(o.location_public, c.center)::geometry)::float8 AS longitude
 FROM organizations o
 JOIN cities c ON c.code = o.city_code
 LEFT JOIN jastiper_profiles p ON p.organization_id = o.id

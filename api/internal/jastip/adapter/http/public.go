@@ -51,17 +51,22 @@ type publicReviewView struct {
 }
 
 type jastiperView struct {
-	Name     string             `json:"name"`
-	Slug     string             `json:"slug"`
-	CityName string             `json:"city_name"`
-	Bio      string             `json:"bio"`
-	Tier     int                `json:"tier"`
-	Limit    int64              `json:"trust_limit"`
-	Held     int64              `json:"trust_held"`
-	IsFrozen bool               `json:"is_frozen"`
-	Rating   *ratingView        `json:"rating"`
-	Reviews  []publicReviewView `json:"reviews"`
-	Sessions []sessionCardView  `json:"sessions"`
+	Name         string             `json:"name"`
+	Slug         string             `json:"slug"`
+	CityName     string             `json:"city_name"`
+	Bio          string             `json:"bio"`
+	Tier         int                `json:"tier"`
+	Limit        int64              `json:"trust_limit"`
+	Held         int64              `json:"trust_held"`
+	IsFrozen     bool               `json:"is_frozen"`
+	Rating       *ratingView        `json:"rating"`
+	Reviews      []publicReviewView `json:"reviews"`
+	Sessions     []sessionCardView  `json:"sessions"`
+	WhatsApp     string             `json:"whatsapp"`
+	LogoFileID   *uuid.UUID         `json:"logo_file_id"`
+	PhotoFileIDs []uuid.UUID        `json:"photo_file_ids"`
+	JoinedAt     time.Time          `json:"joined_at"`
+	Location     locationView       `json:"location"`
 }
 
 func knownHandovers() map[string]bool {
@@ -139,5 +144,8 @@ func (h *Handler) jastiper(c fiber.Ctx) error {
 		Name: profile.Name, Slug: profile.Slug, CityName: profile.CityName, Bio: profile.Bio, Tier: profile.Tier,
 		Limit: view.Limit, Held: view.Held, IsFrozen: view.IsFrozen, Rating: ratingViewOf(view.Rating),
 		Reviews: publicReviewsOf(view.Reviews), Sessions: sessionCardsOf(view.Sessions),
+		WhatsApp: profile.WhatsApp, LogoFileID: profile.LogoFileID, PhotoFileIDs: profile.PhotoFileIDs,
+		JoinedAt: profile.JoinedAt,
+		Location: locationView{Latitude: profile.Location.Latitude, Longitude: profile.Location.Longitude},
 	}, err)
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/adapter/store/jastipdb"
 	"github.com/benditandayusaputra/tepati/api/internal/jastip/usecase"
+	"github.com/benditandayusaputra/tepati/api/internal/kernel"
 )
 
 func (r repository) PublicJastiper(ctx context.Context, slug string) (usecase.JastiperProfile, error) {
@@ -15,6 +16,8 @@ func (r repository) PublicJastiper(ctx context.Context, slug string) (usecase.Ja
 	}
 	return usecase.JastiperProfile{
 		ID: row.ID, Name: row.Name, Slug: row.Slug, CityName: row.CityName, Bio: row.Bio, Tier: int(row.Tier), FrozenAt: row.FrozenAt,
+		WhatsApp: row.Whatsapp, LogoFileID: row.LogoFileID, PhotoFileIDs: row.PhotoFileIds, JoinedAt: row.CreatedAt,
+		Location: kernel.Point{Latitude: row.Latitude, Longitude: row.Longitude},
 	}, nil
 }
 

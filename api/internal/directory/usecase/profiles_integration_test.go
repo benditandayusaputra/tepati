@@ -71,3 +71,34 @@ func TestFR_PUB_03_ConsignorProfileListsActiveProducts(t *testing.T) {
 		t.Fatalf("profile = %+v", profile)
 	}
 }
+
+func TestFR_PUB_02_StoreProfileShowsLocationAndJoinDate(t *testing.T) {
+	h := newDirectoryHarness(t)
+	storeID := h.organization("Warung Bu Sri", "STORE")
+	h.seed.ListStore(testkit.ListedStore{ID: storeID, Kind: "WARUNG", Latitude: -6.97, Longitude: 110.42})
+	profiles := usecase.Profiles{Reader: store.New(h.seed.Pool)}
+	profile, err := profiles.Store(h.ctx, h.slugOf(t, storeID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.ID != storeID || profile.Location == nil || profile.JoinedAt.IsZero() || profile.PhotoFileIDs == nil {
+		t.Fatalf("showcase = %+v", profile.Showcase)
+	}
+}
+
+func TestFR_PUB_03_ConsignorProductsNameTheirCategory(t *testing.T) {
+	h := newDirectoryHarness(t)
+	profiles := usecase.Profiles{Reader: store.New(h.seed.Pool)}
+	var consignorID uuid.UUID
+	err := h.seed.Pool.QueryRow(h.ctx, "SELECT consignor_org_id FROM products WHERE sku = 'ROT-0001'").Scan(&consignorID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile, err := profiles.Consignor(h.ctx, h.slugOf(t, consignorID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(profile.Categories) != 1 || profile.Products[0].CategoryName == "" || profile.Location == nil {
+		t.Fatalf("profile = %+v", profile)
+	}
+}

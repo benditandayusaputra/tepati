@@ -1489,7 +1489,10 @@ func (q *Queries) OverdueRefunds(ctx context.Context, jastiperOrgID uuid.UUID) (
 
 const publicJastiper = `-- name: PublicJastiper :one
 SELECT o.id, o.name, o.slug, c.name AS city_name, COALESCE(p.bio, '')::text AS bio, COALESCE(p.tier, 1)::integer AS tier,
-    p.frozen_at
+    p.frozen_at, o.whatsapp, o.logo_file_id, o.created_at,
+    ARRAY(SELECT op.file_id FROM org_photos op WHERE op.organization_id = o.id ORDER BY op.position)::uuid[] AS photo_file_ids,
+    ST_Y(COALESCE(o.location_public, c.center)::geometry)::float8 AS latitude,
+    ST_X(COALESCE(o.location_public, c.center)::geometry)::float8 AS longitude
 FROM organizations o
 JOIN cities c ON c.code = o.city_code
 LEFT JOIN jastiper_profiles p ON p.organization_id = o.id
@@ -1497,13 +1500,19 @@ WHERE o.slug = $1 AND o.type = 'JASTIPER' AND o.status = 'ACTIVE'
 `
 
 type PublicJastiperRow struct {
-	ID       uuid.UUID
-	Name     string
-	Slug     string
-	CityName string
-	Bio      string
-	Tier     int32
-	FrozenAt *time.Time
+	ID           uuid.UUID
+	Name         string
+	Slug         string
+	CityName     string
+	Bio          string
+	Tier         int32
+	FrozenAt     *time.Time
+	Whatsapp     string
+	LogoFileID   *uuid.UUID
+	CreatedAt    time.Time
+	PhotoFileIds []uuid.UUID
+	Latitude     float64
+	Longitude    float64
 }
 
 func (q *Queries) PublicJastiper(ctx context.Context, slug string) (PublicJastiperRow, error) {
@@ -1517,6 +1526,12 @@ func (q *Queries) PublicJastiper(ctx context.Context, slug string) (PublicJastip
 		&i.Bio,
 		&i.Tier,
 		&i.FrozenAt,
+		&i.Whatsapp,
+		&i.LogoFileID,
+		&i.CreatedAt,
+		&i.PhotoFileIds,
+		&i.Latitude,
+		&i.Longitude,
 	)
 	return i, err
 }

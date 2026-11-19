@@ -74,7 +74,19 @@ SELECT o.id, o.name, o.slug, o.description, o.district, ci.name AS city_name,
     (COALESCE(cp.nib, '') <> '')::boolean AS has_nib,
     (COALESCE(cp.distribution_permit, '') <> '')::boolean AS has_distribution_permit,
     (COALESCE(cp.halal_certificate, '') <> '')::boolean AS has_halal_certificate,
-    (SELECT count(*) FROM partnerships pa WHERE pa.consignor_org_id = o.id AND pa.status IN ('ACTIVE', 'ENDING'))::integer AS partner_count
+    (SELECT count(*) FROM partnerships pa WHERE pa.consignor_org_id = o.id AND pa.status IN ('ACTIVE', 'ENDING'))::integer AS partner_count,
+    o.whatsapp, o.logo_file_id, o.created_at,
+    ARRAY(SELECT op.file_id FROM org_photos op WHERE op.organization_id = o.id ORDER BY op.position)::uuid[] AS photo_file_ids,
+    (o.location_public IS NOT NULL)::boolean AS has_location,
+    COALESCE(ST_Y(o.location_public::geometry), 0)::float8 AS latitude,
+    COALESCE(ST_X(o.location_public::geometry), 0)::float8 AS longitude,
+    COALESCE(cp.can_send_samples, false)::boolean AS can_send_samples,
+    COALESCE(cp.delivery_radius_km, 0)::integer AS delivery_radius_km,
+    ARRAY(
+        SELECT ca.name FROM categories ca
+        WHERE EXISTS (SELECT 1 FROM products p WHERE p.consignor_org_id = o.id AND NOT p.is_archived AND p.category_code = ca.code)
+        ORDER BY ca.position
+    )::text[] AS categories
 FROM organizations o
 JOIN cities ci ON ci.code = o.city_code
 LEFT JOIN consignor_profiles cp ON cp.organization_id = o.id
@@ -92,6 +104,16 @@ type PublicConsignorRow struct {
 	HasDistributionPermit bool
 	HasHalalCertificate   bool
 	PartnerCount          int32
+	Whatsapp              string
+	LogoFileID            *uuid.UUID
+	CreatedAt             time.Time
+	PhotoFileIds          []uuid.UUID
+	HasLocation           bool
+	Latitude              float64
+	Longitude             float64
+	CanSendSamples        bool
+	DeliveryRadiusKm      int32
+	Categories            []string
 }
 
 func (q *Queries) PublicConsignor(ctx context.Context, slug string) (PublicConsignorRow, error) {
@@ -108,14 +130,26 @@ func (q *Queries) PublicConsignor(ctx context.Context, slug string) (PublicConsi
 		&i.HasDistributionPermit,
 		&i.HasHalalCertificate,
 		&i.PartnerCount,
+		&i.Whatsapp,
+		&i.LogoFileID,
+		&i.CreatedAt,
+		&i.PhotoFileIds,
+		&i.HasLocation,
+		&i.Latitude,
+		&i.Longitude,
+		&i.CanSendSamples,
+		&i.DeliveryRadiusKm,
+		&i.Categories,
 	)
 	return i, err
 }
 
 const publicProductsOf = `-- name: PublicProductsOf :many
-SELECT name, sku, unit, description, suggested_retail_price FROM products
-WHERE consignor_org_id = $1 AND NOT is_archived
-ORDER BY name, sku
+SELECT p.name, p.sku, p.unit, p.description, p.suggested_retail_price, p.photo_file_id, ca.name AS category_name
+FROM products p
+JOIN categories ca ON ca.code = p.category_code
+WHERE p.consignor_org_id = $1 AND NOT p.is_archived
+ORDER BY p.is_seeking_stores DESC, p.name, p.sku
 `
 
 type PublicProductsOfRow struct {
@@ -124,6 +158,8 @@ type PublicProductsOfRow struct {
 	Unit                 string
 	Description          string
 	SuggestedRetailPrice *int64
+	PhotoFileID          *uuid.UUID
+	CategoryName         string
 }
 
 func (q *Queries) PublicProductsOf(ctx context.Context, consignorOrgID uuid.UUID) ([]PublicProductsOfRow, error) {
@@ -141,6 +177,8 @@ func (q *Queries) PublicProductsOf(ctx context.Context, consignorOrgID uuid.UUID
 			&i.Unit,
 			&i.Description,
 			&i.SuggestedRetailPrice,
+			&i.PhotoFileID,
+			&i.CategoryName,
 		); err != nil {
 			return nil, err
 		}
@@ -153,7 +191,13 @@ func (q *Queries) PublicProductsOf(ctx context.Context, consignorOrgID uuid.UUID
 }
 
 const publicStore = `-- name: PublicStore :one
-SELECT o.name, o.slug, o.description, o.address, o.district, ci.name AS city_name,
+SELECT o.id, o.name, o.slug, o.description, o.address, o.district, ci.name AS city_name,
+    o.whatsapp, o.logo_file_id, o.created_at,
+    ARRAY(SELECT op.file_id FROM org_photos op WHERE op.organization_id = o.id ORDER BY op.position)::uuid[] AS photo_file_ids,
+    (o.location_public IS NOT NULL)::boolean AS has_location,
+    COALESCE(ST_Y(o.location_public::geometry), 0)::float8 AS latitude,
+    COALESCE(ST_X(o.location_public::geometry), 0)::float8 AS longitude,
+    (SELECT count(*) FROM partnerships pa WHERE pa.store_org_id = o.id AND pa.status IN ('ACTIVE', 'ENDING'))::integer AS partner_count,
     COALESCE(sp.store_kind, '')::text AS store_kind, sp.commission_min_bps, sp.commission_max_bps,
     COALESCE(sp.accepted_models, '{}')::text[] AS accepted_models, COALESCE(sp.consignor_requirements, '')::text AS consignor_requirements,
     ARRAY(
@@ -167,12 +211,21 @@ WHERE o.slug = $1 AND o.type = 'STORE' AND o.status = 'ACTIVE' AND o.is_listed
 `
 
 type PublicStoreRow struct {
+	ID                    uuid.UUID
 	Name                  string
 	Slug                  string
 	Description           string
 	Address               string
 	District              string
 	CityName              string
+	Whatsapp              string
+	LogoFileID            *uuid.UUID
+	CreatedAt             time.Time
+	PhotoFileIds          []uuid.UUID
+	HasLocation           bool
+	Latitude              float64
+	Longitude             float64
+	PartnerCount          int32
 	StoreKind             string
 	CommissionMinBps      *int32
 	CommissionMaxBps      *int32
@@ -185,12 +238,21 @@ func (q *Queries) PublicStore(ctx context.Context, slug string) (PublicStoreRow,
 	row := q.db.QueryRow(ctx, publicStore, slug)
 	var i PublicStoreRow
 	err := row.Scan(
+		&i.ID,
 		&i.Name,
 		&i.Slug,
 		&i.Description,
 		&i.Address,
 		&i.District,
 		&i.CityName,
+		&i.Whatsapp,
+		&i.LogoFileID,
+		&i.CreatedAt,
+		&i.PhotoFileIds,
+		&i.HasLocation,
+		&i.Latitude,
+		&i.Longitude,
+		&i.PartnerCount,
 		&i.StoreKind,
 		&i.CommissionMinBps,
 		&i.CommissionMaxBps,

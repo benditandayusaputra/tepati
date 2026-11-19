@@ -144,6 +144,16 @@ export const STAGE_LABELS: Record<string, string> = {
   FAILED: 'Foto antar gagal',
 };
 
+const EVIDENCE_PLACES: Record<string, (storeName: string) => string> = {
+  NEAR: (storeName) => `Di lokasi ${storeName}, kurang dari 150 m`,
+  MID: (storeName) => `Sekitar 150 sampai 500 m dari ${storeName}`,
+  FAR: (storeName) => `Lebih dari 500 m dari ${storeName}`,
+};
+
+export function evidencePlaceOf(distanceBucket: string, storeName: string): string {
+  return EVIDENCE_PLACES[distanceBucket]?.(storeName) ?? 'Lokasi tidak dibagikan';
+}
+
 const STAMPS: Record<string, { text: string; color: StampColor }> = {
   CONFIRMED: { text: 'SESUAI', color: 'hijau' },
   PAID: { text: 'LUNAS', color: 'hijau' },

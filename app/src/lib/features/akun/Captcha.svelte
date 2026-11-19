@@ -19,6 +19,8 @@
         widgetId = turnstile.render(target, {
           sitekey: TURNSTILE_SITE_KEY,
           language: 'id',
+          appearance: 'interaction-only',
+          size: 'flexible',
           callback: (value) => (token = value),
           'expired-callback': () => (token = ''),
           'error-callback': () => (token = ''),
@@ -31,7 +33,7 @@
   });
 </script>
 
-<div bind:this={container} class="min-h-[65px]"></div>
+<div bind:this={container} class="w-full empty:hidden"></div>
 <input type="hidden" name="captcha_token" value={token} />
 {#if hasFailed}
   <p role="alert" class="text-kecil font-semibold text-cap-merah">

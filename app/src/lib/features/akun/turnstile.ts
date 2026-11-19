@@ -3,6 +3,8 @@ const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render
 export interface TurnstileOptions {
   sitekey: string;
   language: string;
+  appearance: 'always' | 'execute' | 'interaction-only';
+  size: 'normal' | 'flexible' | 'compact';
   callback: (token: string) => void;
   'expired-callback': () => void;
   'error-callback': () => void;

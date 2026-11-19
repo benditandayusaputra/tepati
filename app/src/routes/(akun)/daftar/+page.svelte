@@ -75,8 +75,8 @@
   {#if form?.message}
     <p role="alert" class="text-kecil font-semibold text-cap-merah">{form.message}</p>
   {/if}
-  <Tombol type="submit" class="w-full" isBusy={isSubmitting} disabled={!captchaToken}>
-    {isSubmitting ? 'Menyimpan' : 'Daftar'}
+  <Tombol type="submit" class="w-full" isBusy={isSubmitting || !captchaToken}>
+    {isSubmitting ? 'Menyimpan' : captchaToken ? 'Daftar' : 'Menyiapkan'}
   </Tombol>
 </form>
 

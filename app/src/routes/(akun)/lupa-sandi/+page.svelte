@@ -49,6 +49,6 @@
     {#if form?.message}
       <p role="alert" class="text-kecil font-semibold text-cap-merah">{form.message}</p>
     {/if}
-    <Tombol type="submit" isBusy={isSubmitting} disabled={!captchaToken}>Kirim tautan</Tombol>
+    <Tombol type="submit" isBusy={isSubmitting || !captchaToken}>Kirim tautan</Tombol>
   </form>
 {/if}

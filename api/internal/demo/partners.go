@@ -53,7 +53,7 @@ func depositOffer(productID uuid.UUID, retail, deposit int64, message string) pr
 
 func (s *seeder) proposePartnerships() error {
 	s.at(cakeOfferDay, morningMinute)
-	cake, err := s.product(s.cast.dewi.orgID, cakeSpec)
+	cake, err := s.product(s.cast.dewi, cakeSpec)
 	if err != nil {
 		return err
 	}

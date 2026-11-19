@@ -58,9 +58,9 @@ var (
 
 func (s *seeder) createGoods() error {
 	var err error
-	s.goods.bread, err = s.product(s.cast.consignor.orgID, breadSpec)
+	s.goods.bread, err = s.product(s.cast.consignor, breadSpec)
 	if err == nil {
-		s.goods.chips, err = s.product(s.cast.lilis.orgID, chipsSpec)
+		s.goods.chips, err = s.product(s.cast.lilis, chipsSpec)
 	}
 	if err != nil {
 		return err
@@ -86,16 +86,16 @@ func (s *seeder) createGoods() error {
 	return errors.Join(s.storeHours(s.cast.store.orgID, time.Sunday), s.storeHours(s.cast.darto.orgID, time.Sunday))
 }
 
-func (s *seeder) product(consignorID uuid.UUID, spec productSpec) (uuid.UUID, error) {
+func (s *seeder) product(consignor member, spec productSpec) (uuid.UUID, error) {
 	id := uuid.New()
 	err := testhooksdb.New(s.Pool).InsertProduct(s.ctx, testhooksdb.InsertProductParams{
-		ID: id, ConsignorOrgID: consignorID, Sku: spec.sku, Name: spec.name, CategoryCode: spec.category, Unit: "bungkus",
+		ID: id, ConsignorOrgID: consignor.orgID, Sku: spec.sku, Name: spec.name, CategoryCode: spec.category, Unit: "bungkus",
 		ShelfLifeDays: &spec.shelfLifeDays, IsPerishable: spec.shelfLifeDays <= breadShelfLifeDays, CreatedAt: s.Clock.Now(),
 	})
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("demo product %s: %w", spec.sku, err)
 	}
-	return id, nil
+	return id, s.productPhoto(consignor.userID, id, spec.name)
 }
 
 func (s *seeder) partnership(storeID, consignorID uuid.UUID, schedule string, terms term) (uuid.UUID, error) {

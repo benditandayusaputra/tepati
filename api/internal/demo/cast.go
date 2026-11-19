@@ -132,7 +132,11 @@ func (s *seeder) business(spec business) (member, error) {
 	if err != nil {
 		return member{}, err
 	}
-	return member{userID: userID, orgID: orgID}, s.listing(orgID, spec)
+	if err := s.listing(orgID, spec); err != nil {
+		return member{}, err
+	}
+	owner := member{userID: userID, orgID: orgID}
+	return owner, s.decorate(owner, slugOf(spec.name))
 }
 
 func (s *seeder) user(fullName, mailbox string) (uuid.UUID, error) {

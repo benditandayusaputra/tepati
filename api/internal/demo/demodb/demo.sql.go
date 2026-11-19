@@ -83,3 +83,17 @@ func (q *Queries) ResetAllData(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, resetAllData)
 	return err
 }
+
+const setProductPhoto = `-- name: SetProductPhoto :exec
+UPDATE products SET photo_file_id = $1 WHERE id = $2
+`
+
+type SetProductPhotoParams struct {
+	PhotoFileID *uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) SetProductPhoto(ctx context.Context, arg SetProductPhotoParams) error {
+	_, err := q.db.Exec(ctx, setProductPhoto, arg.PhotoFileID, arg.ID)
+	return err
+}

@@ -18,3 +18,6 @@ SELECT COALESCE(sum(qty), 0)::integer FROM stock_movements WHERE partnership_id 
 
 -- name: DisputeOfSubject :one
 SELECT id FROM disputes WHERE subject_id = @subject_id ORDER BY created_at DESC, id DESC LIMIT 1;
+
+-- name: SetProductPhoto :exec
+UPDATE products SET photo_file_id = @photo_file_id WHERE id = @id;

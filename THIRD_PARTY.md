@@ -59,6 +59,10 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 | postgis/postgis (citra Docker) | GPL-2.0 (PostGIS), PostgreSQL License | Basis data pengembangan dan uji |
 | gcr.io/distroless/static-debian12 | Apache-2.0 | Citra dasar API |
 
+## Foto data contoh
+
+Logo, foto usaha, dan foto produk di data contoh (`api/internal/demo/aset`, 35 berkas JPEG) adalah foto asli dari Unsplash dengan [Unsplash License](https://unsplash.com/license): bebas dipakai, termasuk komersial, tanpa wajib atribusi. Daftar per berkas berisi fotografer, halaman sumber, dan teks atribusi ada di [docs/ASET-FOTO.md](docs/ASET-FOTO.md).
+
 ## Ubin peta
 
 Ubin peta dimuat langsung oleh peramban pengguna dan diberi atribusi di pojok peta.

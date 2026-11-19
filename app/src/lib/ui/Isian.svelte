@@ -25,7 +25,7 @@
     bind:value
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={describedBy}
-    class="min-h-11 rounded-kontrol border-[1.5px] bg-lembar px-3.5 py-2.5 text-isi text-tinta {error
+    class="min-h-11 rounded-kontrol border-[1.5px] bg-lembar px-3.5 py-2.5 text-isi text-tinta disabled:border-garis-tipis disabled:bg-kanvas disabled:opacity-100 {error
       ? 'border-cap-merah'
       : 'border-garis-isian'}"
     {...rest}

@@ -18,7 +18,7 @@ export default defineConfig({
           'script-src': ['self', CLOUDFLARE_CHALLENGES],
           'frame-src': [CLOUDFLARE_CHALLENGES],
           'style-src': ['self', 'unsafe-inline'],
-          'img-src': ['self', 'data:', ...MAP_TILE_SOURCES],
+          'img-src': ['self', 'data:', 'blob:', ...MAP_TILE_SOURCES],
           'font-src': ['self'],
           'connect-src': ['self'],
           'object-src': ['none'],

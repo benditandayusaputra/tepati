@@ -6,6 +6,7 @@ import {
 } from '../../fixtures/actors';
 import { uniqueEmail } from '../../fixtures/server';
 import { AccountScreen, ChangeEmailScreen, LoginScreen, SecurityScreen } from '../../screens/akun';
+import { gotoReady } from '../../screens/hydration';
 
 const NEW_NAME = 'Anton Wijaya Saputra';
 const NEW_PASSWORD = 'kopi-susu-sore-2027';
@@ -25,7 +26,7 @@ test(
     await signInThroughApi(otherDevice, user);
     const otherPage = await otherDevice.newPage();
 
-    await page.goto('/app/profil');
+    await gotoReady(page, '/app/profil');
     await expect(page).toHaveURL(/\/app\/pengaturan$/);
     const account = new AccountScreen(page);
     await expectNoSevereA11yViolations(page);

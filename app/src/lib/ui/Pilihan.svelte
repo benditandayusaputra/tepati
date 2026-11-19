@@ -26,7 +26,7 @@
     bind:value
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error ? `${id}-galat` : undefined}
-    class="min-h-11 max-w-full rounded-kontrol border-[1.5px] bg-lembar px-3 py-2.5 text-isi text-tinta {error
+    class="min-h-11 max-w-full rounded-kontrol border-[1.5px] bg-lembar px-3 py-2.5 text-isi text-tinta disabled:border-garis-tipis disabled:bg-kanvas disabled:opacity-100 {error
       ? 'border-cap-merah'
       : 'border-garis-isian'}"
     {...rest}

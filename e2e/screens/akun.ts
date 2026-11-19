@@ -62,6 +62,7 @@ export class AccountScreen {
   }
 
   async saveProfile(profile: { fullName: string; whatsApp: string }): Promise<void> {
+    await this.page.getByRole('button', { name: 'Edit profil' }).click();
     await this.page.getByLabel('Nama lengkap').fill(profile.fullName);
     await this.page.getByLabel('Nomor WhatsApp').fill(profile.whatsApp);
     await this.page.getByRole('button', { name: 'Simpan profil' }).click();

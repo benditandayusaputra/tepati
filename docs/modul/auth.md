@@ -79,7 +79,11 @@ Galat ditambahkan ke katalog 29.11 dan perlu dicatat di spesifikasi: `INVALID_CR
 | `POST /auth/password` | Ganti kata sandi, memasang cookie sesi baru |
 | `POST /auth/email-change`, `POST /auth/email-change/confirm` | Minta dan pakai tautan ganti email |
 
-Layar: `/app/pengaturan` (profil, foto, email, alamat kirim, tautan ke Keamanan dan Pemberitahuan dorong, Keluar), `/app/pengaturan/keamanan` (kata sandi, sesi, passkey dengan dialog hapus), `/ganti-email/[token]` (tombol POST supaya pratinjau tautan tidak memakai token), dan `/app/profil` yang dialihkan 308 ke `/app/pengaturan`. Foto profil juga tampil di tombol `MenuAkun`. Umpan balik mengikuti 29.9: toast berhasil, galat di bawah isian dengan fokus ke isian pertama yang salah (`ui/focus.ts`), dan toast "Coba lagi" untuk gagal server atau jaringan (`domain/feedback.ts`, `features/akun/submit.ts`).
+Layar: `/app/pengaturan` (profil, foto, email, alamat kirim, tautan ke Keamanan dan Pemberitahuan dorong, Keluar), `/app/pengaturan/keamanan` (kata sandi, sesi, passkey dengan dialog hapus), `/ganti-email/[token]` (tombol POST supaya pratinjau tautan tidak memakai token), dan `/app/profil` yang dialihkan 308 ke `/app/pengaturan`. Foto profil juga tampil di tombol `MenuAkun`.
+
+Kartu Profil memakai mode edit (`features/akun/KartuEdit.svelte`, `edit.svelte.ts`): isian terkunci lewat `fieldset disabled` sampai tombol Edit ditekan, lalu Edit berganti Batal dan Simpan. Batal memasang ulang isian dari data tersimpan (`{#key}`), jadi ketikan dan gambar yang belum disimpan hilang. Foto yang dipilih langsung tampil sebagai pratinjau `blob:` (CSP `img-src` mengizinkan `blob:`) lewat `features/berkas/draft.svelte.ts`, dan baru diunggah saat Simpan: `prepare` di `submitWithFeedback` mengunggah lalu menaruh `avatar_file_id` atau `remove_avatar_file_id` di formulir, kemudian aksi `profile` memanggil `PATCH /auth/me` dan `PUT /auth/me/avatar`. Unggahan gagal membatalkan simpan dengan toast. Tombol yang sedang menyimpan menampilkan putaran (`Tombol` dengan `isBusy`).
+
+Umpan balik mengikuti 29.9: toast berhasil, galat di bawah isian dengan fokus ke isian pertama yang salah (`ui/focus.ts`), dan toast "Coba lagi" untuk gagal server atau jaringan (`domain/feedback.ts`, `features/akun/submit.ts`).
 
 ## Yang belum dikerjakan di kartu ini
 

@@ -8,16 +8,26 @@ export interface SubmitFeedback {
   success: string;
   reset: boolean;
   onBusy: (isBusy: boolean) => void;
+  onSaved?: () => void;
+  prepare?: (formData: FormData) => Promise<string>;
 }
 
 export function submitWithFeedback(feedback: SubmitFeedback): SubmitFunction {
-  return ({ formElement }) => {
+  return async ({ formData, cancel }) => {
     feedback.onBusy(true);
-    return async ({ result, update }) => {
+    const problem = feedback.prepare ? await feedback.prepare(formData) : '';
+    if (problem) {
+      feedback.onBusy(false);
+      feedback.toasts.show({ tone: 'gagal', message: problem });
+      cancel();
+      return;
+    }
+    return async ({ result, update, formElement }) => {
       await update({ reset: feedback.reset });
       feedback.onBusy(false);
       if (result.type === 'success') {
         feedback.toasts.show({ tone: 'berhasil', message: feedback.success });
+        feedback.onSaved?.();
         return;
       }
       if (result.type !== 'failure') return;

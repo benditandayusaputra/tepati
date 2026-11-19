@@ -1,17 +1,14 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
   import { isServerFailure } from '#lib/domain/feedback.ts';
   import { toLocalWhatsApp } from '#lib/domain/phone.ts';
+  import { ImageDraft } from '#lib/features/berkas/draft.svelte.ts';
+  import PilihGambar from '#lib/features/berkas/PilihGambar.svelte';
   import Isian from '#lib/ui/Isian.svelte';
-  import { useToasts } from '#lib/ui/toast.svelte.ts';
-  import Tombol from '#lib/ui/Tombol.svelte';
-  import FotoProfil from './FotoProfil.svelte';
-  import { submitWithFeedback } from './submit';
+  import KartuEdit from './KartuEdit.svelte';
 
   interface Failure {
     message: string;
     errors: Record<string, string>;
-    values: Record<string, string>;
     status?: number;
   }
 
@@ -24,53 +21,55 @@
 
   const MAX_NAME_LENGTH = 80;
   let { fullName, whatsApp, avatarFileID, failure = null }: Props = $props();
-  const id = $props.id();
-  const toasts = useToasts();
-  let isSubmitting = $state(false);
+  const avatar = new ImageDraft('AVATAR');
   let hasFieldErrors = $derived(Object.keys(failure?.errors ?? {}).length > 0);
+  let message = $derived(
+    !failure || hasFieldErrors || isServerFailure(failure) ? undefined : failure.message,
+  );
 </script>
 
-<section aria-labelledby={id} class="flex min-w-0 flex-col gap-5 rounded-kartu bg-lembar p-5">
-  <h2 {id} class="text-judul-kartu font-bold">Profil</h2>
-  <FotoProfil {avatarFileID} {fullName} />
-  <form
-    method="POST"
-    action="?/profile"
-    use:enhance={submitWithFeedback({
-      toasts,
-      success: 'Profil disimpan.',
-      reset: false,
-      onBusy: (value) => (isSubmitting = value),
-    })}
-    class="grid grid-cols-[minmax(0,1fr)] gap-4 hp:grid-cols-2"
-  >
-    <Isian
-      label="Nama lengkap"
-      name="full_name"
-      autocomplete="name"
-      required
-      maxlength={MAX_NAME_LENGTH}
-      value={failure?.values.full_name ?? fullName}
-      error={failure?.errors.full_name}
+<KartuEdit
+  title="Profil"
+  caption="Foto, nama, dan nomor WhatsApp yang dilihat mitra."
+  icon="akun"
+  action="?/profile"
+  success="Profil disimpan."
+  {message}
+  prepare={(formData) => avatar.attach(formData, 'avatar_file_id')}
+  onReset={() => avatar.reset()}
+>
+  {#snippet children(isEditing)}
+    <PilihGambar
+      draft={avatar}
+      storedID={avatarFileID}
+      {isEditing}
+      label="Foto profil"
+      alt="Foto profil {fullName}"
+      icon="akun"
+      isRound
+      canRemove
     />
-    <Isian
-      label="Nomor WhatsApp"
-      name="whatsapp"
-      type="tel"
-      inputmode="tel"
-      autocomplete="tel"
-      required
-      value={failure?.values.whatsapp ?? toLocalWhatsApp(whatsApp)}
-      hint="Dipakai mitra untuk menghubungi Anda, misalnya 0812 3456 7890."
-      error={failure?.errors.whatsapp}
-    />
-    {#if failure?.message && !hasFieldErrors && !isServerFailure(failure)}
-      <p role="alert" class="text-kecil font-semibold text-cap-merah hp:col-span-2">
-        {failure.message}
-      </p>
-    {/if}
-    <div class="hp:col-span-2">
-      <Tombol type="submit" isBusy={isSubmitting}>Simpan profil</Tombol>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 hp:grid-cols-2">
+      <Isian
+        label="Nama lengkap"
+        name="full_name"
+        autocomplete="name"
+        required
+        maxlength={MAX_NAME_LENGTH}
+        value={fullName}
+        error={isEditing ? failure?.errors.full_name : undefined}
+      />
+      <Isian
+        label="Nomor WhatsApp"
+        name="whatsapp"
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel"
+        required
+        value={toLocalWhatsApp(whatsApp)}
+        hint="Dipakai mitra untuk menghubungi Anda, misalnya 0812 3456 7890."
+        error={isEditing ? failure?.errors.whatsapp : undefined}
+      />
     </div>
-  </form>
-</section>
+  {/snippet}
+</KartuEdit>

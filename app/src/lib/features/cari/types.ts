@@ -53,13 +53,7 @@ export interface ConsignorResult {
   next_cursor: string;
 }
 
-export type SessionListing = SessionCard & {
-  city_name: string;
-  location: GeoPoint;
-  photo_file_ids: string[] | null;
-  distance_km: number | null;
-  distance_label: string;
-};
+export type SessionListing = SessionCard;
 
 export interface ListingFact {
   label: string;

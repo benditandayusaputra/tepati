@@ -39,6 +39,11 @@ export type SessionCard = JastipSession & {
   orders_left: number;
   trust_left: number;
   rating: Rating | null;
+  city_name: string;
+  location: { latitude: number; longitude: number };
+  photo_file_ids: string[] | null;
+  distance_km: number | null;
+  distance_label: string;
 };
 
 export interface CatalogItem {
@@ -266,4 +271,9 @@ export interface PublicJastiper {
   rating: Rating | null;
   reviews: PublicReview[];
   sessions: SessionCard[];
+  whatsapp: string;
+  logo_file_id: string | null;
+  photo_file_ids: string[] | null;
+  joined_at: string;
+  location: { latitude: number; longitude: number };
 }

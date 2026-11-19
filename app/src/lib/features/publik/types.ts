@@ -1,3 +1,12 @@
+import type { GeoPoint } from '#lib/features/cari/types.ts';
+import type { IconName } from '#lib/ui/ikon.ts';
+
+export interface ProfileFact {
+  icon: IconName;
+  label: string;
+  value: string;
+}
+
 export interface DayHours {
   weekday: number;
   open: { start: number; end: number }[];
@@ -11,7 +20,17 @@ export interface PublicStoreStatus {
   hours: DayHours[];
 }
 
-export interface PublicStoreProfile {
+export interface Showcase {
+  whatsapp: string;
+  logo_file_id: string | null;
+  photo_file_ids: string[] | null;
+  location: GeoPoint | null;
+  joined_at: string;
+  partner_count: number;
+}
+
+export interface PublicStoreProfile extends Showcase {
+  id: string;
   name: string;
   slug: string;
   description: string;
@@ -32,9 +51,11 @@ export interface PublicProductCard {
   unit: string;
   description: string;
   retail_price: number | null;
+  photo_file_id: string | null;
+  category_name: string;
 }
 
-export interface PublicConsignorProfile {
+export interface PublicConsignorProfile extends Showcase {
   name: string;
   slug: string;
   description: string;
@@ -43,6 +64,8 @@ export interface PublicConsignorProfile {
   has_nib: boolean;
   has_distribution_permit: boolean;
   has_halal_certificate: boolean;
-  partner_count: number;
+  can_send_samples: boolean;
+  delivery_radius_km: number;
+  categories: string[];
   products: PublicProductCard[];
 }

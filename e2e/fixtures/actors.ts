@@ -104,7 +104,12 @@ export async function expectNoSevereA11yViolations(page: Page): Promise<void> {
   const severe = results.violations.filter((violation) =>
     SEVERE_IMPACTS.has(violation.impact ?? ''),
   );
-  expect(severe.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+  expect(
+    severe.map(
+      (violation) =>
+        `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
+    ),
+  ).toEqual([]);
 }
 
 export { expect };

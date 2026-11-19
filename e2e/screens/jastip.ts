@@ -138,8 +138,9 @@ export class BuyerScreen {
     await this.page
       .getByRole('listitem')
       .filter({ hasText: `Kode ${code}` })
-      .getByRole('link')
+      .getByRole('button')
       .click();
+    await this.page.getByRole('dialog').getByRole('link', { name: 'Pesan lewat sesi ini' }).click();
     await this.page.getByRole('button', { name: 'Hitung perkiraan' }).waitFor();
   }
 

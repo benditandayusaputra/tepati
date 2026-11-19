@@ -80,7 +80,9 @@ test(
     await reloadReady(buyer.page);
     const timeline = buyer.page.getByRole('list', { name: 'Linimasa pesanan' });
     await expect(timeline.getByText('Dibatalkan jastiper', { exact: true })).toBeVisible();
-    await expect(buyer.page.getByText(/Pengembalian dana Rp64\.000\s+paling lambat/)).toBeVisible();
+    await expect(
+      buyer.page.getByRole('main').getByText(/Pengembalian dana Rp64\.000\s+paling lambat/),
+    ).toBeVisible();
 
     await openFromMenu(page, 'Uang');
     const owed = page.getByRole('region', { name: 'Wajib dikembalikan' });

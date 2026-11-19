@@ -36,6 +36,7 @@ test(
 
     await page.goto('/cek');
     await expect(page.getByRole('heading', { name: 'Cek Dokumen' })).toBeVisible();
+    await page.getByText('Rincian teknis untuk pemeriksa').click();
     await expect(page.getByText(/\(Ed25519\)/)).toBeVisible();
     await expectNoSevereA11yViolations(page);
   },

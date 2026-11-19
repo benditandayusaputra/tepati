@@ -1,6 +1,6 @@
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { loadCurrentUser, refreshIfNeeded } from '#lib/server/session.ts';
+import { loadSession, refreshIfNeeded } from '#lib/server/session.ts';
 
 const PROTECTED_PREFIX = '/app';
 const PROXY_PREFIX = '/api/';
@@ -8,8 +8,10 @@ const PROXY_PREFIX = '/api/';
 export const handle: Handle = async ({ event, resolve }) => {
   await refreshIfNeeded(event);
   const isProxy = event.url.pathname.startsWith(PROXY_PREFIX);
-  event.locals.user = isProxy ? null : await loadCurrentUser(event);
+  const session = isProxy ? null : await loadSession(event);
+  event.locals.user = session?.user ?? null;
   if (isProtected(event.url.pathname) && !event.locals.user) {
+    if (session?.isUnavailable) error(503, 'Layanan sedang sibuk. Coba lagi sebentar lagi.');
     const target = event.url.pathname + event.url.search;
     redirect(303, `/masuk?ke=${encodeURIComponent(target)}`);
   }

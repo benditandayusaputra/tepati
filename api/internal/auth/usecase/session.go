@@ -40,14 +40,16 @@ func (s *Service) rotate(ctx context.Context, repo Repository, refreshHash []byt
 		return SessionTokens{}, false, fmt.Errorf("load session by refresh token: %w", err)
 	}
 	now := s.Clock.Now()
-	if session.RotatedAt != nil {
+	if session.RotatedAt != nil && !domain.IsRefreshReuseWithinGrace(*session.RotatedAt, now) {
 		return SessionTokens{}, true, s.revokeReusedFamily(ctx, repo, session)
 	}
 	if session.RevokedAt != nil || !now.Before(session.ExpiresAt) {
 		return SessionTokens{}, true, nil
 	}
-	if err := repo.MarkSessionRotated(ctx, session.ID, now); err != nil {
-		return SessionTokens{}, false, fmt.Errorf("mark session rotated: %w", err)
+	if session.RotatedAt == nil {
+		if err := repo.MarkSessionRotated(ctx, session.ID, now); err != nil {
+			return SessionTokens{}, false, fmt.Errorf("mark session rotated: %w", err)
+		}
 	}
 	tokens, err := s.issueSession(ctx, repo, NewSession{
 		UserID: session.UserID, FamilyID: session.FamilyID, DeviceLabel: session.DeviceLabel,
@@ -58,9 +60,6 @@ func (s *Service) rotate(ctx context.Context, repo Repository, refreshHash []byt
 
 func (s *Service) revokeReusedFamily(ctx context.Context, repo Repository, session SessionRecord) error {
 	now := s.Clock.Now()
-	if domain.IsRefreshReuseWithinGrace(*session.RotatedAt, now) {
-		return nil
-	}
 	if err := repo.RevokeSessionFamily(ctx, session.FamilyID, now); err != nil {
 		return fmt.Errorf("revoke reused session family: %w", err)
 	}

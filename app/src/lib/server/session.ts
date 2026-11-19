@@ -31,12 +31,22 @@ export async function refreshIfNeeded(event: RequestEvent): Promise<void> {
   await refresh(event);
 }
 
-export async function loadCurrentUser(event: RequestEvent): Promise<CurrentUser | null> {
-  if (!event.cookies.get(ACCESS_COOKIE)) return null;
-  const first = await fetchProfile(event);
-  if (first.status !== UNAUTHORIZED || !event.cookies.get(REFRESH_COOKIE)) return first.user;
-  await refresh(event);
-  return (await fetchProfile(event)).user;
+export interface SessionState {
+  user: CurrentUser | null;
+  isUnavailable: boolean;
+}
+
+const SERVER_ERROR = 500;
+const SIGNED_OUT: SessionState = { user: null, isUnavailable: false };
+
+export async function loadSession(event: RequestEvent): Promise<SessionState> {
+  if (!event.cookies.get(ACCESS_COOKIE)) return SIGNED_OUT;
+  let profile = await fetchProfile(event);
+  if (profile.status === UNAUTHORIZED && event.cookies.get(REFRESH_COOKIE)) {
+    await refresh(event);
+    profile = await fetchProfile(event);
+  }
+  return { user: profile.user, isUnavailable: profile.status >= SERVER_ERROR };
 }
 
 async function refresh(event: RequestEvent): Promise<void> {

@@ -128,6 +128,25 @@ func TestNFR_06_RefreshRotatesAndReuseRevokesFamily(t *testing.T) {
 	expectError(t, err, domain.ErrSessionExpired)
 }
 
+func TestNFR_06_ConcurrentRefreshWithinGraceKeepsSession(t *testing.T) {
+	h := newHarness(t)
+	original := h.register("anton@contoh.id").Tokens
+	first, err := h.service.Refresh(h.ctx, original.Refresh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.clock.Advance(2 * time.Second)
+	second, err := h.service.Refresh(h.ctx, original.Refresh)
+	if err != nil {
+		t.Fatalf("concurrent refresh within grace must not log out: %v", err)
+	}
+	for _, tokens := range []usecase.SessionTokens{first, second} {
+		if _, err := h.service.Authenticate(h.ctx, tokens.Access); err != nil {
+			t.Fatalf("session after concurrent refresh: %v", err)
+		}
+	}
+}
+
 func TestNFR_06_AccessTokenExpiresAfter15Minutes(t *testing.T) {
 	h := newHarness(t)
 	tokens := h.register("anton@contoh.id").Tokens

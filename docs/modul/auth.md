@@ -6,7 +6,7 @@ Catatan ini menjelaskan kode di `api/internal/auth` dan layar di `app/src/routes
 
 1. Orang bisa mendaftar, memverifikasi email, masuk, lupa kata sandi, dan keluar dari satu atau semua perangkat.
 5. Orang bisa mengubah profil (nama, WhatsApp, foto, sampai 5 alamat kirim), mengganti kata sandi, dan mengganti email lewat tautan ke email baru.
-2. Sesi aman: token akses 15 menit, token penyegar dirotasi, dan pemakaian ulang token penyegar mencabut seluruh keluarga sesi.
+2. Sesi aman: token akses 15 menit, token penyegar dirotasi, dan pemakaian ulang token penyegar mencabut seluruh keluarga sesi. Pemakaian ulang dalam 10 detik setelah rotasi dianggap permintaan bersamaan dari peramban yang sama, jadi mendapat token baru di keluarga yang sama, bukan pencabutan (`TestNFR_06_ConcurrentRefreshWithinGraceKeepsSession`). Tanpa itu, dua `load` yang menyegarkan bersamaan membuat respons kedua menghapus cookie dan pengguna keluar sendiri. Bila API tidak bisa dihubungi, halaman `/app` menampilkan galat 503, bukan mengarahkan ke halaman masuk.
 3. Passkey bisa dipakai untuk masuk dan untuk konfirmasi identitas sebelum aksi penting.
 4. Konfirmasi identitas (kata sandi atau passkey) berlaku 10 menit dan menjadi syarat aksi penting di modul lain.
 

@@ -228,7 +228,7 @@ html:has([data-gulir-halus]) {
   }
 
   :where(a, button, [role='button'], [role='tab'], summary, select, label[for]) {
-    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-property: box-shadow, transform;
     transition-duration: 150ms;
     transition-timing-function: ease-out;
   }
@@ -260,11 +260,9 @@ html:has([data-gulir-halus]) {
 @keyframes toast-masuk {
   from {
     transform: translateY(12px);
-    opacity: 0;
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 

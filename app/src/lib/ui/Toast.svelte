@@ -16,7 +16,7 @@
     gagal: { edge: 'border-salinan-jual', icon: 'gagal', color: 'text-salinan-jual' },
   };
   const ACTION_CLASS =
-    'inline-flex min-h-11 min-w-11 items-center justify-center font-bold text-lembar underline focus-visible:outline-lembar';
+    'pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center font-bold text-lembar underline focus-visible:outline-lembar';
 
   let region: HTMLElement | undefined;
 
@@ -91,7 +91,7 @@
   {#each toasts.items as item (item.id)}
     {@const tone = TONE[item.tone]}
     <div
-      class="pointer-events-auto flex items-start gap-3 rounded-kartu border-l-4 bg-tinta p-4 text-lembar shadow-angkat motion-safe:toast-masuk {tone.edge}"
+      class="pointer-events-none flex items-start gap-3 rounded-kartu border-l-4 bg-tinta p-4 text-lembar shadow-angkat motion-safe:toast-masuk {tone.edge}"
     >
       <span class="mt-0.5 {tone.color}"><Ikon name={tone.icon} size={20} /></span>
       <p class="flex-1 self-center">{item.message}</p>
@@ -109,7 +109,7 @@
       <button
         type="button"
         aria-label={CLOSE_LABEL}
-        class="-my-2 -mr-2 inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-kontrol focus-visible:outline-lembar"
+        class="pointer-events-auto -my-2 -mr-2 inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-kontrol focus-visible:outline-lembar"
         onclick={() => close(item.id)}
       >
         <Ikon name="tutup" />

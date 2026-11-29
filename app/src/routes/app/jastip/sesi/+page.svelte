@@ -2,7 +2,12 @@
   import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import KartuSesiSaya from '#lib/features/jastip/KartuSesiSaya.svelte';
   import { SESSION_GROUP_LABEL, trustLabel } from '#lib/features/jastip/labels.ts';
-  import { sessionCards, SESSION_GROUPS, type SessionGroup } from '#lib/features/jastip/sesi.ts';
+  import {
+    sessionCards,
+    SESSION_GROUPS,
+    shoppingFirst,
+    type SessionGroup,
+  } from '#lib/features/jastip/sesi.ts';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
   import TabPilihan from '#lib/ui/TabPilihan.svelte';
   import Tombol from '#lib/ui/Tombol.svelte';
@@ -40,7 +45,8 @@
 <div class="mt-6 flex flex-col gap-4">
   <TungguMuat data={data.page} label="Memuat sesi">
     {#snippet children({ dashboard, summary })}
-      {@const groups = sessionCards(dashboard.sessions, summary.sessions)}
+      {@const cards = sessionCards(dashboard.sessions, summary.sessions)}
+      {@const groups = { ...cards, berjalan: shoppingFirst(cards.berjalan) }}
       <p class="text-kecil angka">{trustLabel(dashboard.trust_limit, dashboard.trust_held)}</p>
       {#if dashboard.is_frozen}
         <p role="alert" class="font-semibold text-cap-merah">{FROZEN}</p>

@@ -13,9 +13,16 @@
   }
 
   let { groups, currentHref, workspaceName, roleLabel, workspaceHref }: Props = $props();
+  let sidebar: HTMLElement | undefined = $state();
+
+  $effect(() => {
+    void currentHref;
+    sidebar?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+  });
 </script>
 
 <aside
+  bind:this={sidebar}
   class="fixed inset-y-0 left-0 z-20 hidden w-[264px] flex-col overflow-y-auto bg-karbon px-4 pt-6 pb-8 text-putih laptop:flex"
 >
   <div class="px-2"><Merek href="/app" isInverse /></div>

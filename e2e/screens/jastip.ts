@@ -107,7 +107,7 @@ export class JastiperScreen {
   }
 
   async openShopping(title: string): Promise<void> {
-    await openFromMenu(this.page, 'Belanja');
+    await openFromMenu(this.page, 'Sesi');
     await this.page.getByRole('link', { name: `Belanja ${title}` }).click();
     await this.page.getByRole('heading', { name: `Belanja ${title}` }).waitFor();
   }

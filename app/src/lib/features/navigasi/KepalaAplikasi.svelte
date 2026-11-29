@@ -3,11 +3,13 @@
   import Lonceng from '#lib/features/tugas/Lonceng.svelte';
   import Ikon from '#lib/ui/Ikon.svelte';
   import Merek from '#lib/ui/Merek.svelte';
+  import TombolKembali from '#lib/ui/TombolKembali.svelte';
   import MenuAkun from './MenuAkun.svelte';
   import type { CurrentPlace } from './roles.ts';
 
   interface Props {
     place: CurrentPlace | null;
+    backHref: string | null;
     waiting: number;
     fullName: string;
     email: string;
@@ -20,6 +22,7 @@
 
   let {
     place,
+    backHref,
     waiting,
     fullName,
     email,
@@ -34,6 +37,9 @@
 <header
   class="sticky top-0 z-10 flex min-h-16 items-center gap-3 border-b border-garis-tipis bg-lembar px-4 laptop:px-8"
 >
+  {#if backHref}
+    <TombolKembali fallbackHref={backHref} />
+  {/if}
   <div class="laptop:hidden"><Merek href="/app" /></div>
   {#if place}
     <nav aria-label="Lokasi" class="hidden min-w-0 items-center gap-3 laptop:flex">

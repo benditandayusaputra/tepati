@@ -8,7 +8,6 @@
   import LogPerjalanan from '#lib/features/titip/LogPerjalanan.svelte';
   import Cap from '#lib/ui/Cap.svelte';
   import LembarNota from '#lib/ui/LembarNota.svelte';
-  import TombolKembali from '#lib/ui/TombolKembali.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -21,13 +20,10 @@
   <title>{title} {drop.number}: Tepati</title>
 </svelte:head>
 
-<div class="flex items-start gap-2">
-  <TombolKembali fallbackHref="/app/titipan" />
-  <h1 class="pt-1.5 text-judul font-extrabold">
-    {title}
-    {drop.consignor_name} ke {drop.store_name}
-  </h1>
-</div>
+<h1 class="text-judul font-extrabold">
+  {title}
+  {drop.consignor_name} ke {drop.store_name}
+</h1>
 <p class="mt-1 text-tinta-redup">
   {DROP_STATUS[drop.status]}
   {#if drop.deemed_at}, dianggap sesuai pada {formatDateTimeInZone(

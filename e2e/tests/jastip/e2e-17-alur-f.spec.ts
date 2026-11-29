@@ -58,7 +58,7 @@ test(
     await expectNoSevereA11yViolations(jastiper.page);
     await laras.confirmPaymentFromMoney(number);
 
-    await openFromMenu(jastiper.page, 'Belanja');
+    await openFromMenu(jastiper.page, 'Sesi');
     await expect(jastiper.page.getByRole('link', { name: `Belanja ${TITLE}` })).toBeVisible();
     await expectNoSevereA11yViolations(jastiper.page);
     await laras.openShopping(TITLE);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAVIGATION, currentPlace, roleOf, type Role } from './roles';
+import { NAVIGATION, currentPlace, isMenuPage, roleOf, type Role } from './roles';
 
 const ROLES: Role[] = ['penitip', 'toko', 'jastiper', 'pemesan'];
 const EXISTING_ROUTES = [
@@ -19,7 +19,6 @@ const EXISTING_ROUTES = [
   '/app/jadwal',
   '/app/jastip/sesi',
   '/app/jastip/sesi/baru',
-  '/app/jastip/belanja',
   '/app/jastip/pesanan',
   '/app/jastip/uang',
   '/app/buku',
@@ -81,15 +80,27 @@ describe('29.7 BR-RPT-01 Laporan di menu', () => {
 
 describe('29.7 daftar catatan titip jual di menu', () => {
   it.each(['penitip', 'toko'] as const)(
-    '%s punya Titipan dan Hitung Sisa di Ruang kerja',
+    '%s punya Titipan serta Hitung sisa dan setoran di Ruang kerja',
     (role) => {
       const groups = NAVIGATION[role].groups;
       const workspace = groups.find((group) => group.label === 'Ruang kerja');
       const labels = workspace?.items.map((item) => item.label);
-      expect(labels).toEqual(expect.arrayContaining(['Titipan', 'Hitung Sisa']));
+      expect(labels).toEqual(expect.arrayContaining(['Titipan', 'Hitung sisa dan setoran']));
+      expect(labels).not.toContain('Setoran');
       expect(currentPlace(groups, '/app/titipan/surat-jalan')?.item.label).toBe('Titipan');
-      expect(currentPlace(groups, '/app/hitung/baru')?.item.label).toBe('Hitung Sisa');
+      expect(currentPlace(groups, '/app/hitung/baru')?.item.label).toBe('Hitung sisa dan setoran');
+      expect(currentPlace(groups, '/app/setoran/abc')?.item.label).toBe('Hitung sisa dan setoran');
       expect(currentPlace(groups, '/app/stok/a/b')?.item.label).toBe('Stok');
+    },
+  );
+
+  it.each(['penitip', 'toko', 'jastiper', 'pemesan'] as const)(
+    '%s tidak lagi menaut ke Pindai kode, Catat titipan, atau Cari toko dan penitip',
+    (role) => {
+      const hrefs = NAVIGATION[role].groups.flatMap((group) => group.items.map((i) => i.href));
+      for (const removed of ['/app/pindai', '/app/catat', '/cari/toko', '/cari/penitip']) {
+        expect(hrefs).not.toContain(removed);
+      }
     },
   );
 });
@@ -104,11 +115,11 @@ describe('29.7 navigasi peran tanpa titip jual', () => {
     expect(hrefs).not.toContain('/app/pesanan');
   });
 
-  it('29.7 jastiper di HP: Beranda, Sesi, Belanja, Uang', () => {
+  it('29.7 jastiper di HP: Beranda, Sesi, Pesanan, Uang', () => {
     expect(NAVIGATION.jastiper.primary.map((item) => item.label)).toEqual([
       'Dashboard',
       'Sesi',
-      'Belanja',
+      'Pesanan',
       'Uang',
     ]);
     const groups = NAVIGATION.jastiper.groups;
@@ -127,5 +138,22 @@ describe('29.7 navigasi peran tanpa titip jual', () => {
     expect(roleOf('CONSIGNOR')).toBe('penitip');
     expect(roleOf('JASTIPER')).toBe('jastiper');
     expect(roleOf(null)).toBe('pemesan');
+  });
+});
+
+describe('29.7 tombol kembali di halaman yang bukan halaman menu', () => {
+  const groups = NAVIGATION.toko.groups;
+  const menuPage = (pathname: string) => isMenuPage(currentPlace(groups, pathname), pathname);
+
+  it('halaman menu tidak perlu tombol kembali', () => {
+    for (const pathname of ['/app', '/app/mitra', '/app/hitung', '/app/setoran']) {
+      expect(menuPage(pathname), pathname).toBe(true);
+    }
+  });
+
+  it('halaman rincian dan halaman di luar menu perlu tombol kembali', () => {
+    for (const pathname of ['/app/setoran/abc', '/app/hitung/baru', '/app/antar', '/app/catat']) {
+      expect(menuPage(pathname), pathname).toBe(false);
+    }
   });
 });

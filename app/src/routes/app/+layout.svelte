@@ -4,7 +4,12 @@
   import BilahSamping from '#lib/features/navigasi/BilahSamping.svelte';
   import KepalaAplikasi from '#lib/features/navigasi/KepalaAplikasi.svelte';
   import LembarLainnya from '#lib/features/navigasi/LembarLainnya.svelte';
-  import { currentPlace, NAVIGATION, ROLE_LABEL } from '#lib/features/navigasi/roles.ts';
+  import {
+    currentPlace,
+    isMenuPage,
+    NAVIGATION,
+    ROLE_LABEL,
+  } from '#lib/features/navigasi/roles.ts';
   import { INBOX_PATH } from '#lib/features/pemberitahuan/inbox.ts';
   import AjakanPasang from '#lib/features/pwa/AjakanPasang.svelte';
   import { provideOutbox } from '#lib/offline/outbox.svelte.ts';
@@ -12,11 +17,15 @@
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
+  const HOME_PATH = '/app';
   const outbox = provideOutbox();
   let isMoreOpen = $state(false);
 
   let navigation = $derived(NAVIGATION[data.role]);
   let place = $derived(currentPlace(navigation.groups, page.url.pathname));
+  let backHref = $derived(
+    isMenuPage(place, page.url.pathname) ? null : (place?.item.href ?? HOME_PATH),
+  );
   let workspaceName = $derived(data.organization?.name ?? data.user.fullName);
   let workspaceHref = $derived(data.organization ? '/app/usaha' : '/app/usaha/baru');
 
@@ -41,6 +50,7 @@
   <div class="contents print:hidden">
     <KepalaAplikasi
       {place}
+      {backHref}
       waiting={outbox.waiting}
       fullName={data.user.fullName}
       email={data.user.email}

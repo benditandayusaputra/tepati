@@ -6,6 +6,7 @@ export interface NavItem {
   label: string;
   href: string;
   icon: IconName;
+  alsoMatches?: string[];
 }
 
 export interface NavGroup {
@@ -26,17 +27,19 @@ export interface CurrentPlace {
 const HOME: NavItem = { label: 'Dashboard', href: '/app', icon: 'beranda' };
 const TASKS: NavItem = { label: 'Tugas', href: '/app/tugas', icon: 'jam' };
 const PARTNERS: NavItem = { label: 'Mitra', href: '/app/mitra', icon: 'mitra' };
-const SETTLEMENTS: NavItem = { label: 'Setoran', href: '/app/setoran', icon: 'dompet' };
 const DISPUTES: NavItem = { label: 'Sanggahan', href: '/app/sanggahan', icon: 'masalah-sisa' };
 const STOCK: NavItem = { label: 'Stok', href: '/app/stok', icon: 'kotak' };
 const DROPS: NavItem = { label: 'Titipan', href: '/app/titipan', icon: 'struk' };
-const COUNTS: NavItem = { label: 'Hitung Sisa', href: '/app/hitung', icon: 'hitung-sisa' };
+const COUNTS_AND_SETTLEMENTS: NavItem = {
+  label: 'Hitung sisa dan setoran',
+  href: '/app/hitung',
+  icon: 'hitung-sisa',
+  alsoMatches: ['/app/setoran'],
+};
 const PROPOSALS: NavItem = { label: 'Ajuan', href: '/app/ajuan', icon: 'perjanjian' };
 const DOCUMENTS: NavItem = { label: 'Dokumen', href: '/app/dokumen', icon: 'segel' };
 const DELIVERY: NavItem = { label: 'Antar', href: '/app/antar', icon: 'antar' };
-const RECORD: NavItem = { label: 'Catat titipan', href: '/app/catat', icon: 'catat' };
 const SESSIONS: NavItem = { label: 'Sesi', href: '/app/jastip/sesi', icon: 'tas' };
-const SHOPPING: NavItem = { label: 'Belanja', href: '/app/jastip/belanja', icon: 'keranjang' };
 const INCOMING: NavItem = { label: 'Pesanan', href: '/app/jastip/pesanan', icon: 'struk' };
 const MONEY: NavItem = { label: 'Uang', href: '/app/jastip/uang', icon: 'dompet' };
 const NEW_SESSION: NavItem = { label: 'Buka sesi', href: '/app/jastip/sesi/baru', icon: 'tambah' };
@@ -53,7 +56,6 @@ const LEDGER: NavGroup = {
   ],
 };
 
-const SCAN: NavItem = { label: 'Pindai kode', href: '/app/pindai', icon: 'pindai' };
 const OPEN_BUSINESS: NavItem = { label: 'Buka usaha', href: '/app/usaha/baru', icon: 'toko' };
 
 export const NAVIGATION: Record<Role, RoleNavigation> = {
@@ -61,7 +63,7 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
     groups: [
       {
         label: 'Ruang kerja',
-        items: [HOME, TASKS, PARTNERS, DELIVERY, DROPS, COUNTS, SETTLEMENTS, DISPUTES],
+        items: [HOME, TASKS, PARTNERS, DELIVERY, DROPS, COUNTS_AND_SETTLEMENTS, DISPUTES],
       },
       {
         label: 'Kelola usaha',
@@ -69,43 +71,39 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
           { label: 'Produk', href: '/app/produk', icon: 'keranjang' },
           STOCK,
           PROPOSALS,
-          { label: 'Cari toko', href: '/cari/toko', icon: 'lokasi' },
           DOCUMENTS,
-          SCAN,
         ],
       },
       LEDGER,
     ],
-    primary: [HOME, PARTNERS, DELIVERY, SETTLEMENTS],
+    primary: [HOME, PARTNERS, DELIVERY, COUNTS_AND_SETTLEMENTS],
   },
   toko: {
     groups: [
       {
         label: 'Ruang kerja',
-        items: [HOME, TASKS, RECORD, PARTNERS, DROPS, COUNTS, SETTLEMENTS, DISPUTES],
+        items: [HOME, TASKS, PARTNERS, DROPS, COUNTS_AND_SETTLEMENTS, DISPUTES],
       },
       {
         label: 'Kelola usaha',
         items: [
           STOCK,
           PROPOSALS,
-          { label: 'Cari penitip', href: '/cari/penitip', icon: 'lokasi' },
           { label: 'Jadwal toko', href: '/app/jadwal', icon: 'kalender' },
           DOCUMENTS,
-          SCAN,
         ],
       },
       LEDGER,
     ],
-    primary: [HOME, { ...RECORD, label: 'Catat' }, PARTNERS, SETTLEMENTS],
+    primary: [HOME, PARTNERS, DROPS, COUNTS_AND_SETTLEMENTS],
   },
   jastiper: {
     groups: [
-      { label: 'Ruang kerja', items: [HOME, TASKS, SESSIONS, SHOPPING, INCOMING, MONEY] },
-      { label: 'Kelola usaha', items: [NEW_SESSION, DOCUMENTS, SCAN] },
+      { label: 'Ruang kerja', items: [HOME, TASKS, SESSIONS, INCOMING, MONEY] },
+      { label: 'Kelola usaha', items: [NEW_SESSION, DOCUMENTS] },
       LEDGER,
     ],
-    primary: [HOME, SESSIONS, SHOPPING, MONEY],
+    primary: [HOME, SESSIONS, INCOMING, MONEY],
   },
   pemesan: {
     groups: [
@@ -113,7 +111,7 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
         label: 'Belanja',
         items: [HOME, FIND_JASTIP, ORDERS, { ...REPORTS, label: 'Pengeluaran' }, TASKS],
       },
-      { label: 'Akun', items: [SCAN, OPEN_BUSINESS] },
+      { label: 'Akun', items: [OPEN_BUSINESS] },
     ],
     primary: [HOME, FIND_JASTIP, { ...ORDERS, label: 'Pesanan' }, TASKS],
   },
@@ -126,10 +124,15 @@ export const ROLE_LABEL: Record<Role, string> = {
   pemesan: 'Pemesan',
 };
 
+function prefixLength(prefix: string, pathname: string): number {
+  const matches = pathname === prefix || pathname.startsWith(`${prefix}/`);
+  return matches ? prefix.length : -1;
+}
+
 function matchLength(item: NavItem, pathname: string): number {
   if (item.href === HOME.href) return pathname === HOME.href ? item.href.length : -1;
-  const matches = pathname === item.href || pathname.startsWith(`${item.href}/`);
-  return matches ? item.href.length : -1;
+  const prefixes = [item.href, ...(item.alsoMatches ?? [])];
+  return Math.max(...prefixes.map((prefix) => prefixLength(prefix, pathname)));
 }
 
 export function currentPlace(groups: NavGroup[], pathname: string): CurrentPlace | null {
@@ -144,6 +147,11 @@ export function currentPlace(groups: NavGroup[], pathname: string): CurrentPlace
     null,
   );
   return best && best.length >= 0 ? best.place : null;
+}
+
+export function isMenuPage(place: CurrentPlace | null, pathname: string): boolean {
+  if (!place) return false;
+  return [place.item.href, ...(place.item.alsoMatches ?? [])].includes(pathname);
 }
 
 export function isCurrentItem(item: NavItem, pathname: string, groups: NavGroup[]): boolean {

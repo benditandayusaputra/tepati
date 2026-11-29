@@ -10,6 +10,7 @@
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
   import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
   import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
+  import TabHitungSetoran from '#lib/features/daftar/TabHitungSetoran.svelte';
   import type { CountSummary } from '#lib/features/titip/records.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
   import type { PageProps } from './$types';
@@ -37,6 +38,7 @@
 </KepalaHalaman>
 
 <div class="mt-5 flex flex-col gap-5">
+  <TabHitungSetoran currentHref="/app/hitung" />
   <SaringDaftar
     label="Hitung Sisa"
     fields={countFields(data.partnerships)}

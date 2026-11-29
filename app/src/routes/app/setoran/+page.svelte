@@ -4,6 +4,7 @@
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
   import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
   import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
+  import TabHitungSetoran from '#lib/features/daftar/TabHitungSetoran.svelte';
   import {
     SETTLEMENT_EMPTY,
     SETTLEMENT_VIEW,
@@ -30,6 +31,7 @@
 />
 
 <div class="mt-5 flex flex-col gap-5">
+  <TabHitungSetoran currentHref="/app/setoran" />
   <SaringDaftar
     label="Setoran"
     fields={settlementFields(data.partnerships)}

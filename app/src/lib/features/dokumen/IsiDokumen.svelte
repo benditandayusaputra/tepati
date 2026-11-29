@@ -2,6 +2,7 @@
   import LembarNota from '#lib/ui/LembarNota.svelte';
   import Cap from '#lib/ui/Cap.svelte';
   import { formatDateTimeInZone } from '#lib/domain/zones.ts';
+  import { amountRowsOf, isTotalRow } from './baris';
   import { METHOD_LABELS, PART_LABELS, type DocumentDetail, type Party } from './types';
 
   interface Props {
@@ -45,10 +46,28 @@
   {/each}
 
   {#each document.offer.sections as section (section.heading)}
+    {@const rows = amountRowsOf(section.paragraphs)}
     <h3 class="mt-4 font-sans font-bold">{section.heading}</h3>
-    {#each section.paragraphs as paragraph (paragraph)}
-      <p class="font-sans text-isi">{paragraph}</p>
-    {/each}
+    {#if rows}
+      <table class="mt-1 w-full font-sans text-isi">
+        <caption class="sr-only">{section.heading}</caption>
+        <thead class="sr-only">
+          <tr><th scope="col">Akun</th><th scope="col">Jumlah</th></tr>
+        </thead>
+        <tbody>
+          {#each rows as row, index (index)}
+            <tr class="border-t border-garis-tipis {isTotalRow(row) ? 'font-bold' : ''}">
+              <td class="py-1 pr-3">{row.label}</td>
+              <td class="py-1 text-right whitespace-nowrap angka">{row.amount}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {:else}
+      {#each section.paragraphs as paragraph (paragraph)}
+        <p class="font-sans text-isi">{paragraph}</p>
+      {/each}
+    {/if}
   {/each}
 
   <h3 class="mt-4 font-sans font-bold">Tanda tangan elektronik</h3>

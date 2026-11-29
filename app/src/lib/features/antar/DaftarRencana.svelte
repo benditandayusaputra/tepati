@@ -1,7 +1,6 @@
 <script lang="ts">
   import { formatDateTimeInZone } from '#lib/domain/zones.ts';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
-  import Tombol from '#lib/ui/Tombol.svelte';
   import { PLAN_STATUS } from './labels';
   import type { DeliveryPlan } from './types';
 
@@ -15,9 +14,10 @@
 <section aria-labelledby="antar-hari-ini" class="flex flex-col gap-3">
   <h2 id="antar-hari-ini" class="text-judul-kartu font-bold">Antar hari ini dan besok</h2>
   {#if plans.length === 0}
-    <KeadaanKosong message="Belum ada rencana antar untuk hari ini dan besok." illustration="IL-03">
-      <Tombol variant="garis" href="/app/antar#mitra-antar">Lihat toko mitra</Tombol>
-    </KeadaanKosong>
+    <KeadaanKosong
+      message="Belum ada rencana antar untuk hari ini dan besok."
+      illustration="IL-03"
+    />
   {:else}
     <ul class="flex flex-col gap-2">
       {#each plans as plan (plan.id)}

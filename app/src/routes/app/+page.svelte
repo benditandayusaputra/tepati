@@ -24,7 +24,9 @@
 {/if}
 
 <div class="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 laptop:grid-cols-2">
-  <KartuUsaha organization={data.organization} />
+  {#if !data.organization}
+    <KartuUsaha />
+  {/if}
   {#if !data.user.isVerified}
     <section aria-labelledby="verifikasi" class="rounded-kontrol bg-salinan-jastip p-4">
       <h2 id="verifikasi" class="text-[17px] leading-6 font-bold">

@@ -27,7 +27,7 @@ Pola layar daftar dijelaskan lengkap di `daftar.md`. Komponennya:
 
 - `SaringDaftar` (`label`, `fields`, `values`, `clearHref`): formulir GET `role="search"`. Baris pertama isian cari (`maxlength` 100) dan tombol "Cari"; isian lain di `<details>` "Saringan lain" yang terbuka bila ada saringan aktif, dalam grid `auto-fit` sehingga tidak ada kolom kosong. Tanggal "Dari" dan "Sampai" saling membatasi lewat `max` dan `min`. "Hapus saringan" hanya tampil bila ada saringan. Kursor bukan isian, jadi menerapkan saringan kembali ke halaman 1.
 - `IsiDaftar` (`result` janji atau nilai `ListResult`, `empty`, `isFiltered`, `clearHref`, `view`, `paging`, `content`): kerangka selama dimuat, galat dengan satu ajakan ("Hapus saringan", "Halaman pertama", atau "Coba lagi" lewat muat penuh), "Tidak ada yang cocok dengan saringan ini." dengan "Tampilkan semua", keadaan kosong per peran, lalu kartu putih berisi baris jumlah (`role="status"`) dan `Tabel`. `paging` berarti daftar berhalaman di server: tanpa urut dan tanpa halaman lokal. `content` mengganti tabel bawaan (Stok, Tugas).
-- `HalamanDaftar` (`label`, `hrefs`): tautan "Halaman pertama" dan "Halaman berikutnya"; tidak merender apa pun bila keduanya kosong.
+- `HalamanDaftar` (`label`, `hrefs`): tombol "Halaman sebelumnya" dan tautan "Halaman berikutnya"; tidak merender apa pun bila keduanya kosong.
 - `loadResult<T>(event, path)` di `lib/server/load.ts` tidak pernah melempar: 200 menjadi `{ ok: true, data, nextCursor }`, selain itu `{ ok: false, message, field }` dari galat isian pertama atau pesan amplop. Laporan boleh memakainya juga.
 
 ## Grafik

@@ -10,7 +10,7 @@ describe('26.8 tautan halaman daftar berkursor', () => {
     expect(body).not.toContain('<nav');
   });
 
-  it('halaman pertama dan berikutnya tampil sebagai tautan', () => {
+  it('halaman sebelumnya tampil sebagai tombol dan halaman berikutnya sebagai tautan', () => {
     const { body } = render(HalamanDaftar, {
       props: {
         label: 'Daftar Titipan',
@@ -18,7 +18,8 @@ describe('26.8 tautan halaman daftar berkursor', () => {
       },
     });
     expect(body).toMatch(/<nav aria-label="Halaman Daftar Titipan"/);
-    expect(body).toMatch(/<a href="\/app\/titipan"[^>]*>(?:<!---->)?Halaman pertama/);
+    expect(body).toMatch(/<button[^>]*>(?:<!--[^>]*-->|\s)*Halaman sebelumnya/);
+    expect(body).not.toContain('Halaman pertama');
     expect(body).toMatch(/<a href="\?cursor=abc"[^>]*>(?:<!---->)?Halaman berikutnya/);
   });
 });

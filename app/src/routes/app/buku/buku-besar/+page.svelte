@@ -10,7 +10,6 @@
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
   import Pilihan from '#lib/ui/Pilihan.svelte';
   import TabelHalaman from '#lib/ui/TabelHalaman.svelte';
-  import Tombol from '#lib/ui/Tombol.svelte';
   import TombolExcel from '#lib/ui/TombolExcel.svelte';
   import type { PageProps } from './$types';
 
@@ -45,11 +44,14 @@
 <p class="mt-1 max-w-[60ch] text-tinta-redup">
   Mutasi satu akun beserta saldonya. Akun induk ikut menampilkan subakunnya.
 </p>
-<form method="GET" class="mt-4 flex flex-wrap items-end gap-3">
+<form
+  method="GET"
+  class="mt-4 flex flex-wrap items-end gap-3"
+  onchange={(event) => event.currentTarget.requestSubmit()}
+>
   <Pilihan label="Akun" name="akun" {options} value={data.account} />
   <Isian label="Dari" name="dari" type="date" value={data.period.from} />
   <Isian label="Sampai" name="sampai" type="date" value={data.period.to} />
-  <Tombol type="submit" variant="garis">Tampilkan</Tombol>
 </form>
 <dl class="mt-4 grid grid-cols-2 gap-2.5">
   <KartuKpi label="Saldo awal" value={formatRupiah(data.ledger.opening)} />

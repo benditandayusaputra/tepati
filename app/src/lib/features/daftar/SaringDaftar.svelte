@@ -23,6 +23,11 @@
   let search = $derived(fields.find((field) => field.kind === 'cari'));
   let others = $derived(fields.filter((field) => field.kind !== 'cari'));
   let activeOthers = $derived(others.filter((field) => (values[field.name] ?? '') !== '').length);
+
+  function applyOnChange(event: Event & { currentTarget: HTMLFormElement }) {
+    const isSearch = event.target instanceof HTMLInputElement && event.target.type === 'search';
+    if (!isSearch) event.currentTarget.requestSubmit();
+  }
 </script>
 
 {#snippet fieldOf(field: FilterField)}
@@ -52,6 +57,7 @@
   role="search"
   aria-label="Filter {label}"
   class="flex flex-col gap-3 rounded-kartu bg-lembar p-4 shadow-lembar"
+  onchange={applyOnChange}
 >
   {#if search}
     <div class="{INLINE_ROW} items-end gap-2">
@@ -74,16 +80,14 @@
           {#each others as field (field.name)}
             {@render fieldOf(field)}
           {/each}
-          <Tombol type="submit" variant="garis" class="self-end">{LIST_LABELS.apply}</Tombol>
         </div>
       </details>
     {/if}
   {:else}
-    <div class="{INLINE_ROW} items-end gap-2">
+    <div class={GRID}>
       {#each others as field (field.name)}
         {@render fieldOf(field)}
       {/each}
-      <Tombol type="submit" variant="garis">{LIST_LABELS.applyInline}</Tombol>
     </div>
   {/if}
   {#if isFiltered(values)}

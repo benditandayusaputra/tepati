@@ -49,7 +49,7 @@ Setiap kueri dibatasi `@org_id IN (consignor_org_id, store_org_id)`, atau keangg
 
 ## Layar
 
-`SaringDaftar` adalah formulir GET (saringan ada di URL, nama `dari` dan `sampai` diubah menjadi `from` dan `to` oleh `toApiQuery`). `IsiDaftar` menampilkan kerangka, keadaan kosong dengan satu ajakan, galat dengan "Hapus saringan", "Halaman pertama", atau "Coba lagi", dan tabel. Daftar berhalaman memakai tautan "Halaman pertama" dan "Halaman berikutnya", tanpa tombol urut.
+`SaringDaftar` adalah formulir GET (saringan ada di URL, nama `dari` dan `sampai` diubah menjadi `from` dan `to` oleh `toApiQuery`). `IsiDaftar` menampilkan kerangka, keadaan kosong dengan satu ajakan, galat dengan "Hapus saringan", "Halaman pertama", atau "Coba lagi", dan tabel. Daftar berhalaman memakai tombol "Halaman sebelumnya" (kembali lewat riwayat peramban bila halaman sebelumnya dibuka dari daftar yang sama, selain itu ke halaman pertama) dan tautan "Halaman berikutnya", tanpa tombol urut. Pilihan dan tanggal di filter langsung diterapkan saat diubah, tanpa tombol Terapkan; isian cari tetap memakai tombol Cari. Halaman Hitung Sisa dan Setoran saling bertaut lewat tab `TabHitungSetoran` dan berbagi satu butir menu "Hitung sisa dan setoran".
 
 ## Uji
 

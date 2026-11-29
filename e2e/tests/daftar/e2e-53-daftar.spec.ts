@@ -48,7 +48,7 @@ test(
     await expectNoSevereA11yViolations(store.page);
     await list.nextPage();
     await expect(drops).toHaveCount(1);
-    await list.firstPage();
+    await list.previousPage();
     await expect(drops).toHaveCount(LIST_PAGE_SIZE);
 
     await list.filterBy('Status', 'Disanggah');

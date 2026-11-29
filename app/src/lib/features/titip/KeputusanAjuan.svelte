@@ -84,7 +84,11 @@
     <form class="flex flex-col gap-5" onsubmit={counter}>
       <FormProdukAjuan bind:items={counterForm.items} isLocked errors={counterForm.action.fields} />
       {#if proposal.kind === 'NEW'}
-        <FormSyarat bind:terms={counterForm.terms} errors={counterForm.action.fields} />
+        <FormSyarat
+          bind:terms={counterForm.terms}
+          errors={counterForm.action.fields}
+          purpose="tawar"
+        />
       {/if}
       <IsianPanjang
         label="Pesan untuk mitra"

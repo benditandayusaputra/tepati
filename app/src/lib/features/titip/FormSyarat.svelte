@@ -11,9 +11,11 @@
   interface Props {
     terms: Terms;
     errors: Record<string, string>;
+    purpose?: 'ajuan' | 'tawar';
   }
 
-  let { terms = $bindable(), errors }: Props = $props();
+  let { terms = $bindable(), errors, purpose = 'ajuan' }: Props = $props();
+  let showsCutoffs = $derived(purpose === 'ajuan');
 
   const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
   const CUTOFFS = [
@@ -55,7 +57,11 @@
 
 <fieldset class="flex flex-col gap-4">
   <legend class="text-judul-kartu font-bold">Syarat umum</legend>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 tablet:grid-cols-2">
+  <div
+    class="grid grid-cols-[minmax(0,1fr)] gap-4 {showsCutoffs
+      ? 'tablet:grid-cols-2'
+      : 'tablet:grid-cols-3'}"
+  >
     <div class="flex flex-col gap-3">
       <Pilihan
         label="Jadwal setor"
@@ -65,7 +71,7 @@
           () => terms.settlement_schedule, (schedule) => (terms = withSchedule(terms, schedule))
         }
       />
-      {#if terms.settlement_cutoff_minute !== null}
+      {#if showsCutoffs && terms.settlement_cutoff_minute !== null}
         <Pilihan
           label="Tutup buku setiap hari"
           name="settlement_cutoff_minute"
@@ -97,13 +103,15 @@
       options={optionsOf(RHYTHM_LABELS)}
       bind:value={terms.count_rhythm}
     />
-    <Pilihan
-      label="Batas pemberitahuan tutup"
-      name="notice_cutoff"
-      options={CUTOFFS}
-      value={cutoff}
-      onchange={setCutoff}
-    />
+    {#if showsCutoffs}
+      <Pilihan
+        label="Batas pemberitahuan tutup"
+        name="notice_cutoff"
+        options={CUTOFFS}
+        value={cutoff}
+        onchange={setCutoff}
+      />
+    {/if}
   </div>
   <IsianRupiah
     label="Biaya antar gagal per kejadian"

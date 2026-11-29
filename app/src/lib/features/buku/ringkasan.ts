@@ -120,13 +120,6 @@ const MENU: MenuSection[] = [
         roles: ALL_ROLES,
       },
       {
-        href: '/app/buku/jurnal/baru',
-        label: 'Jurnal manual',
-        hint: 'Untuk yang paham debit dan kredit',
-        icon: 'tambah',
-        roles: ALL_ROLES,
-      },
-      {
         href: '/app/buku/saldo-awal',
         label: 'Saldo awal',
         hint: 'Saldo saat mulai memakai Tepati',
@@ -147,18 +140,11 @@ const MENU: MenuSection[] = [
         icon: 'hitung-sisa',
         roles: CONSIGNOR_ONLY,
       },
-      {
-        href: '/app/buku/aset',
-        label: 'Aset tetap',
-        hint: 'Jadwal penyusutan dan pelepasan',
-        icon: 'kotak',
-        roles: ALL_ROLES,
-      },
     ],
   },
   {
     key: 'laporan',
-    title: 'Laporan',
+    title: 'Laporan pembukuan',
     links: [
       {
         href: '/app/buku/laporan',

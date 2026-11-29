@@ -72,6 +72,15 @@ describe('INS-17 grafik, saran, dan menu buku', () => {
     expect(labels).not.toContain('Bahan');
     expect(labels).not.toContain('Laba per toko');
     const consignor = menuSections('CONSIGNOR').flatMap((section) => section.links);
-    expect(consignor).toHaveLength(15);
+    expect(consignor).toHaveLength(13);
+  });
+
+  it('bagian Catat tanpa jurnal manual dan aset tetap', () => {
+    const labels = menuSections('CONSIGNOR').flatMap((section) =>
+      section.links.map((l) => l.label),
+    );
+    expect(labels).not.toContain('Jurnal manual');
+    expect(labels).not.toContain('Aset tetap');
+    expect(menuSections('STORE').map((section) => section.title)).toContain('Laporan pembukuan');
   });
 });

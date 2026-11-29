@@ -106,3 +106,4 @@ Modul lain hanya memanggil port `Journal` miliknya di transaksi peristiwa. `asse
 - Selisih kiriman Surat Jalan tetap di 1304 sampai ada jurnal manual.
 - Kelebihan bayar dan saldo kredit (2103, 1203), tutup selisih (7102).
 - Jurnal umum memakai paginasi kursor.
+- Menu Ringkasan buku: bagian Catat tidak lagi memuat Jurnal manual (tetap dari Jurnal umum) dan Aset tetap (halamannya tetap ada). Bagian laporan berjudul "Laporan pembukuan" agar berbeda dari menu Laporan di bilah samping. Buku besar menerapkan akun dan tanggal langsung saat diubah.

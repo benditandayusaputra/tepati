@@ -243,6 +243,7 @@ export interface ShoppingLine {
   line_total: number;
   approval_total: number | null;
   approval_due_at: string | null;
+  note: string;
 }
 
 export interface ShoppingView {

@@ -359,7 +359,7 @@ func (q *Queries) SetSessionStatus(ctx context.Context, arg SetSessionStatusPara
 const shoppingLines = `-- name: ShoppingLines :many
 SELECT l.id, l.order_id, o.number AS order_number, o.status AS order_status, u.full_name AS buyer_name,
     COALESCE(c.place, '')::text AS place, l.name, l.qty, l.cap, l.status, l.bought_qty, l.line_total,
-    l.approval_total, l.approval_due_at
+    l.approval_total, l.approval_due_at, l.note
 FROM jastip_order_lines l
 JOIN jastip_orders o ON o.id = l.order_id
 JOIN users u ON u.id = o.buyer_user_id
@@ -383,6 +383,7 @@ type ShoppingLinesRow struct {
 	LineTotal     int64
 	ApprovalTotal *int64
 	ApprovalDueAt *time.Time
+	Note          string
 }
 
 func (q *Queries) ShoppingLines(ctx context.Context, sessionID uuid.UUID) ([]ShoppingLinesRow, error) {
@@ -409,6 +410,7 @@ func (q *Queries) ShoppingLines(ctx context.Context, sessionID uuid.UUID) ([]Sho
 			&i.LineTotal,
 			&i.ApprovalTotal,
 			&i.ApprovalDueAt,
+			&i.Note,
 		); err != nil {
 			return nil, err
 		}

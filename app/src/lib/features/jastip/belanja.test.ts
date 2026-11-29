@@ -18,6 +18,7 @@ function line(id: string, overrides: Partial<ShoppingLine>): ShoppingLine {
     line_total: 0,
     approval_total: null,
     approval_due_at: null,
+    note: '',
     ...overrides,
   };
 }

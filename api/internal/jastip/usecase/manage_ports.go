@@ -87,6 +87,7 @@ type ShoppingLine struct {
 	Qty, BoughtQty, Cap, LineTotal                           int64
 	ApprovalTotal                                            *int64
 	ApprovalDueAt                                            *time.Time
+	Note                                                     string
 }
 
 type PaymentRow struct {

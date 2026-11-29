@@ -70,7 +70,7 @@ ORDER BY o.agreed_at DESC, o.number;
 -- name: ShoppingLines :many
 SELECT l.id, l.order_id, o.number AS order_number, o.status AS order_status, u.full_name AS buyer_name,
     COALESCE(c.place, '')::text AS place, l.name, l.qty, l.cap, l.status, l.bought_qty, l.line_total,
-    l.approval_total, l.approval_due_at
+    l.approval_total, l.approval_due_at, l.note
 FROM jastip_order_lines l
 JOIN jastip_orders o ON o.id = l.order_id
 JOIN users u ON u.id = o.buyer_user_id

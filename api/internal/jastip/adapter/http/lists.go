@@ -63,6 +63,7 @@ type shoppingLineView struct {
 	LineTotal     int64      `json:"line_total"`
 	ApprovalTotal *int64     `json:"approval_total"`
 	ApprovalDueAt *time.Time `json:"approval_due_at"`
+	Note          string     `json:"note"`
 }
 
 type shoppingView struct {

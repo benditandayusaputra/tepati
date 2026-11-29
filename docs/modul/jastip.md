@@ -95,12 +95,12 @@ Pemesan mengulas pesanan `COMPLETED` sampai 30 hari setelah diterima, dan bisa m
 
 - `GET /jastip/orders`: semua pesanan semua sesi milik jastiper, dengan jumlah pembayaran menunggu dan bagian dana titipan per pesanan (`held`, predikat sama dengan `HeldFunds`).
 - `GET /jastip/money`: wajib dikembalikan (dari `refundsOwed` ringkasan), semua pembayaran dan pengembalian, dan pesanan yang memakai dana titipan.
-- `GET /jastip/sessions/:id/shopping`: baris pesanan `ACTIVE` sampai `COMPLETED` per tempat dan barang, dengan jendela Nota Belanja (`domain.ShoppingWindowOpen`, BR-JST-35).
+- `GET /jastip/sessions/:id/shopping`: baris pesanan `ACTIVE` sampai `COMPLETED` per tempat dan barang beserta catatan baris (alasan Tidak tersedia, tampil di kartu baris belanja), dengan jendela Nota Belanja (`domain.ShoppingWindowOpen`, BR-JST-35).
 - `GET /jastip/my-orders`: semua pesanan pemesan dalam bentuk `RunningOrder` ringkasan beranda.
 
 ## Halaman
 
-`/app/jastip` meneruskan jastiper ke `/app/jastip/sesi` dan pengguna lain ke `/app/jastip/pesanan`. Jastiper: `/app/jastip/sesi`, `/app/jastip/sesi/baru`, `/app/jastip/sesi/[id]`, `/app/jastip/sesi/[id]/ubah`, `/app/jastip/sesi/[id]/belanja`, `/app/jastip/belanja`, `/app/jastip/pesanan`, `/app/jastip/uang`. Bersama: `/app/jastip/pesanan/[id]`. Publik: `/jastip` (dengan saringan di alamat), `/jastip/[kode]`, `/j/[slug]`. Halaman daftar memuat data sambil menampilkan kerangka; halaman ber-ID memuat dulu agar ID orang lain tetap 404.
+`/app/jastip` meneruskan jastiper ke `/app/jastip/sesi` dan pengguna lain ke `/app/jastip/pesanan`. Jastiper: `/app/jastip/sesi`, `/app/jastip/sesi/baru`, `/app/jastip/sesi/[id]`, `/app/jastip/sesi/[id]/ubah`, `/app/jastip/sesi/[id]/belanja`, `/app/jastip/pesanan`, `/app/jastip/uang`. Bersama: `/app/jastip/pesanan/[id]`. Publik: `/jastip` (dengan saringan di alamat), `/jastip/[kode]`, `/j/[slug]`. Halaman Belanja digabung ke Sesi: tab Berjalan mendahulukan sesi yang sedang belanja. Halaman daftar memuat data sambil menampilkan kerangka; halaman ber-ID memuat dulu agar ID orang lain tetap 404.
 
 ## Uji
 

@@ -41,6 +41,9 @@
       {formatDateTimeInZone(line.approval_due_at, timezone)}.
     </p>
   {/if}
+  {#if line.status === 'UNAVAILABLE' && line.note}
+    <p class="text-kecil text-tinta-redup">Alasan: {line.note}.</p>
+  {/if}
   {#if isOpen}
     <CatatBelanja
       lineID={line.id}

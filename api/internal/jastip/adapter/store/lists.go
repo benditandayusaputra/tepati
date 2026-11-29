@@ -28,7 +28,7 @@ func (r repository) ShoppingLines(ctx context.Context, sessionID uuid.UUID) ([]u
 		lines = append(lines, usecase.ShoppingLine{
 			ID: row.ID, OrderID: row.OrderID, OrderNumber: row.OrderNumber, OrderStatus: row.OrderStatus, BuyerName: row.BuyerName,
 			Place: row.Place, Name: row.Name, Status: row.Status, Qty: int64(row.Qty), BoughtQty: int64(row.BoughtQty), Cap: row.Cap,
-			LineTotal: row.LineTotal, ApprovalTotal: row.ApprovalTotal, ApprovalDueAt: row.ApprovalDueAt,
+			LineTotal: row.LineTotal, ApprovalTotal: row.ApprovalTotal, ApprovalDueAt: row.ApprovalDueAt, Note: row.Note,
 		})
 	}
 	return lines, wrap(err, "shopping lines")

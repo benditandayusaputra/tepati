@@ -96,6 +96,11 @@ func TestBR_JST_46_AlurG_OverdueRefundFreezesSessions(t *testing.T) {
 	if view.Order.Bill == nil || view.Order.Bill.Total != 0 || view.RefundOwed != 127_000 || view.Order.Lines[0].Status != domain.LineUnavailable {
 		t.Fatalf("after undecided: bill %+v owed %d", view.Order.Bill, view.RefundOwed)
 	}
+	shopping, err := h.jastip.ShoppingList(h.ctx, h.jastiper, h.session)
+	h.must(err)
+	if shopping.Lines[0].Status != domain.LineUnavailable || shopping.Lines[0].Note == "" {
+		t.Fatalf("shopping line keeps the unavailable reason, got %+v", shopping.Lines[0])
+	}
 	h.clock.Set(h.clock.Now().Add(domain.RefundWindow))
 	h.must(h.jastip.RefundDue(h.ctx, orderID))
 	h.clock.Set(h.clock.Now().Add(domain.FreezeAfter))

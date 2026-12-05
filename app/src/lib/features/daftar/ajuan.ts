@@ -1,11 +1,12 @@
 import { formatDate } from '#lib/domain/dates.ts';
+import type { Role } from '#lib/features/navigasi/roles.ts';
 import { PROPOSAL_STATUS } from '#lib/features/titip/labels.ts';
 import type { ProposalSummary } from '#lib/features/titip/types.ts';
 import { toneOn } from '#lib/ui/cell-tone.ts';
 import { choiceField, searchField, statusField } from './fields';
 import { businessEmpty } from './kosong';
 import { PROPOSAL_DIRECTION } from './labels';
-import type { FilterField, ListView } from './types';
+import type { FilterField, LinkAction, ListView } from './types';
 
 export const PROPOSAL_FILTERS = ['q', 'arah', 'status'] as const;
 
@@ -50,11 +51,19 @@ export const PROPOSAL_FIELDS: FilterField[] = [
   statusField(PROPOSAL_STATUS),
 ];
 
+const FIND_STORE: LinkAction = { label: 'Cari toko', href: '/cari/toko' };
+const FIND_CONSIGNOR: LinkAction = { label: 'Cari penitip', href: '/cari/penitip' };
+
+export const PROPOSAL_FIND: Partial<Record<Role, LinkAction>> = {
+  penitip: FIND_STORE,
+  toko: FIND_CONSIGNOR,
+};
+
 export const PROPOSAL_EMPTY = businessEmpty({
   penitip: {
     message: 'Belum ada ajuan.',
     illustration: 'IL-02',
-    action: { label: 'Cari toko', href: '/cari/toko' },
+    action: FIND_STORE,
   },
   toko: {
     message: 'Belum ada ajuan.',

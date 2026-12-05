@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MovementLine } from '#lib/domain/stok.ts';
 import type { DropSummary, SettlementSummary } from '#lib/features/titip/records.ts';
 import type { Batch, Holding } from '#lib/features/titip/types.ts';
-import { PROPOSAL_EMPTY } from './ajuan';
+import { PROPOSAL_EMPTY, PROPOSAL_FIND } from './ajuan';
 import { DOCUMENT_EMPTY } from './dokumen';
 import { COUNT_EMPTY } from './hitung';
 import { MITRA_TAB_EMPTY, PARTNERSHIP_EMPTY } from './mitra';
@@ -148,5 +148,12 @@ describe('29.9 setiap keadaan kosong punya pesan dan satu ajakan', () => {
     expect(state.message.trim()).not.toBe('');
     expect(state.action.label.trim()).not.toBe('');
     expect(state.action.href).toMatch(/^[/?#]/);
+  });
+});
+
+describe('29.7 tombol cari di Ajuan mengikuti peran', () => {
+  it('penitip mencari toko, toko mencari penitip', () => {
+    expect(PROPOSAL_FIND.penitip).toEqual({ label: 'Cari toko', href: '/cari/toko' });
+    expect(PROPOSAL_FIND.toko).toEqual({ label: 'Cari penitip', href: '/cari/penitip' });
   });
 });

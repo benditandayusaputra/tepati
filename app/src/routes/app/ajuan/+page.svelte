@@ -1,7 +1,12 @@
 <script lang="ts">
   import KepalaHalaman from '#lib/ui/KepalaHalaman.svelte';
   import { isFiltered, rowsOf } from '#lib/domain/daftar.ts';
-  import { PROPOSAL_EMPTY, PROPOSAL_FIELDS, PROPOSAL_VIEW } from '#lib/features/daftar/ajuan.ts';
+  import {
+    PROPOSAL_EMPTY,
+    PROPOSAL_FIELDS,
+    PROPOSAL_FIND,
+    PROPOSAL_VIEW,
+  } from '#lib/features/daftar/ajuan.ts';
   import IsiDaftar from '#lib/features/daftar/IsiDaftar.svelte';
   import { isPartnerRole } from '#lib/features/daftar/kosong.ts';
   import SaringDaftar from '#lib/features/daftar/SaringDaftar.svelte';
@@ -12,6 +17,7 @@
   let { data }: PageProps = $props();
 
   const PATH = '/app/ajuan';
+  let find = $derived(PROPOSAL_FIND[data.role]);
 </script>
 
 <svelte:head>
@@ -26,7 +32,7 @@
   description="Penawaran syarat titip jual yang dikirim dan diterima usaha Anda."
 >
   {#snippet actions()}
-    <Tombol href="/cari/toko" variant="garis">Cari toko</Tombol>
+    {#if find}<Tombol href={find.href} variant="garis">{find.label}</Tombol>{/if}
   {/snippet}
 </KepalaHalaman>
 

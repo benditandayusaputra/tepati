@@ -74,7 +74,7 @@
         {item.productName}
       </label>
       {#if item.isIncluded}
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-3 tablet:grid-cols-3">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
           <Pilihan
             label="Model {item.productName}"
             name="model"

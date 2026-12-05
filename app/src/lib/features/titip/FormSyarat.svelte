@@ -57,11 +57,7 @@
 
 <fieldset class="flex flex-col gap-4">
   <legend class="text-judul-kartu font-bold">Syarat umum</legend>
-  <div
-    class="grid grid-cols-[minmax(0,1fr)] gap-4 {showsCutoffs
-      ? 'tablet:grid-cols-2'
-      : 'tablet:grid-cols-3'}"
-  >
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-start gap-4">
     <div class="flex flex-col gap-3">
       <Pilihan
         label="Jadwal setor"

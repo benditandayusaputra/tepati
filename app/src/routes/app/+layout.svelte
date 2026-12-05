@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import BilahSamping from '#lib/features/navigasi/BilahSamping.svelte';
   import KepalaAplikasi from '#lib/features/navigasi/KepalaAplikasi.svelte';
@@ -8,6 +9,7 @@
     currentPlace,
     isMenuPage,
     NAVIGATION,
+    pageTitleOf,
     ROLE_LABEL,
   } from '#lib/features/navigasi/roles.ts';
   import { INBOX_PATH } from '#lib/features/pemberitahuan/inbox.ts';
@@ -20,13 +22,23 @@
   const HOME_PATH = '/app';
   const outbox = provideOutbox();
   let isMoreOpen = $state(false);
+  let pageTitle = $state('');
+
+  afterNavigate(() => {
+    pageTitle = pageTitleOf(document.title);
+  });
 
   let navigation = $derived(NAVIGATION[data.role]);
   let place = $derived(currentPlace(navigation.groups, page.url.pathname));
   let backHref = $derived(
     isMenuPage(place, page.url.pathname) ? null : (place?.item.href ?? HOME_PATH),
   );
-  let workspaceName = $derived(data.organization?.name ?? data.user.fullName);
+  let workspaceName = $derived(data.organization?.name ?? 'Daftarkan usaha');
+  let workspaceHint = $derived(
+    data.organization
+      ? `Ruang kerja ${ROLE_LABEL[data.role].toLowerCase()}`
+      : 'Buka toko, titip jual, atau jastip',
+  );
   let workspaceHref = $derived(data.organization ? '/app/usaha' : '/app/usaha/baru');
 
   $effect(() => {
@@ -43,7 +55,7 @@
     currentHref={place?.item.href}
     {workspaceName}
     {workspaceHref}
-    roleLabel={ROLE_LABEL[data.role]}
+    {workspaceHint}
   />
 </div>
 <div class="min-h-dvh pb-28 laptop:pb-0 laptop:pl-[264px] print:min-h-0 print:pb-0 print:pl-0">
@@ -51,6 +63,7 @@
     <KepalaAplikasi
       {place}
       {backHref}
+      {pageTitle}
       waiting={outbox.waiting}
       fullName={data.user.fullName}
       email={data.user.email}

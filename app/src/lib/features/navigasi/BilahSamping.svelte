@@ -8,11 +8,11 @@
     groups: NavGroup[];
     currentHref: string | undefined;
     workspaceName: string;
-    roleLabel: string;
+    workspaceHint: string;
     workspaceHref: string;
   }
 
-  let { groups, currentHref, workspaceName, roleLabel, workspaceHref }: Props = $props();
+  let { groups, currentHref, workspaceName, workspaceHint, workspaceHref }: Props = $props();
   let sidebar: HTMLElement | undefined = $state();
 
   $effect(() => {
@@ -37,7 +37,7 @@
     </span>
     <span class="min-w-0 flex-1">
       <span class="block truncate leading-5 font-bold">{workspaceName}</span>
-      <span class="block text-kecil text-karbon-lembut">Ruang kerja {roleLabel.toLowerCase()}</span>
+      <span class="block text-kecil text-karbon-lembut">{workspaceHint}</span>
     </span>
     <Ikon name="panah-kanan" size={18} />
   </a>

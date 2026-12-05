@@ -44,7 +44,7 @@ const INCOMING: NavItem = { label: 'Pesanan', href: '/app/jastip/pesanan', icon:
 const MONEY: NavItem = { label: 'Uang', href: '/app/jastip/uang', icon: 'dompet' };
 const NEW_SESSION: NavItem = { label: 'Buka sesi', href: '/app/jastip/sesi/baru', icon: 'tambah' };
 const ORDERS: NavItem = { label: 'Pesanan saya', href: '/app/jastip/pesanan', icon: 'struk' };
-const FIND_JASTIP: NavItem = { label: 'Cari jastip', href: '/cari/jastip', icon: 'keranjang' };
+const FIND_JASTIP: NavItem = { label: 'Cari jastip', href: '/app/jastip/cari', icon: 'keranjang' };
 const REPORTS: NavItem = { label: 'Laporan', href: '/app/laporan', icon: 'laporan' };
 
 const LEDGER: NavGroup = {
@@ -152,6 +152,14 @@ export function currentPlace(groups: NavGroup[], pathname: string): CurrentPlace
 export function isMenuPage(place: CurrentPlace | null, pathname: string): boolean {
   if (!place) return false;
   return [place.item.href, ...(place.item.alsoMatches ?? [])].includes(pathname);
+}
+
+const TITLE_SUFFIX = ': Tepati';
+
+export function pageTitleOf(documentTitle: string): string {
+  return documentTitle.endsWith(TITLE_SUFFIX)
+    ? documentTitle.slice(0, -TITLE_SUFFIX.length)
+    : documentTitle;
 }
 
 export function isCurrentItem(item: NavItem, pathname: string, groups: NavGroup[]): boolean {

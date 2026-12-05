@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAVIGATION, currentPlace, isMenuPage, roleOf, type Role } from './roles';
+import { NAVIGATION, currentPlace, isMenuPage, pageTitleOf, roleOf, type Role } from './roles';
 
 const ROLES: Role[] = ['penitip', 'toko', 'jastiper', 'pemesan'];
 const EXISTING_ROUTES = [
@@ -34,6 +34,7 @@ const EXISTING_ROUTES = [
   '/cari/toko',
   '/cari/penitip',
   '/cari/jastip',
+  '/app/jastip/cari',
 ];
 
 describe('29.7 navigasi per peran', () => {
@@ -155,5 +156,20 @@ describe('29.7 tombol kembali di halaman yang bukan halaman menu', () => {
     for (const pathname of ['/app/setoran/abc', '/app/hitung/baru', '/app/antar', '/app/catat']) {
       expect(menuPage(pathname), pathname).toBe(false);
     }
+  });
+});
+
+describe('29.7 judul halaman di kepala aplikasi', () => {
+  it('mengambil judul halaman tanpa nama aplikasi', () => {
+    expect(pageTitleOf('Profil usaha: Tepati')).toBe('Profil usaha');
+    expect(pageTitleOf('Buku Besar: Tepati')).toBe('Buku Besar');
+    expect(pageTitleOf('Tepati')).toBe('Tepati');
+  });
+});
+
+describe('29.7 pemesan mencari jastip tanpa keluar dari ruang kerja', () => {
+  it('Cari jastip menaut ke halaman di dalam aplikasi', () => {
+    const groups = NAVIGATION.pemesan.groups;
+    expect(currentPlace(groups, '/app/jastip/cari')?.item.label).toBe('Cari jastip');
   });
 });

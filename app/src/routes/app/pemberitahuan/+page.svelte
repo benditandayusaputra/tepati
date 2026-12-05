@@ -6,7 +6,6 @@
   import SaringPemberitahuan from '#lib/features/pemberitahuan/SaringPemberitahuan.svelte';
   import { ActionState, type ActionRequest } from '#lib/features/titip/action.svelte.ts';
   import type { AppNotification } from '#lib/features/titip/records.ts';
-  import Ikon from '#lib/ui/Ikon.svelte';
   import KeadaanKosong from '#lib/ui/KeadaanKosong.svelte';
   import { useToasts } from '#lib/ui/toast.svelte.ts';
   import Tombol from '#lib/ui/Tombol.svelte';
@@ -46,20 +45,11 @@
 </svelte:head>
 
 <div class="flex flex-wrap items-end justify-between gap-3">
-  <div class="flex items-start gap-2">
-    <a
-      href="/app"
-      aria-label="Kembali"
-      class="-ml-2 inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-kontrol text-tinta no-underline hover:bg-karbon-lembut"
-    >
-      <Ikon name="kembali" />
-    </a>
-    <div>
-      <h1 class="text-judul font-extrabold">Pemberitahuan</h1>
-      <p class="mt-1 text-tinta-redup angka">
-        {inbox.unread > 0 ? `${inbox.unread} belum dibaca` : 'Semua sudah dibaca.'}
-      </p>
-    </div>
+  <div>
+    <h1 class="text-judul font-extrabold">Pemberitahuan</h1>
+    <p class="mt-1 text-tinta-redup angka">
+      {inbox.unread > 0 ? `${inbox.unread} belum dibaca` : 'Semua sudah dibaca.'}
+    </p>
   </div>
   {#if inbox.unread > 0}
     <Tombol variant="garis" isBusy={action.isBusy} onclick={markAllRead}>

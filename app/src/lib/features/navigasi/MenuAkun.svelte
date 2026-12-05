@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { afterNavigate } from '$app/navigation';
   import { LOGOUT_PROMPT } from '#lib/features/akun/logout.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
   import type { IconName } from '#lib/ui/ikon.ts';
@@ -18,6 +19,11 @@
   const uid = $props.id();
   const confirmation = useConfirmation();
   const menuID = `${uid}-menu-akun`;
+  let menu: HTMLElement | undefined = $state();
+
+  afterNavigate(() => {
+    if (menu?.matches(':popover-open')) menu.hidePopover();
+  });
 
   let links: { href: string; label: string; icon: IconName }[] = $derived([
     { href: workspaceHref, label: workspaceName, icon: 'toko' },
@@ -47,6 +53,7 @@
   <span class="sr-only hp:not-sr-only hp:max-w-[160px] hp:truncate">{fullName}</span>
 </button>
 <div
+  bind:this={menu}
   id={menuID}
   popover
   class="inset-auto top-[68px] right-3 m-0 w-[min(300px,calc(100vw-24px))] rounded-kartu border border-garis-tipis bg-lembar p-2 text-tinta shadow-lembar"

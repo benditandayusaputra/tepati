@@ -10,6 +10,7 @@
   interface Props {
     place: CurrentPlace | null;
     backHref: string | null;
+    pageTitle: string;
     waiting: number;
     fullName: string;
     email: string;
@@ -23,6 +24,7 @@
   let {
     place,
     backHref,
+    pageTitle,
     waiting,
     fullName,
     email,
@@ -32,6 +34,7 @@
     notificationPreview,
     isInboxCurrent,
   }: Props = $props();
+  let subpageTitle = $derived(backHref && pageTitle !== place?.item.label ? pageTitle : '');
 </script>
 
 <header
@@ -39,8 +42,10 @@
 >
   {#if backHref}
     <TombolKembali fallbackHref={backHref} />
+    <p class="min-w-0 truncate text-[15px] font-bold laptop:hidden">{pageTitle}</p>
+  {:else}
+    <div class="laptop:hidden"><Merek href="/app" /></div>
   {/if}
-  <div class="laptop:hidden"><Merek href="/app" /></div>
   {#if place}
     <nav aria-label="Lokasi" class="hidden min-w-0 items-center gap-3 laptop:flex">
       <span
@@ -51,13 +56,19 @@
       <ol class="flex min-w-0 items-center gap-2 text-[15px]">
         <li class="text-tinta-redup">{place.group}</li>
         <li aria-hidden="true" class="text-tinta-redup"><Ikon name="panah-kanan" size={16} /></li>
-        <li class="truncate font-bold">
+        <li class="truncate {subpageTitle ? '' : 'font-bold'}">
           <a href={place.item.href} class="text-tinta no-underline">
             {place.item.label}
           </a>
         </li>
+        {#if subpageTitle}
+          <li aria-hidden="true" class="text-tinta-redup"><Ikon name="panah-kanan" size={16} /></li>
+          <li aria-current="page" class="truncate font-bold">{subpageTitle}</li>
+        {/if}
       </ol>
     </nav>
+  {:else if backHref}
+    <p class="hidden min-w-0 truncate text-[15px] font-bold laptop:block">{pageTitle}</p>
   {/if}
   <div class="ml-auto flex items-center gap-1.5">
     {#if waiting > 0}

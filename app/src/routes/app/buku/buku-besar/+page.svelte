@@ -66,11 +66,11 @@
         <caption class="sr-only">Mutasi {label}</caption>
         <thead>
           <tr class="text-left text-tinta-redup">
-            <th scope="col" class="py-1 pr-3">Tanggal</th>
-            <th scope="col" class="py-1 pr-3">Jurnal</th>
-            <th scope="col" class="py-1 pr-3">Keterangan</th>
-            <th scope="col" class="py-1 pr-3 text-right">Debit</th>
-            <th scope="col" class="py-1 pr-3 text-right">Kredit</th>
+            <th scope="col" class="py-1 pr-6">Tanggal</th>
+            <th scope="col" class="py-1 pr-6">Jurnal</th>
+            <th scope="col" class="py-1 pr-6">Keterangan</th>
+            <th scope="col" class="py-1 pr-6 text-right">Debit</th>
+            <th scope="col" class="py-1 pr-6 text-right">Kredit</th>
             <th scope="col" class="py-1 text-right">Saldo</th>
           </tr>
         </thead>

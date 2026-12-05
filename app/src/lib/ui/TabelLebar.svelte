@@ -33,7 +33,7 @@
           <th
             scope="col"
             aria-sort={isSortable && sort?.key === column.key ? sort.direction : undefined}
-            class="py-1 pr-3 font-semibold text-tinta-redup {column.isNumeric
+            class="py-1 pr-6 font-semibold text-tinta-redup last:pr-0 {column.isNumeric
               ? 'text-right'
               : 'text-left'}"
           >
@@ -64,8 +64,8 @@
         <tr>
           {#each columns as column, index (column.key)}
             <td
-              class="border-t border-garis-tipis py-2.5 pr-3 {column.isNumeric
-                ? 'text-right angka'
+              class="border-t border-garis-tipis py-2.5 pr-6 last:pr-0 {column.isNumeric
+                ? 'text-right whitespace-nowrap angka'
                 : ''} {toneClassOf(row, column.key)}"
             >
               {#if index === 0}

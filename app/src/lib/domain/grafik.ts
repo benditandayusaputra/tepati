@@ -63,6 +63,7 @@ const WHOLE_PERCENT = 100;
 const COLUMN_SHARE = 0.64;
 const HALF = 0.5;
 const TENTHS = 10;
+const TOOLTIP_EDGE = 0.2;
 const DEFAULT_SHARE_HEADER = 'Bagian';
 
 export function axisOf(values: number[]): Axis {
@@ -93,6 +94,19 @@ export function columnsOf(points: ChartPoint[], axis: Axis): Column[] {
       height,
     };
   });
+}
+
+export type TooltipAnchor = 'start' | 'center' | 'end';
+
+export function pointIndexAt(ratio: number, count: number): number {
+  return Math.min(Math.max(Math.floor(ratio * count), 0), count - 1);
+}
+
+export function tooltipAnchorOf(index: number, count: number): TooltipAnchor {
+  const centre = (index + HALF) / count;
+  if (centre < TOOLTIP_EDGE) return 'start';
+  if (centre > 1 - TOOLTIP_EDGE) return 'end';
+  return 'center';
 }
 
 export function arcsOf(slices: DonutSlice[], circumference: number, gap: number): Arc[] {

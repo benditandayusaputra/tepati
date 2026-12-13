@@ -6,6 +6,8 @@ import {
   columnSummary,
   columnsOf,
   percentOf,
+  pointIndexAt,
+  tooltipAnchorOf,
   shareSummary,
   sharePercents,
   shareTable,
@@ -171,5 +173,28 @@ describe('NFR-12 grafik punya tabel setara', () => {
     expect(percentOf(1, 3)).toBe(33.3);
     expect(percentOf(5, 4)).toBe(100);
     expect(percentOf(-5, 4)).toBe(0);
+  });
+});
+
+describe('FR-RPT-05 titik grafik yang disorot', () => {
+  it.each([
+    { ratio: 0, count: 7, index: 0 },
+    { ratio: 0.5, count: 7, index: 3 },
+    { ratio: 0.99, count: 7, index: 6 },
+    { ratio: 1, count: 7, index: 6 },
+    { ratio: -0.2, count: 7, index: 0 },
+    { ratio: 1.3, count: 30, index: 29 },
+  ])('posisi $ratio dari lebar memilih titik $index', ({ ratio, count, index }) => {
+    expect(pointIndexAt(ratio, count)).toBe(index);
+  });
+
+  it.each([
+    { index: 0, count: 30, anchor: 'start' },
+    { index: 15, count: 30, anchor: 'center' },
+    { index: 29, count: 30, anchor: 'end' },
+    { index: 3, count: 7, anchor: 'center' },
+    { index: 0, count: 1, anchor: 'center' },
+  ])('keterangan titik $index dari $count menempel di $anchor', ({ index, count, anchor }) => {
+    expect(tooltipAnchorOf(index, count)).toBe(anchor);
   });
 });

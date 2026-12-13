@@ -47,7 +47,7 @@ export const PRODUCT_STOCK_VIEW: ListView<ProductStock> = {
   columns: [
     { key: 'produk', label: 'Produk' },
     { key: 'mitra', label: 'Mitra', isNumeric: true },
-    { key: 'sisa', label: 'Sisa', isNumeric: true },
+    { key: 'sisa', label: 'Sisa' },
     EXPIRY_COLUMN,
     STATUS_COLUMN,
   ],
@@ -72,7 +72,7 @@ export const PARTNER_STOCK_VIEW: ListView<Holding> = {
   columns: [
     { key: 'produk', label: 'Produk' },
     { key: 'mitra', label: 'Mitra' },
-    { key: 'sisa', label: 'Sisa', isNumeric: true },
+    { key: 'sisa', label: 'Sisa' },
     EXPIRY_COLUMN,
     STATUS_COLUMN,
   ],

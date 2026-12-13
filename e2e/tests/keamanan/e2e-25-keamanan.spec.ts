@@ -47,7 +47,7 @@ test(
     await expect(publicPage.getByRole('heading', { level: 1 })).toHaveText(IMAGE_PAYLOAD);
     await expect(publicPage.getByText(SCRIPT_PAYLOAD).first()).toBeVisible();
     await gotoReady(consignor.page, `/app/produk/${product.id}`);
-    await expect(consignor.page.getByText(IMAGE_PAYLOAD).first()).toBeVisible();
+    await expect(consignor.page.getByRole('main').getByText(IMAGE_PAYLOAD).first()).toBeVisible();
     for (const page of [publicPage, consignor.page]) {
       expect(await page.evaluate(() => '__serangan' in window)).toBe(false);
     }

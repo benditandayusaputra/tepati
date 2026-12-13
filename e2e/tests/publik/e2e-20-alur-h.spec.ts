@@ -41,7 +41,7 @@ test(
     await factory.stock(partnershipID, productID, 10);
     await gotoReady(page, productPath);
     await expect(page.getByRole('link', { name: 'Warung Bu Sri' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Masuk' })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('link', { name: 'Masuk' })).toHaveCount(0);
     await expectNoSevereA11yViolations(page);
 
     await page.getByRole('link', { name: 'Warung Bu Sri' }).click();

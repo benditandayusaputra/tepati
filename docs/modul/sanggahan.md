@@ -36,7 +36,7 @@ Akibat sanggahan diterapkan oleh modul pemilik catatan lewat antarmuka `Subject`
 ## Antarmuka
 
 - `/app/sanggahan` daftar, `/app/sanggahan/[id]` rincian dengan hitung mundur, riwayat putaran, tindakan sesuai giliran, dan Berita Acara.
-- `FormPenolakan` dipakai di halaman Hitung Sisa dan titipan. Halaman Setoran punya panel Tolak Setoran untuk penitip dan Sanggah Setoran untuk toko. Hitungan yang sudah lewat jendela 48 jam tampil "Hitungan ini sudah sesuai sejak {waktu}" (BR-STL-19).
+- `FormPenolakan` dipakai di halaman Hitung Sisa dan titipan. Form hanya menawarkan alasan yang punya baris usulan koreksi (`applicableReasons` di `subjects.ts`), jadi Hitung Sisa tanpa barang dikembalikan tidak menawarkan `RETURNED_QTY_WRONG` dan `RETURN_REASON_WRONG`. Halaman Setoran punya panel Tolak Setoran untuk penitip dan Sanggah Setoran untuk toko. Hitungan yang sudah lewat jendela 48 jam tampil "Hitungan ini sudah sesuai sejak {waktu}" (BR-STL-19).
 - Kotak Tugas memuat `DISPUTE_RESPOND`, `DISPUTE_WAITING`, dan `DISPUTE_ESCALATED`.
 - `GET /disputes` menerima `q` (nomor sanggahan, nomor catatan, nama mitra), `mitra`, `subjek`, `status` (`ACTIVE` untuk OPEN, COUNTERED, ESCALATED; `CLOSED` untuk enam status selesai; kelompok lain `OPTION_UNKNOWN`), `from`, `to` (tanggal dibuka di zona toko), dan `cursor`. Berhalaman 25 baris, setiap baris membawa `store_timezone` (FR-DSP-08). Kelompok ada di `dispute/domain/groups.go`. Aturan bersama di `daftar.md`.
 

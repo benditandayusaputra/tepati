@@ -1,7 +1,22 @@
 import type { CountDetail, DropDetail } from '#lib/features/titip/records.ts';
 import type { DisputeLine } from './types';
 
-export function countDisputeLines(count: CountDetail, reason: string): DisputeLine[] {
+export function applicableReasons(
+  reasons: Record<string, string>,
+  measures: Record<string, string>,
+  linesFor: (reason: string) => DisputeLine[],
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(reasons).filter(
+      ([reason]) => !Object.hasOwn(measures, reason) || linesFor(reason).length > 0,
+    ),
+  );
+}
+
+export function countDisputeLines(
+  count: Pick<CountDetail, 'lines'>,
+  reason: string,
+): DisputeLine[] {
   if (reason === 'REMAINING_QTY_WRONG') {
     return count.lines.map((line) => ({
       key: line.product_id,

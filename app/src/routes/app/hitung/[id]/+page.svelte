@@ -5,7 +5,7 @@
   import DaftarSanggahan from '#lib/features/sanggahan/DaftarSanggahan.svelte';
   import FormPenolakan from '#lib/features/sanggahan/FormPenolakan.svelte';
   import { COUNT_PROPOSAL_MEASURES } from '#lib/features/sanggahan/labels.ts';
-  import { countDisputeLines } from '#lib/features/sanggahan/subjects.ts';
+  import { applicableReasons, countDisputeLines } from '#lib/features/sanggahan/subjects.ts';
   import {
     COUNT_REJECTION_REASONS,
     COUNT_STATUS,
@@ -20,6 +20,10 @@
   let { data }: PageProps = $props();
   let count = $derived(data.count);
   let mark = $derived(stampOf(count.status));
+  let rejectionLinesFor = $derived((reason: string) => countDisputeLines(count, reason));
+  let rejectionReasons = $derived(
+    applicableReasons(COUNT_REJECTION_REASONS, COUNT_PROPOSAL_MEASURES, rejectionLinesFor),
+  );
   const action = new ActionState();
   const opensRejection = () => data.startRejecting;
   let isRejecting = $state(opensRejection());
@@ -113,9 +117,9 @@
         path="/counts/{count.id}/reject"
         documentNumber={count.number}
         timezone={count.store_timezone}
-        reasons={COUNT_REJECTION_REASONS}
+        reasons={rejectionReasons}
         measures={COUNT_PROPOSAL_MEASURES}
-        linesFor={(reason) => countDisputeLines(count, reason)}
+        linesFor={rejectionLinesFor}
         onCancel={() => (isRejecting = false)}
       />
     {:else if !count.settlement_id}

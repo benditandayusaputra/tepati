@@ -2,22 +2,19 @@
   import PratinjauPemberitahuan from '#lib/features/pemberitahuan/PratinjauPemberitahuan.svelte';
   import type { NotificationPreview } from '#lib/features/pemberitahuan/preview.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
-  import Tombol from '#lib/ui/Tombol.svelte';
-  import { NotificationStream } from './stream.svelte';
+  import type { NotificationStream } from './stream.svelte';
 
   interface Props {
     preview: NotificationPreview;
     isCurrent: boolean;
+    stream: NotificationStream;
   }
 
-  let { preview, isCurrent }: Props = $props();
-  const stream = new NotificationStream();
+  let { preview, isCurrent, stream }: Props = $props();
   const uid = $props.id();
   const panelID = `${uid}-pemberitahuan`;
   let isOpen = $state(false);
   let unread = $derived(stream.unread || preview.unread);
-
-  $effect(() => stream.start());
 </script>
 
 <button
@@ -41,16 +38,3 @@
   {/if}
 </button>
 <PratinjauPemberitahuan id={panelID} items={preview.items} {unread} bind:isOpen />
-
-{#if stream.urgent}
-  <div
-    role="alert"
-    class="fixed inset-x-3 top-20 z-30 flex flex-wrap items-center justify-between gap-3 rounded-kartu bg-cap-merah px-4 py-3 text-putih shadow-angkat laptop:right-8 laptop:left-[296px]"
-  >
-    <span class="font-bold">{stream.urgent.title}</span>
-    <span class="flex gap-2">
-      <Tombol href={stream.urgent.link} variant="garis">Lihat</Tombol>
-      <Tombol variant="garis" onclick={() => stream.dismiss()}>Tutup</Tombol>
-    </span>
-  </div>
-{/if}

@@ -54,10 +54,11 @@ test(
     await expect(page.getByRole('status')).toHaveText(/Pengumuman PT-\d{6}-0001 tersimpan/);
     await expect(page.getByText('Sagu Lani: Tepat waktu')).toBeVisible();
 
-    await expect(consignor.page.getByRole('alert')).toContainText(
-      'Kios Mama Yosina mengumumkan tutup',
-      { timeout: 3000 },
-    );
+    const banner = consignor.page.getByRole('alert');
+    await expect(banner).toContainText('Kios Mama Yosina mengumumkan tutup', { timeout: 3000 });
+    const bannerBox = await banner.boundingBox();
+    const titleBox = await consignor.page.getByRole('heading', { level: 1 }).first().boundingBox();
+    expect(titleBox?.y ?? 0).toBeGreaterThanOrEqual((bannerBox?.y ?? 0) + (bannerBox?.height ?? 0));
     await consignor.page.reload();
     await expect(consignor.page.getByText(/, Batal karena toko tutup$/)).toBeVisible();
 

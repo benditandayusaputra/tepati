@@ -3,7 +3,10 @@
     filterRows,
     nextSort,
     pageOf,
+    sortChoiceOf,
+    sortFromChoice,
     sortRows,
+    type SortDirection,
     type TableColumn,
     type TableRow,
     type TableSort,
@@ -12,6 +15,7 @@
   import type { IconName } from './ikon';
   import Isian from './Isian.svelte';
   import KeadaanKosong from './KeadaanKosong.svelte';
+  import Pilihan from './Pilihan.svelte';
   import TabelHalaman from './TabelHalaman.svelte';
   import TabelKartu from './TabelKartu.svelte';
   import TabelLebar from './TabelLebar.svelte';
@@ -19,6 +23,9 @@
   const DEFAULT_PAGE_SIZE = 10;
   const NARROW_COLUMNS = 3;
   const NO_MATCH = 'Tidak ada yang cocok dengan pencarian.';
+  const SORT_LABEL = 'Urutkan';
+  const SORT_DEFAULT = 'Urutan awal';
+  const SORT_WORDS: Record<SortDirection, string> = { ascending: 'naik', descending: 'turun' };
 
   interface Props {
     caption: string;
@@ -53,6 +60,14 @@
   let filtered = $derived(filterRows(rows, query));
   let current = $derived(pageOf(sortRows(filtered, sort), page, pageSize));
   let isNarrow = $derived(columns.length <= NARROW_COLUMNS);
+  let sortOptions = $derived(
+    columns.flatMap((column) =>
+      (['ascending', 'descending'] as const).map((direction) => ({
+        value: sortChoiceOf({ key: column.key, direction }),
+        label: `${column.label} ${SORT_WORDS[direction]}`,
+      })),
+    ),
+  );
 
   function search(next: string) {
     query = next;
@@ -61,6 +76,11 @@
 
   function changeSort(key: string) {
     sort = nextSort(sort, key);
+    page = 1;
+  }
+
+  function chooseSort(choice: string) {
+    sort = sortFromChoice(choice, columns);
     page = 1;
   }
 </script>
@@ -99,7 +119,16 @@
         {thumbnailIcon}
       />
     </div>
-    <div class="tablet:hidden">
+    <div class="flex flex-col gap-3 tablet:hidden">
+      {#if isSortable}
+        <Pilihan
+          name="urut-{id}"
+          label={SORT_LABEL}
+          placeholder={SORT_DEFAULT}
+          options={sortOptions}
+          bind:value={() => sortChoiceOf(sort), (next: string) => chooseSort(next)}
+        />
+      {/if}
       <TabelKartu {caption} {columns} rows={current.rows} {thumbnailIcon} />
     </div>
   {/if}

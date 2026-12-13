@@ -22,6 +22,7 @@
     descending: 'rotate-90',
   };
   const SORT_ICON_SIZE = 16;
+  const SORT_HINT_SIZE = 12;
 </script>
 
 <div class="-mx-1.5 overflow-x-auto px-1.5 pt-0.5">
@@ -48,6 +49,15 @@
                 {#if sort?.key === column.key}
                   <span class="inline-flex {SORT_ICON_TURN[sort.direction]}">
                     <Ikon name="panah-kanan" size={SORT_ICON_SIZE} />
+                  </span>
+                {:else}
+                  <span class="inline-flex flex-col opacity-50">
+                    <span class="-mb-1 inline-flex {SORT_ICON_TURN.ascending}">
+                      <Ikon name="panah-kanan" size={SORT_HINT_SIZE} />
+                    </span>
+                    <span class="inline-flex {SORT_ICON_TURN.descending}">
+                      <Ikon name="panah-kanan" size={SORT_HINT_SIZE} />
+                    </span>
                   </span>
                 {/if}
                 {column.label}

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { filterRows, nextSort, pageOf, sortRows, type TableRow } from './tabel';
+import {
+  filterRows,
+  nextSort,
+  pageOf,
+  sortFromChoice,
+  sortRows,
+  sortChoiceOf,
+  type TableRow,
+} from './tabel';
 
 function rowOf(name: string, sold: number): TableRow {
   return {
@@ -85,4 +93,28 @@ describe('FR-RPT-02 tabel laporan: cari, halaman, dan arah urut', () => {
       direction: 'ascending',
     });
   });
+});
+
+describe('FR-RPT-02 tabel kartu: urut lewat pilihan', () => {
+  const COLUMNS = [
+    { key: 'produk', label: 'Produk' },
+    { key: 'sisa', label: 'Sisa' },
+  ];
+
+  it('urutan menjadi nilai pilihan dan kembali utuh', () => {
+    const sort = { key: 'sisa', direction: 'descending' } as const;
+    expect(sortFromChoice(sortChoiceOf(sort), COLUMNS)).toEqual(sort);
+  });
+
+  it('tanpa urutan memakai pilihan kosong', () => {
+    expect(sortChoiceOf(null)).toBe('');
+    expect(sortFromChoice('', COLUMNS)).toBeNull();
+  });
+
+  it.each(['harga|ascending', 'sisa|acak', 'sisa'])(
+    'pilihan tak dikenal %s diabaikan',
+    (choice) => {
+      expect(sortFromChoice(choice, COLUMNS)).toBeNull();
+    },
+  );
 });

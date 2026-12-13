@@ -140,3 +140,21 @@ describe('FR-PRT-01 foto mini di baris tabel', () => {
     expect(body).not.toContain('size-10');
   });
 });
+
+describe('FR-RPT-02 tabel kartu di HP bisa diurutkan', () => {
+  it('tampilan kartu HP punya pilihan urut untuk setiap kolom dan arah', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Penjualan', columns: WIDE_COLUMNS, rows: ROWS, initialSort: BY_GROSS },
+    });
+    expect(body).toMatch(/<label[^>]*>Urutkan<\/label>/);
+    expect(body.match(/<option value="[a-z]+\|(?:ascending|descending)"/g)).toHaveLength(8);
+    expect(body).toMatch(/<option value="omzet\|descending"[^>]*selected/);
+  });
+
+  it('tabel kartu tanpa urut tidak menampilkan pilihan urut', () => {
+    const { body } = render(Tabel, {
+      props: { caption: 'Penjualan', columns: WIDE_COLUMNS, rows: ROWS, isSortable: false },
+    });
+    expect(body).not.toContain('Urutkan');
+  });
+});

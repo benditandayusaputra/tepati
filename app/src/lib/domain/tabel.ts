@@ -29,6 +29,7 @@ export interface TablePage<T = TableRow> {
 }
 
 const LOCALE = 'id-ID';
+const CHOICE_SEPARATOR = '|';
 const DIRECTION_FACTOR: Record<SortDirection, number> = { ascending: 1, descending: -1 };
 
 export function sortRows(rows: TableRow[], sort: TableSort | null): TableRow[] {
@@ -57,6 +58,21 @@ export function pageOf<T>(rows: T[], page: number, size: number): TablePage<T> {
 export function nextSort(current: TableSort | null, key: string): TableSort {
   if (current?.key !== key) return { key, direction: 'ascending' };
   return { key, direction: current.direction === 'ascending' ? 'descending' : 'ascending' };
+}
+
+export function sortChoiceOf(sort: TableSort | null): string {
+  return sort ? `${sort.key}${CHOICE_SEPARATOR}${sort.direction}` : '';
+}
+
+export function sortFromChoice(choice: string, columns: TableColumn[]): TableSort | null {
+  const [key, direction] = choice.split(CHOICE_SEPARATOR);
+  const isKnownColumn = columns.some((column) => column.key === key);
+  if (!key || !isKnownColumn || !isSortDirection(direction)) return null;
+  return { key, direction };
+}
+
+function isSortDirection(value: string | undefined): value is SortDirection {
+  return value === 'ascending' || value === 'descending';
 }
 
 function sortValueOf(row: TableRow, key: string): number | string {

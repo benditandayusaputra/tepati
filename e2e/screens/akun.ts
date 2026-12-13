@@ -18,7 +18,7 @@ export class RegisterScreen {
   async register(registration: Registration): Promise<void> {
     await this.page.getByLabel('Nama lengkap').fill(registration.fullName);
     await this.page.getByLabel('Email').fill(registration.email);
-    await this.page.getByLabel('Kata sandi').fill(registration.password);
+    await this.page.getByLabel('Kata sandi', { exact: true }).fill(registration.password);
     await this.page.getByLabel('Nomor WhatsApp').fill(registration.whatsApp);
     await this.page.getByLabel(/Saya menyetujui/).check();
     const submit = this.page.getByRole('button', { name: 'Daftar' });
@@ -36,7 +36,7 @@ export class LoginScreen {
 
   async loginWithPassword(email: string, password: string): Promise<void> {
     await this.page.getByLabel('Email').fill(email);
-    await this.page.getByLabel('Kata sandi').fill(password);
+    await this.page.getByLabel('Kata sandi', { exact: true }).fill(password);
     await this.page.getByRole('button', { name: 'Masuk', exact: true }).click();
   }
 
@@ -120,7 +120,7 @@ export class SecurityScreen {
 
   async confirmIdentityWithPassword(password: string): Promise<void> {
     const dialog = this.page.getByRole('dialog', { name: 'Konfirmasi identitas' });
-    await dialog.getByLabel('Kata sandi').fill(password);
+    await dialog.getByLabel('Kata sandi', { exact: true }).fill(password);
     await dialog.getByRole('button', { name: 'Konfirmasi', exact: true }).click();
   }
 

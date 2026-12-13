@@ -11,7 +11,7 @@ export class DocumentScreen {
     await this.page.getByRole('checkbox', { name: /Saya menerima penawaran ini/ }).check();
     await this.page.getByRole('button', { name: 'Tandatangani' }).click();
     const dialog = this.page.getByRole('dialog', { name: 'Konfirmasi identitas' });
-    await dialog.getByLabel('Kata sandi').fill(password);
+    await dialog.getByLabel('Kata sandi', { exact: true }).fill(password);
     await dialog.getByRole('button', { name: 'Konfirmasi', exact: true }).click();
   }
 

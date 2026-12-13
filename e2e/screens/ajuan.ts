@@ -62,6 +62,6 @@ export class ProposalScreen {
 
 export async function confirmIdentity(page: Page, password: string): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Konfirmasi identitas' });
-  await dialog.getByLabel('Kata sandi').fill(password);
+  await dialog.getByLabel('Kata sandi', { exact: true }).fill(password);
   await dialog.getByRole('button', { name: 'Konfirmasi', exact: true }).click();
 }

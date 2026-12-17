@@ -43,8 +43,8 @@ Data akun contoh berisi riwayat titip jual dan pembukuan 30 hari, dan diatur ula
 
 ```mermaid
 flowchart LR
-  HP[Peramban dan PWA] -->|HTTPS| App[SvelteKit di Vercel]
-  App -->|Proxy bertanda tangan HMAC| API[API Go Fiber di VPS]
+  HP[Peramban dan PWA] -->|HTTPS| App[SvelteKit di VPS]
+  App -->|Proxy bertanda tangan HMAC| API[API Go Fiber di jaringan internal VPS]
   API --> DB[(PostgreSQL dan PostGIS)]
   API --> Files[(Berkas foto dan PDF)]
   API -->|Server-Sent Events dan Web Push| HP

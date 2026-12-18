@@ -69,7 +69,8 @@
     error={form?.errors?.whatsapp}
   />
   <Centang name="accepts_terms" error={form?.errors?.accepts_terms}>
-    Saya menyetujui <a href="/ketentuan">Ketentuan</a> dan <a href="/privasi">Kebijakan Privasi</a> Tepati.
+    Saya menyetujui <a href="/ketentuan" target="_blank">Ketentuan</a> dan
+    <a href="/privasi" target="_blank">Kebijakan Privasi</a> Tepati.
   </Centang>
   <Captcha bind:token={captchaToken} />
   {#if form?.message}

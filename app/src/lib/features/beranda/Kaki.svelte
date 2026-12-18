@@ -28,7 +28,8 @@
       links: [
         { href: '/cek', label: 'Cek keaslian dokumen' },
         { href: '#percaya', label: 'Keamanan dan passkey' },
-        { href: '#siapa', label: 'Untuk siapa' },
+        { href: '/ketentuan', label: 'Ketentuan' },
+        { href: '/privasi', label: 'Kebijakan privasi' },
       ],
     },
   ];

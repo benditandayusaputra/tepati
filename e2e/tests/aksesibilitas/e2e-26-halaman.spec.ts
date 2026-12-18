@@ -4,7 +4,7 @@ import { pressOn, tabTo } from '../../screens/keyboard';
 import { TINY_PNG } from '../../screens/titipan';
 
 test(
-  'E2E-26 axe pada 20 halaman utama dan papan ketik pada Hitung Sisa dan Surat Jalan',
+  'E2E-26 axe pada 22 halaman utama dan papan ketik pada Hitung Sisa dan Surat Jalan',
   {
     tag: ['@p0', '@chromium'],
     annotation: { type: 'req', description: 'NFR-12, 05-DESAIN bagian 9' },
@@ -35,6 +35,8 @@ test(
       '/daftar',
       '/cek',
       '/cari/jastip',
+      '/ketentuan',
+      '/privasi',
       '/luring',
       `/t/${store.organization.slug}`,
       `/u/${consignor.organization.slug}`,
@@ -54,7 +56,7 @@ test(
       ...consignorPaths.map((path): [typeof page, string] => [consignor.page, path]),
       ...storePaths.map((path): [typeof page, string] => [store.page, path]),
     ];
-    expect(visits.length).toBe(20);
+    expect(visits.length).toBe(22);
     for (const [visitor, path] of visits) {
       await gotoReady(visitor, path);
       await expect(visitor.getByRole('heading', { level: 1 }).first(), path).toBeVisible();

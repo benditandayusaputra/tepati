@@ -2,7 +2,17 @@
 
 Titip apa pun, janjinya ditepati. Tepati mencatat titip jual dan jastip UMKM dari kesepakatan sampai setoran. Setiap angka disetujui dua pihak, lalu disegel supaya tidak bisa diubah diam-diam.
 
-Karya untuk Techcomfest 2027, kategori Web Application.
+Karya Tim Mau Daftar (Bina Nusantara) untuk Techcomfest 2027, kategori Web Application.
+
+## Sub-tema
+
+**Sub-Tema 2: Economy & Digital Empowerment (UMKM/Ekonomi Kreatif)**, sejalan dengan **SDG 8: Decent Work and Economic Growth**.
+
+| Fokus sub-tema | Yang dilakukan Tepati |
+|---|---|
+| Memperluas akses pasar | Penitip menemukan toko dan warung terdekat untuk menitipkan dagangan, dan jastiper membuka sesi yang bisa dicari pemesan tanpa harus mendaftar dulu |
+| Meningkatkan efisiensi operasional | Hitung sisa, setoran, jadwal antar, dan pembukuan SAK EMKM tercatat otomatis dari setiap langkah, tanpa buku tulis dan rekap manual |
+| Pertumbuhan ekonomi lokal yang inklusif | Kesepakatan lisan antara usaha kecil menjadi catatan yang disetujui dua pihak dan disegel, sehingga sengketa setoran dan DP yang hilang bisa dicegah |
 
 ![Beranda Tepati di desktop](docs/gambar/beranda-desktop.png)
 

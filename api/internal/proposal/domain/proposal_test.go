@@ -126,13 +126,27 @@ func TestBR_AGR_DailySettlementClauseNamesCutoff(t *testing.T) {
 	terms := baseTerms()
 	terms.SettlementSchedule, terms.SettlementCutoff = ScheduleDaily, pointer(7*60)
 	text := BuildAgreementText(terms, []Item{roti(1750)})
-	if !slices.Contains(text.Summary, "Setoran dibuat setiap hari untuk penjualan sampai pukul 07.00 dan dibayar paling lambat 0 hari setelah terbit.") {
+	if !slices.Contains(text.Summary, "Setoran dibuat setiap hari untuk penjualan sampai pukul 07.00 dan dibayar di hari yang sama.") {
 		t.Fatalf("summary = %v", text.Summary)
 	}
 	later := terms
 	later.SettlementCutoff = pointer(22 * 60)
 	if !slices.Contains(ChangedTerms(terms, later), "settlement_schedule") {
 		t.Fatal("changing the cutoff hour must mark the schedule row")
+	}
+}
+
+func TestBR_AGR_PaymentTermReadsNaturally(t *testing.T) {
+	cases := map[int]string{
+		0: "dibayar di hari yang sama.",
+		7: "dibayar paling lambat 7 hari setelah terbit.",
+	}
+	for days, want := range cases {
+		terms := baseTerms()
+		terms.PaymentTermDays = days
+		if summary := BuildAgreementText(terms, []Item{roti(1750)}).Summary[1]; !strings.HasSuffix(summary, want) {
+			t.Errorf("term %d days: %q", days, summary)
+		}
 	}
 }
 

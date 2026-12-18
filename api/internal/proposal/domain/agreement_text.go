@@ -52,7 +52,7 @@ func summaryOf(terms Terms, items []Item) []string {
 	}
 	summary := []string{
 		"Hak penitip per unit terjual: " + strings.Join(shares, ", ") + ".",
-		fmt.Sprintf("Setoran dibuat %s dan dibayar paling lambat %d hari setelah terbit.", ScheduleLabel(terms), terms.PaymentTermDays),
+		fmt.Sprintf("Setoran dibuat %s dan dibayar %s.", ScheduleLabel(terms), paymentTermLabel(terms.PaymentTermDays)),
 		"Barang tak laku dikembalikan dan tidak dibayar.",
 		fmt.Sprintf("Bila Anda diam %d jam, catatan titipan dan Hitung Sisa dianggap sesuai.", confirmWindowHours),
 		"Toko memberi kabar paling lambat " + CutoffLabel(terms) + " bila akan tutup.",
@@ -62,6 +62,13 @@ func summaryOf(terms Terms, items []Item) []string {
 		summary = append(summary, "Antar tetap "+standing+".")
 	}
 	return summary
+}
+
+func paymentTermLabel(days int) string {
+	if days == 0 {
+		return "di hari yang sama"
+	}
+	return fmt.Sprintf("paling lambat %d hari setelah terbit", days)
 }
 
 func ScheduleLabel(terms Terms) string {
@@ -122,7 +129,7 @@ func operationalClauses(terms Terms, items []Item) []Clause {
 			"Toko menghitung sisa " + rhythmLabels[terms.CountRhythm] + ". Selisih stok tercatat dengan sisa fisik dianggap terjual.",
 		}},
 		{"Pasal 8 Setoran dan pembayaran", []string{
-			fmt.Sprintf("Setoran dibuat %s. Tempo bayar %d hari setelah Setoran terbit.", ScheduleLabel(terms), terms.PaymentTermDays),
+			fmt.Sprintf("Setoran dibuat %s. Setoran dibayar %s.", ScheduleLabel(terms), paymentTermLabel(terms.PaymentTermDays)),
 			"Pembayaran memakai cara bayar penitip yang tercatat, dengan bukti. Pembayaran sebagian diperbolehkan.",
 			fmt.Sprintf("Selisih pembayaran tunai sampai %s boleh ditutup penitip. Kompensasi yang berlaku masuk Setoran berikutnya.", kernel.FormatRupiah(cashRoundingRupiahs)),
 		}},

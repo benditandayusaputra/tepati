@@ -33,7 +33,7 @@
           {/if}
         </p>
       </div>
-      <dl class="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-kecil">
+      <dl class="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-kecil">
         {#each details as column (column.key)}
           <dt class="text-tinta-redup">{column.label}</dt>
           <dd

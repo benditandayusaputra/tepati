@@ -36,7 +36,7 @@
       <Ikon name="toko" size={20} />
     </span>
     <span class="min-w-0 flex-1">
-      <span class="block truncate leading-5 font-bold">{workspaceName}</span>
+      <span class="line-clamp-2 leading-5 font-bold">{workspaceName}</span>
       <span class="block text-kecil text-karbon-lembut">{workspaceHint}</span>
     </span>
     <Ikon name="panah-kanan" size={18} />

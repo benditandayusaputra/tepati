@@ -64,9 +64,9 @@
       <thead>
         <tr class="text-left text-[13px] text-tinta-redup">
           <th scope="col" class="py-1 font-semibold">Barang</th>
-          <th scope="col" class="py-1 text-right font-semibold">Stok</th>
-          <th scope="col" class="py-1 text-right font-semibold">Sisa</th>
-          <th scope="col" class="py-1 text-right font-semibold">Terjual</th>
+          <th scope="col" class="py-1 pl-3 text-right font-semibold">Stok</th>
+          <th scope="col" class="py-1 pl-3 text-right font-semibold">Sisa</th>
+          <th scope="col" class="py-1 pl-3 text-right font-semibold">Terjual</th>
         </tr>
       </thead>
       <tbody>
@@ -79,9 +79,9 @@
                     line.return_reason}</span
                 >{/if}
             </td>
-            <td class="py-1 text-right">{line.recorded_qty}</td>
-            <td class="py-1 text-right">{line.remaining_qty}</td>
-            <td class="py-1 text-right">{line.sold_qty}</td>
+            <td class="py-1 pl-3 text-right">{line.recorded_qty}</td>
+            <td class="py-1 pl-3 text-right">{line.remaining_qty}</td>
+            <td class="py-1 pl-3 text-right">{line.sold_qty}</td>
           </tr>
         {/each}
       </tbody>

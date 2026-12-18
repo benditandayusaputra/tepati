@@ -12,7 +12,8 @@
   let isFirst = $derived(page <= 1);
   let isLast = $derived(page >= pageCount);
 
-  const EDGE_CLASS = 'aria-disabled:cursor-not-allowed aria-disabled:text-tinta-redup';
+  const STEP_CLASS =
+    'flex-1 max-hp:px-3! hp:flex-none aria-disabled:cursor-not-allowed aria-disabled:text-tinta-redup';
 
   function previous() {
     if (isFirst) return;
@@ -25,20 +26,25 @@
   }
 </script>
 
-<nav aria-label="Halaman {label}" class="flex items-center justify-between gap-3">
+<nav aria-label="Halaman {label}" class="flex flex-wrap items-center justify-between gap-3">
   <Tombol
     variant="garis"
     aria-disabled={isFirst ? 'true' : undefined}
-    class={EDGE_CLASS}
+    class={STEP_CLASS}
     onclick={previous}
   >
     Sebelumnya
   </Tombol>
-  <p aria-live="polite" class="text-kecil angka">Halaman {page} dari {pageCount}</p>
+  <p
+    aria-live="polite"
+    class="order-first w-full text-center text-kecil angka hp:order-none hp:w-auto"
+  >
+    Halaman {page} dari {pageCount}
+  </p>
   <Tombol
     variant="garis"
     aria-disabled={isLast ? 'true' : undefined}
-    class={EDGE_CLASS}
+    class={STEP_CLASS}
     onclick={next}
   >
     Berikutnya

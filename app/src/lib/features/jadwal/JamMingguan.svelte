@@ -28,7 +28,7 @@
   <div
     class="flex flex-wrap items-center justify-between gap-3 rounded-kartu bg-salinan-jastip p-4"
   >
-    <div class="flex min-w-0 flex-1 items-center gap-3">
+    <div class="flex min-w-0 flex-[1_1_240px] items-center gap-3">
       <IkonTile name="jam" tone="jastip" />
       <div class="min-w-0">
         <p class="font-bold">Toko buka 24 jam?</p>

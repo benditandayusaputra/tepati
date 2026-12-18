@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatLocalDate } from '#lib/domain/dates.ts';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
   import type { Snippet } from 'svelte';
   import { CONFIRMATIONS, ENTRY_KINDS } from './labels';
@@ -21,8 +22,9 @@
       <a href="/app/buku/jurnal/{entry.id}" class="underline">{entry.number}</a>
     </h2>
     <span class="text-kecil text-tinta-redup">
-      {entry.date}, {ENTRY_KINDS[entry.kind] ?? entry.kind}, {CONFIRMATIONS[entry.confirmation] ??
-        entry.confirmation}
+      {formatLocalDate(entry.date)}, {ENTRY_KINDS[entry.kind] ?? entry.kind}, {CONFIRMATIONS[
+        entry.confirmation
+      ] ?? entry.confirmation}
     </span>
   </header>
   <p class="text-kecil">{entry.description}</p>
@@ -30,16 +32,16 @@
     <thead>
       <tr class="text-left text-tinta-redup">
         <th scope="col" class="font-semibold">Akun</th>
-        <th scope="col" class="text-right font-semibold">Debit</th>
-        <th scope="col" class="text-right font-semibold">Kredit</th>
+        <th scope="col" class="pl-3 text-right font-semibold">Debit</th>
+        <th scope="col" class="pl-3 text-right font-semibold">Kredit</th>
       </tr>
     </thead>
     <tbody>
       {#each entry.lines as line, index (index)}
         <tr>
           <td>{line.account} {line.account_name}</td>
-          <td class="text-right angka">{line.debit ? formatRupiah(line.debit) : ''}</td>
-          <td class="text-right angka">{line.credit ? formatRupiah(line.credit) : ''}</td>
+          <td class="pl-3 text-right angka">{line.debit ? formatRupiah(line.debit) : ''}</td>
+          <td class="pl-3 text-right angka">{line.credit ? formatRupiah(line.credit) : ''}</td>
         </tr>
       {/each}
     </tbody>

@@ -22,11 +22,11 @@
         <a
           href={kind.href}
           aria-current={isCurrent ? 'page' : undefined}
-          class="inline-flex min-h-11 flex-none items-center gap-2 rounded-kontrol px-4 text-[15px] font-bold no-underline {isCurrent
+          class="inline-flex min-h-11 flex-none items-center gap-2 rounded-kontrol px-3 text-[15px] font-bold no-underline hp:px-4 {isCurrent
             ? 'bg-karbon text-putih hover:text-putih'
             : 'text-tinta-redup'}"
         >
-          <Ikon name={kind.icon} size={18} />{kind.label}
+          <span class="hidden hp:inline-flex"><Ikon name={kind.icon} size={18} /></span>{kind.label}
         </a>
       {/each}
     </nav>

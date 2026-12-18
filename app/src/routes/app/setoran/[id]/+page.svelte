@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatDate } from '#lib/domain/dates.ts';
+  import { formatDate, formatLocalDate } from '#lib/domain/dates.ts';
   import { formatRupiah } from '#lib/domain/rupiah.ts';
   import SetoranTerkait from '#lib/features/sanggahan/SetoranTerkait.svelte';
   import TolakSetoran from '#lib/features/sanggahan/TolakSetoran.svelte';
@@ -13,9 +13,10 @@
   let { data }: PageProps = $props();
   let settlement = $derived(data.settlement);
   let mark = $derived(stampOf(settlement.status));
+  let dueDate = $derived(formatLocalDate(settlement.due_date));
   let whatsappText = $derived(
     encodeURIComponent(
-      `Halo, Setoran ${settlement.number} sebesar ${formatRupiah(settlement.remaining)} jatuh tempo ${settlement.due_date}. Terima kasih.`,
+      `Halo, Setoran ${settlement.number} sebesar ${formatRupiah(settlement.remaining)} jatuh tempo ${dueDate}. Terima kasih.`,
     ),
   );
 </script>
@@ -28,7 +29,7 @@
   Setoran {settlement.store_name} ke {settlement.consignor_name}
 </h1>
 <p class="mt-1 text-tinta-redup">
-  {SETTLEMENT_STATUS[settlement.status]}, jatuh tempo {settlement.due_date}{settlement.is_overdue
+  {SETTLEMENT_STATUS[settlement.status]}, jatuh tempo {dueDate}{settlement.is_overdue
     ? ', lewat jatuh tempo'
     : ''}
 </p>
@@ -55,9 +56,11 @@
         <thead>
           <tr class="text-left text-[13px] text-tinta-redup">
             <th scope="col" class="py-1 font-semibold">Produk</th>
-            <th scope="col" class="py-1 text-right font-semibold">Jumlah</th>
-            <th scope="col" class="py-1 text-right font-semibold">Omzet</th>
-            <th scope="col" class="py-1 text-right font-semibold">Hak penitip</th>
+            <th scope="col" class="py-1 pl-3 text-right font-semibold">Jumlah</th>
+            <th scope="col" class="hidden py-1 pl-3 text-right font-semibold hp:table-cell"
+              >Omzet</th
+            >
+            <th scope="col" class="py-1 pl-3 text-right font-semibold">Hak penitip</th>
           </tr>
         </thead>
         <tbody>
@@ -66,12 +69,16 @@
               <td class="py-1"
                 >{line.product_name}
                 <span class="block text-[12px] text-tinta-redup"
-                  >{MODEL_LABELS[line.pricing_model]}, {formatRupiah(line.retail_price)}</span
+                  >{MODEL_LABELS[line.pricing_model]}, {formatRupiah(line.retail_price)}<span
+                    class="hp:hidden">, omzet {formatRupiah(line.gross_amount)}</span
+                  ></span
                 ></td
               >
-              <td class="py-1 text-right">{line.qty}</td>
-              <td class="py-1 text-right">{formatRupiah(line.gross_amount)}</td>
-              <td class="py-1 text-right">{formatRupiah(line.consignor_amount)}</td>
+              <td class="py-1 pl-3 text-right">{line.qty}</td>
+              <td class="hidden py-1 pl-3 text-right hp:table-cell"
+                >{formatRupiah(line.gross_amount)}</td
+              >
+              <td class="py-1 pl-3 text-right">{formatRupiah(line.consignor_amount)}</td>
             </tr>
           {/each}
         </tbody>

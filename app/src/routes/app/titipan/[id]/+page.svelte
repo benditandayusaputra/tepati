@@ -63,8 +63,8 @@
         <thead>
           <tr class="text-left text-[13px] text-tinta-redup">
             <th scope="col" class="py-1 font-semibold">Barang</th>
-            <th scope="col" class="py-1 text-right font-semibold">Dikirim</th>
-            <th scope="col" class="py-1 text-right font-semibold">Diterima</th>
+            <th scope="col" class="py-1 pl-3 text-right font-semibold">Dikirim</th>
+            <th scope="col" class="py-1 pl-3 text-right font-semibold">Diterima</th>
           </tr>
         </thead>
         <tbody>
@@ -76,8 +76,8 @@
                     class="text-[13px] text-cap-merah">, {CONDITION_LABELS[item.condition]}</span
                   >{/if}
               </td>
-              <td class="py-1 text-right">{item.qty_declared}</td>
-              <td class="py-1 text-right">{item.qty_received ?? '-'}</td>
+              <td class="py-1 pl-3 text-right">{item.qty_declared}</td>
+              <td class="py-1 pl-3 text-right">{item.qty_received ?? '-'}</td>
             </tr>
           {/each}
         </tbody>

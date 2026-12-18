@@ -47,7 +47,13 @@ test(
     await reloadReady(page);
     await expect(page.getByText('Nilai buku Rp5.750.000')).toBeVisible();
     await page.getByRole('link', { name: 'Jadwal penyusutan Oven' }).click();
-    await expect(page.getByRole('cell', { name: 'Diposting', exact: true })).toHaveCount(2);
+    await expect(page.getByRole('heading', { name: 'Jadwal penyusutan' })).toBeVisible();
+    await expect
+      .poll(async () => {
+        await reloadReady(page);
+        return page.getByRole('cell', { name: 'Diposting', exact: true }).count();
+      })
+      .toBe(2);
     await expect(page.getByRole('cell', { name: 'Belum diposting' })).toHaveCount(1);
 
     const from = wibLocal(wibMonthStart(acquired, 0, 0)).slice(0, 10);

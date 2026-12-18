@@ -1,6 +1,6 @@
 import { expect, expectNoSevereA11yViolations, test } from '../../fixtures/actors';
 import { gotoReady } from '../../screens/hydration';
-import { pressOn, tabTo } from '../../screens/keyboard';
+import { pressOn } from '../../screens/keyboard';
 import { TINY_PNG } from '../../screens/titipan';
 
 test(
@@ -80,9 +80,8 @@ test(
     const plus = waybill.getByRole('button', { name: 'Tambah Jumlah Roti Manis' });
     await pressOn(waybill, plus, 'Enter');
     await waybill.keyboard.press('Enter');
-    await tabTo(waybill, waybill.getByLabel('Ambil foto kirim'));
     const chooser = waybill.waitForEvent('filechooser');
-    await waybill.keyboard.press('Enter');
+    await pressOn(waybill, waybill.getByLabel('Ambil foto kirim'), 'Enter');
     await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: TINY_PNG });
     await waybill.getByRole('img', { name: /Foto bukti/ }).waitFor();
     await pressOn(waybill, waybill.getByRole('button', { name: 'Kirim Surat Jalan' }), 'Enter');

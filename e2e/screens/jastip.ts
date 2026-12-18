@@ -116,7 +116,9 @@ export class JastiperScreen {
     await this.page.getByLabel(`Jumlah terbeli ${subject}`).fill(qty);
     await this.page.getByLabel(`Total struk ${subject}`).fill(total);
     await takePhoto(this.page, `Foto struk ${subject}`);
-    await this.page.getByRole('button', { name: `Simpan terbeli ${subject}` }).click();
+    const save = this.page.getByRole('button', { name: `Simpan terbeli ${subject}` });
+    await save.click();
+    await save.waitFor({ state: 'detached' });
   }
 
   async recordUnavailable(subject: string): Promise<void> {

@@ -15,6 +15,11 @@ x-api: &api
     SEAL_PRIVATE_KEY: ${SEAL_PRIVATE_KEY}
     PAYMENT_DATA_KEY: ${PAYMENT_DATA_KEY}
     FILES_DIR: /data/files
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USERNAME: ${SMTP_USERNAME:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    MAIL_FROM: ${MAIL_FROM:-}
     TZ: Asia/Jakarta
   volumes: ["./data:/data"]
   networks: [web]

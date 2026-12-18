@@ -88,4 +88,15 @@ Salinan berkas server ada di `scripts/vps/`:
 
 `.env` hanya ada di server dan tidak pernah disalin ke repositori.
 
-Server belum punya pengirim email, jadi `APP_ENV` masih `development` dan email hanya masuk ke tabel `email_outbox`. Akun yang baru didaftarkan bisa masuk dan melihat-lihat, tetapi belum bisa menandatangani dokumen. Isi `SMTP_*` lalu ganti ke `production` bila pengirim email sudah ada.
+Server belum punya pengirim email, jadi `APP_ENV` masih `development` dan email hanya masuk ke tabel `email_outbox`. Akun yang baru didaftarkan bisa masuk dan melihat-lihat, tetapi belum bisa menandatangani dokumen.
+
+Untuk menyalakan email, isi variabel ini di `/srv/apps/tepati/.env`, lalu jalankan `docker compose up -d` di folder itu:
+
+| Variabel | Isi |
+|---|---|
+| `SMTP_HOST` | Misalnya `smtp.gmail.com`. Selama kosong, email tidak dikirim |
+| `SMTP_PORT` | `587`. Pengirim memakai STARTTLS, jadi port 465 tidak didukung |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Nama pengguna dan sandi aplikasi atau kunci SMTP |
+| `MAIL_FROM` | Misalnya `"Tepati <alamat@contoh.id>"` |
+
+Email untuk akun `is_demo` tidak pernah dikirim karena alamatnya rekaan. Barisnya tetap `PENDING` sampai setel ulang malam.

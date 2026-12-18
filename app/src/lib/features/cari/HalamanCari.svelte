@@ -12,7 +12,7 @@
   import KartuGaleri from './KartuGaleri.svelte';
   import PetaMitra from './PetaMitra.svelte';
   import PilihAsal from './PilihAsal.svelte';
-  import { MAP_VIEW, originOf, pointHref, viewOf } from './search';
+  import { hasActiveFilter, MAP_VIEW, originOf, pointHref, viewOf } from './search';
   import TampilanCari from './TampilanCari.svelte';
   import type { GeoPoint, Listing, ListingKind } from './types';
 
@@ -45,6 +45,7 @@
   let view = $derived(viewOf(page.url));
   let style = $derived(KIND_STYLES[kind]);
   let origin = $derived(originOf(page.url));
+  let isFiltered = $derived(hasActiveFilter(page.url));
 
   function open(listing: Listing) {
     selected = listing;
@@ -90,8 +91,13 @@
     <PetaMitra {listings} {origin} onOpen={open} onPick={pick} />
   {/if}
   {#if listings.length === 0}
-    <KeadaanKosong illustration={style.illustration} message={emptyMessage}>
-      <Tombol variant="garis" href={page.url.pathname}>Hapus filter</Tombol>
+    <KeadaanKosong
+      illustration={style.illustration}
+      message={isFiltered ? emptyMessage : style.none}
+    >
+      {#if isFiltered}
+        <Tombol variant="garis" href={page.url.pathname}>Hapus filter</Tombol>
+      {/if}
     </KeadaanKosong>
   {:else}
     <h2 class="sr-only">Hasil pencarian</h2>

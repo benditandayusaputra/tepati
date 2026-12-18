@@ -10,6 +10,7 @@ export interface KindStyle {
   ink: string;
   pin: string;
   cover: string;
+  none: string;
 }
 
 export const KIND_STYLES: Record<ListingKind, KindStyle> = {
@@ -21,6 +22,7 @@ export const KIND_STYLES: Record<ListingKind, KindStyle> = {
     ink: 'text-karbon',
     pin: 'bg-karbon',
     cover: 'bg-karbon-lembut',
+    none: 'Belum ada toko di direktori.',
   },
   penitip: {
     label: 'Penitip',
@@ -30,6 +32,7 @@ export const KIND_STYLES: Record<ListingKind, KindStyle> = {
     ink: 'text-cap-magenta',
     pin: 'bg-cap-magenta',
     cover: 'bg-salinan-jual',
+    none: 'Belum ada penitip di direktori.',
   },
   jastip: {
     label: 'Jastip',
@@ -39,5 +42,6 @@ export const KIND_STYLES: Record<ListingKind, KindStyle> = {
     ink: 'text-cap-kuning',
     pin: 'bg-cap-kuning',
     cover: 'bg-salinan-jastip',
+    none: 'Belum ada sesi jastip yang dibuka.',
   },
 };

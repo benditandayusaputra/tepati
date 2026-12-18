@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  hasActiveFilter,
   homeHrefOf,
   hrefWith,
   isSameOriginReferrer,
@@ -28,6 +29,14 @@ describe('alamat pencarian menyimpan filter (FR-DIR-11)', () => {
   it('membaca tampilan peta dan memakai daftar sebagai bawaan', () => {
     expect(viewOf(url('/cari/toko?tampilan=peta'))).toBe('peta');
     expect(viewOf(url('/cari/toko?tampilan=lain'))).toBe('daftar');
+  });
+
+  it('nilai bawaan, urutan, tampilan, dan titik asal bukan filter aktif', () => {
+    const defaults = 'q=&radius=0&sort=deadline&tampilan=peta&asal=perangkat&lat=-6.9&lng=110.4';
+    expect(hasActiveFilter(url('/cari/jastip'))).toBe(false);
+    expect(hasActiveFilter(url(`/cari/jastip?${defaults}`))).toBe(false);
+    expect(hasActiveFilter(url('/cari/jastip?q=apel'))).toBe(true);
+    expect(hasActiveFilter(url('/cari/toko?radius=5'))).toBe(true);
   });
 });
 

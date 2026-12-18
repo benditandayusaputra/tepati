@@ -5,6 +5,8 @@ export const MAP_VIEW: SearchView = 'peta';
 export const LIST_VIEW: SearchView = 'daftar';
 export const DEVICE_ORIGIN = 'perangkat';
 const COORDINATE_DIGITS = 3;
+const NON_FILTER_PARAMS = [VIEW_PARAM, 'asal', 'lat', 'lng', 'cursor', 'sort'];
+const UNSET_VALUES = ['', '0'];
 
 export interface PageUrl {
   pathname: string;
@@ -24,6 +26,13 @@ export function hrefWith(url: PageUrl, changes: Record<string, string | null>): 
   }
   const search = query.toString();
   return search ? `${url.pathname}?${search}` : url.pathname;
+}
+
+export function hasActiveFilter(url: PageUrl): boolean {
+  const query = new URLSearchParams(url.searchParams.toString());
+  return [...query].some(
+    ([key, value]) => !UNSET_VALUES.includes(value) && !NON_FILTER_PARAMS.includes(key),
+  );
 }
 
 export function pointHref(url: PageUrl, point: GeoPoint): string {

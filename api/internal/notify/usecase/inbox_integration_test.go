@@ -196,9 +196,14 @@ func TestFR_NTF_01_MarkReadSignalsBell(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(h.ctx, signalTimeout)
 	defer cancel()
-	signal, err := conn.Conn().WaitForNotification(ctx)
-	if err != nil || signal.Payload != userID.String() {
-		t.Fatalf("want signal for %s, got %+v %v", userID, signal, err)
+	for {
+		signal, err := conn.Conn().WaitForNotification(ctx)
+		if err != nil {
+			t.Fatalf("want signal for %s: %v", userID, err)
+		}
+		if signal.Payload == userID.String() {
+			return
+		}
 	}
 }
 

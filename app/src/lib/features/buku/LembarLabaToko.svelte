@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { focusableWhenScrollable } from '#lib/ui/focus.ts';
   import { lowestPartnerID, sheetRows, type ProfitRowKind } from './laba-toko';
   import type { PartnerReport } from './types';
 
@@ -33,7 +34,12 @@
     <h2 id="judul-laba" class="text-judul-kartu font-bold">Laba per toko, {periodLabel}</h2>
     <p class="text-kecil text-tinta-redup">dalam rupiah</p>
   </div>
-  <div class="mt-4 overflow-x-auto px-5">
+  <div
+    role="group"
+    aria-labelledby="judul-laba"
+    class="mt-4 overflow-x-auto px-5"
+    {@attach focusableWhenScrollable}
+  >
     <table class="w-full border-collapse text-kecil">
       <caption class="sr-only">Laba per toko</caption>
       <thead>

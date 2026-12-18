@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatRupiah } from '#lib/domain/rupiah.ts';
+  import { focusableWhenScrollable } from '#lib/ui/focus.ts';
   import Ikon from '#lib/ui/Ikon.svelte';
   import type { IconName } from '#lib/ui/ikon.ts';
   import type { Snippet } from 'svelte';
@@ -25,11 +26,12 @@
     jumlah: 'border-y-2 border-tinta bg-karbon-lembut text-isi font-extrabold',
   };
   const LABEL: Record<Exclude<LineKind, 'bagian'>, string> = {
-    pos: 'pl-4 font-normal',
+    pos: 'pl-2 hp:pl-4 font-normal',
     subjumlah: 'font-semibold',
     jumlah: 'font-extrabold',
   };
-  const CELL = 'py-2 pl-3 text-right whitespace-nowrap angka';
+  const HEADER_CELL = 'py-2 pl-2 hp:pl-3 text-right font-semibold';
+  const CELL = 'py-2 pl-2 hp:pl-3 text-right whitespace-nowrap angka';
 
   let hasPrevious = $derived(headers.previous !== null);
   let columnCount = $derived(hasPrevious ? 3 : 2);
@@ -51,15 +53,20 @@
     </div>
   </header>
   <div class="flex flex-col gap-3 px-4 pt-2 pb-4 laptop:px-5 laptop:pb-5">
-    <div class="overflow-x-auto">
+    <div
+      role="group"
+      aria-labelledby="{id}-judul"
+      class="overflow-x-auto"
+      {@attach focusableWhenScrollable}
+    >
       <table class="w-full text-kecil">
         <caption class="sr-only">{title}, {caption}</caption>
         <thead>
           <tr class="border-b border-garis-tipis text-tinta-redup">
             <th scope="col" class="py-2 text-left font-semibold">{COMPARE_HEADERS.item}</th>
-            <th scope="col" class="py-2 pl-3 text-right font-semibold">{headers.current}</th>
+            <th scope="col" class={HEADER_CELL}>{headers.current}</th>
             {#if headers.previous !== null}
-              <th scope="col" class="py-2 pl-3 text-right font-semibold">{headers.previous}</th>
+              <th scope="col" class={HEADER_CELL}>{headers.previous}</th>
             {/if}
           </tr>
         </thead>

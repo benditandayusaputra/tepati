@@ -12,6 +12,11 @@
   let { data }: PageProps = $props();
   let proposal = $derived(data.proposal);
   let current = $derived(proposal.revisions[proposal.revisions.length - 1]);
+  let turnNote = $derived(
+    proposal.is_my_turn
+      ? 'giliran Anda menanggapi'
+      : `menunggu tanggapan dari ${proposal.other_name}`,
+  );
   const withdrawal = new ActionState();
   const confirmation = useConfirmation();
   const WITHDRAW_PROMPT = {
@@ -35,14 +40,11 @@
 
 <h1 class="text-judul font-extrabold">Ajuan dengan {proposal.other_name}</h1>
 <p class="mt-1 text-tinta-redup">
-  <span class="font-mono">{proposal.number}</span>, {PROPOSAL_STATUS[proposal.status]}
-  {#if proposal.status === 'OPEN'}
-    , {proposal.is_my_turn
-      ? 'giliran Anda menanggapi'
-      : `menunggu tanggapan dari ${proposal.other_name}`}, berlaku sampai {formatDate(
+  <span class="font-mono">{proposal.number}</span>, {PROPOSAL_STATUS[
+    proposal.status
+  ]}{#if proposal.status === 'OPEN'}, {turnNote}, berlaku sampai {formatDate(
       proposal.expires_at,
-    )}
-  {/if}
+    )}{/if}
 </p>
 
 <div

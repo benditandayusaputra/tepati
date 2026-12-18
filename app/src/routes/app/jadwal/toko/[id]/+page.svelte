@@ -44,8 +44,9 @@
         {@const closure = calendar.closures[number]}
         {#if closure}
           <p class="mt-1 text-kecil">
-            <span class="font-mono">{number}</span>, {CLOSURE_KIND_LABELS[closure.kind]}
-            {#if closure.reason}: {closure.reason}{/if}
+            <span class="font-mono">{number}</span>, {CLOSURE_KIND_LABELS[
+              closure.kind
+            ]}{#if closure.reason}: {closure.reason}{/if}
           </p>
         {/if}
       {/each}

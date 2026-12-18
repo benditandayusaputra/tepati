@@ -9,7 +9,7 @@ Semua akun memakai kata sandi yang sama dan emailnya sudah terverifikasi. Dari b
 | Jastiper | `jastiper@demo.tepati.id` | `coba-tepati-2026` | Jastip Mbak Laras, Klojen, Kota Malang |
 | Pemesan | `pemesan@demo.tepati.id` | `coba-tepati-2026` | Dimas Saputra, tanpa usaha |
 
-Semua nama orang dan usaha adalah rekaan. Data diatur ulang setiap malam pukul 02.00 WIB. Akun yang Anda daftarkan sendiri dan passkey yang Anda tambahkan juga ikut terhapus saat itu.
+Semua nama orang dan usaha adalah rekaan. Data diatur ulang setiap malam pukul 02.30 WIB. Akun yang Anda daftarkan sendiri dan passkey yang Anda tambahkan juga ikut terhapus saat itu.
 
 Akun demo dipakai bersama, jadi kata sandi dan emailnya tidak bisa diganti. Nama, foto profil, dan alamat kirim di Pengaturan tetap bisa diubah, dan perubahan itu terlihat oleh pemakai lain akun yang sama sampai setel ulang malam. Untuk mencoba ganti kata sandi dan ganti email, daftarkan akun sendiri.
 
@@ -53,7 +53,7 @@ Data demo berisi riwayat 30 hari titip jual dan buku sejak dua bulan sebelumnya,
 **Tanpa masuk**
 
 - `/cek` untuk mencocokkan PDF dokumen bersegel.
-- `/jastip` untuk melihat sesi yang menerima pesanan.
+- `/cari/toko`, `/cari/penitip`, dan `/cari/jastip` untuk mencari mitra di galeri atau peta.
 - `/p/roti-mas-anton/ROT-0001` untuk halaman produk yang dibuka dari QR kemasan.
 
 ## Menyetel ulang sendiri

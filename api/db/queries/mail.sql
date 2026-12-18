@@ -1,6 +1,7 @@
 -- name: ClaimPendingEmails :many
 SELECT id, to_email, template, payload FROM email_outbox
 WHERE status = 'PENDING'
+    AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = email_outbox.user_id AND u.is_demo)
 ORDER BY created_at
 LIMIT @batch_size
 FOR UPDATE SKIP LOCKED;

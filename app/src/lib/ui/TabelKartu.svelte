@@ -33,14 +33,13 @@
           {/if}
         </p>
       </div>
-      <dl class="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-kecil">
+      <dl class="mt-1 grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-3 gap-y-1 text-kecil">
         {#each details as column (column.key)}
           <dt class="text-tinta-redup">{column.label}</dt>
           <dd
-            class="text-right font-semibold {column.isNumeric ? 'angka' : ''} {toneClassOf(
-              row,
-              column.key,
-            )}"
+            class="text-right font-semibold wrap-anywhere {column.isNumeric
+              ? 'angka'
+              : ''} {toneClassOf(row, column.key)}"
           >
             {row.cells[column.key] ?? ''}
           </dd>

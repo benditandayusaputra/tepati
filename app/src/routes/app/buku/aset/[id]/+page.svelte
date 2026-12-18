@@ -26,7 +26,7 @@
   {asset.useful_months} bulan, {DEPRECIATION_METHODS[asset.method] ?? asset.method}
 </p>
 <p role="status" class="mt-3 font-semibold">{message}</p>
-<dl class="mt-3 grid grid-cols-2 gap-2.5 tablet:grid-cols-4">
+<dl class="mt-3 grid grid-cols-2 gap-2.5 tablet:grid-cols-4 laptop:grid-cols-2 desktop:grid-cols-4">
   <KartuKpi label="Harga perolehan" value={formatRupiah(asset.cost)} />
   <KartuKpi label="Akumulasi penyusutan" value={formatRupiah(asset.accumulated)} />
   <KartuKpi label="Nilai buku" value={formatRupiah(asset.book_value)} />

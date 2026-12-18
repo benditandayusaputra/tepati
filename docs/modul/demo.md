@@ -8,11 +8,7 @@ Catatan ini menjelaskan `api/internal/demo`, perintah `tepati-api demo`, dan fun
 make demo-reset
 ```
 
-Di server, jalankan biner API yang sama dengan argumen `demo` dan variabel `DEMO_RESET_ALLOWED=true`. Tanpa variabel itu perintah berhenti dengan galat. Di VPS, jadwal malam pukul 02.00 WIB ada di `/etc/cron.d/tepati-setel-ulang-demo` (zona waktu VPS Asia/Jakarta), dengan log di `/srv/tepati/log/setel-ulang-demo.log`:
-
-```cron
-0 2 * * * root cd /srv/tepati && docker compose stop api && docker compose run --rm -e DEMO_RESET_ALLOWED=true api demo; docker compose start api
-```
+Jalankan biner API yang sama dengan argumen `demo` dan variabel `DEMO_RESET_ALLOWED=true`. Tanpa variabel itu perintah berhenti dengan galat. Di server, jadwal malam pukul 02.30 WIB ada di `/etc/cron.d/tepati-setel-ulang-demo` dan menjalankan `setel-ulang-demo.sh`. Salinan keduanya ada di `scripts/vps/`. Skrip itu mengosongkan folder foto, membuat ulang data demo, dan selalu menyalakan API lagi walaupun gagal. Pada data sekarang prosesnya sekitar 11 detik. Lognya di `/var/log/tepati-setel-ulang-demo.log`.
 
 API dihentikan selama setel ulang. Bila API tetap jalan, mesin tenggatnya menyentuh tabel tenggat yang sama dengan benih dan setel ulang berhenti dengan `deadlock detected`, meninggalkan data demo setengah jadi (terjadi pada 18 November 2026 pukul 02.00).
 

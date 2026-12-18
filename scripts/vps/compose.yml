@@ -1,0 +1,57 @@
+x-api: &api
+  build: ./repo/api
+  image: tepati-api:latest
+  environment: &apienv
+    APP_ENV: development
+    HTTP_ADDR: 0.0.0.0:8081
+    DATABASE_URL: postgres://tepati:${DB_PASSWORD}@postgres:5432/tepati?sslmode=disable
+    PROXY_SECRET: ${PROXY_SECRET}
+    PASSWORD_PEPPER: ${PASSWORD_PEPPER}
+    TURNSTILE_SECRET: ${TURNSTILE_SECRET:-1x0000000000000000000000000000000AA}
+    APP_BASE_URL: https://tepati.benditandayusaputra.io
+    COOKIE_SECURE: "true"
+    WEBAUTHN_RP_ID: tepati.benditandayusaputra.io
+    WEBAUTHN_ORIGINS: https://tepati.benditandayusaputra.io
+    SEAL_PRIVATE_KEY: ${SEAL_PRIVATE_KEY}
+    PAYMENT_DATA_KEY: ${PAYMENT_DATA_KEY}
+    FILES_DIR: /data/files
+    TZ: Asia/Jakarta
+  volumes: ["./data:/data"]
+  networks: [web]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  tepati-migrate:
+    <<: *api
+    container_name: tepati-migrate
+    entrypoint: ["/app/migrate"]
+    restart: "no"
+  tepati-api:
+    <<: *api
+    container_name: tepati-api
+    restart: unless-stopped
+    depends_on:
+      tepati-migrate: { condition: service_completed_successfully }
+  tepati-web:
+    build: { context: ./repo, dockerfile: ../web.Dockerfile }
+    image: tepati-web:latest
+    container_name: tepati-web
+    restart: unless-stopped
+    environment:
+      API_URL: http://tepati-api:8081
+      PROXY_SECRET: ${PROXY_SECRET}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-1x00000000000000000000AA}
+      APP_ENV: production
+      ORIGIN: https://tepati.benditandayusaputra.io
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
+      BODY_SIZE_LIMIT: 20M
+      TZ: Asia/Jakarta
+    depends_on: [tepati-api]
+    networks: [web]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+networks:
+  web:
+    external: true

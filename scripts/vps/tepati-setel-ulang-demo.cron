@@ -1,2 +1,2 @@
 SHELL=/bin/sh
-0 2 * * * root cd /srv/tepati && docker compose stop api && docker compose run --rm -e DEMO_RESET_ALLOWED=true api demo >> /srv/tepati/log/setel-ulang-demo.log 2>&1; docker compose start api
+30 2 * * * root /srv/apps/tepati/setel-ulang-demo.sh >> /var/log/tepati-setel-ulang-demo.log 2>&1

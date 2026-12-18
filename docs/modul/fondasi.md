@@ -9,7 +9,7 @@ Catatan ini menjelaskan kerangka yang dipakai semua modul: `api/internal/platfor
 | `platform/clock`, `idgen`, `random` | Satu-satunya tempat `time.Now()`, UUIDv7, dan `crypto/rand`. Semua usecase menerima jam, pembangkit ID, dan sumber token lewat antarmuka |
 | `platform/config` | Membaca variabel lingkungan dan menolak jalan bila rahasia kosong atau kurang dari 32 karakter (26.7) |
 | `platform/httpx` | Bentuk jawaban baku 26.10 (`code`, `message`, `data`, `errors`, `meta.request_id`, `meta.server_time`), katalog pesan 29.11, dan pembaca JSON yang menolak isian tak dikenal |
-| `platform/proxysign` | Tanda tangan HMAC-SHA256 atas metode, jalur, waktu, nonce, IP klien, dan hash isi (26.3). Selisih waktu lebih dari 60 detik dan nonce berulang ditolak |
+| `platform/proxysign` | Tanda tangan HMAC-SHA256 atas metode, jalur, waktu, nonce, IP klien, dan hash isi (26.3). Selisih waktu lebih dari 60 detik dan nonce berulang ditolak. Nonce dan IP disimpan melewati satu permintaan, jadi Fiber dirakit dengan `Immutable: true`. Tanpa itu teksnya berubah saat penyangga dipakai ulang, dan permintaan sah kadang ditolak 401 |
 | `platform/database` | Kumpulan koneksi pgx, migrasi goose dari berkas tertanam, dan pembantu galat PostgreSQL. `InTx` ikut transaksi yang sudah ada di konteks, `Nested` membuka savepoint, sehingga usecase lintas modul tetap satu transaksi |
 | `kernel` | Galat bersama (`ErrNotFound`, `ValidationError`, `RuleError` dengan kode dan parameter), uang (`RoundHalfUp`, `CommissionOf`), alokasi FEFO, dan format rupiah serta tanggal. Dipetakan ke kode API di satu tempat, `httpx/kernel.go` |
 | `platform/deadline`, `platform/notify` | Mesin tenggat dan pemberitahuan dalam aplikasi dengan SSE (lihat `tugas.md`) |
@@ -70,18 +70,22 @@ Memajukan jam bisnis lewat `POST /__test/clock` juga menjalankan tenggat yang ja
 
 ## Deploy
 
-- **Antarmuka**: proyek Vercel `tepati-app` terhubung ke repo (root `app`, dibangun di Vercel). Setiap push ke `main` otomatis menjadi deploy produksi, cabang lain menjadi pratinjau.
-- **API**: citra dibangun di luar VPS, lalu dikirim lewat SSH ke `/srv/tepati/deploy.sh`. Skrip itu memuat citra, lalu `jalankan-api.sh` menjalankan migrasi, menyalakan ulang API, dan memeriksa `/health`.
-  - Dari laptop: `TEPATI_VPS=ubuntu@<host> TEPATI_VPS_KEY=<path kunci> make deploy-api`.
-  - Dari GitHub Actions: alur `.github/workflows/deploy.yml` setelah alur `e2e` lulus di `main`, bila variabel `DEPLOY_ENABLED=true`. Kunci SSH-nya dibatasi `command="/srv/tepati/deploy.sh",restrict`. Setelah API terpasang, alur itu menjalankan E2E-28 terhadap situs live.
+Antarmuka, API, dan basis data berjalan di satu VPS di belakang Caddy, di alamat https://tepati.benditandayusaputra.io. API tidak punya alamat publik dan hanya dihubungi proxy SvelteKit lewat jaringan internal Docker.
 
-Jangan membangun citra API di VPS. VPS hanya punya 1 GB RAM dan dipakai bersama layanan lain. Percobaan build di sana pada 17 November 2026 membuat VPS kehabisan memori dan layanan lain ikut lambat.
+1. Setiap menit server memeriksa commit baru di `main`.
+2. Bila ada, server menarik kode, membangun citra API dan antarmuka, menjalankan migrasi, lalu menyalakan ulang kontainer yang berubah.
+3. Setelah alur `e2e` lulus di GitHub, alur `.github/workflows/live.yml` menjalankan E2E-28 terhadap alamat di variabel `LIVE_URL`.
 
-Antarmuka dan API ter-deploy terpisah, jadi perubahan kontrak API harus tetap cocok dengan versi antarmuka sebelumnya sampai keduanya terpasang.
+Migrasi, API, dan antarmuka dipasang berurutan dari commit yang sama. Permintaan yang datang tepat saat kontainer dinyalakan ulang bisa gagal beberapa detik.
 
-Salinan berkas VPS ada di `scripts/vps/`: `docker-compose.yml` (PostGIS `tepati-db` dan `tepati-api`, bergabung ke jaringan `deploy_default` milik Caddy bersama dengan nama `tepati-api`), `deploy.sh`, `jalankan-api.sh`, `kirim-api.sh`, dan cron setel ulang demo. `.env` hanya ada di VPS.
+Salinan berkas server ada di `scripts/vps/`:
 
-| Jenis | Nama |
+| Berkas | Isi |
 |---|---|
-| Secret | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` |
-| Variabel | `DEPLOY_ENABLED=true`, `LIVE_URL` |
+| `compose.yml` | Layanan `tepati-migrate`, `tepati-api`, dan `tepati-web`. PostgreSQL dengan PostGIS dipakai bersama aplikasi lain di server |
+| `web.Dockerfile` | Citra antarmuka. Adaptor Vercel ditukar dengan `@sveltejs/adapter-node` saat dibangun |
+| `setel-ulang-demo.sh`, `tepati-setel-ulang-demo.cron` | Setel ulang data demo setiap malam pukul 02.30 WIB (lihat `demo.md`) |
+
+`.env` hanya ada di server dan tidak pernah disalin ke repositori.
+
+Server belum punya pengirim email, jadi `APP_ENV` masih `development` dan email hanya masuk ke tabel `email_outbox`. Akun yang baru didaftarkan bisa masuk dan melihat-lihat, tetapi belum bisa menandatangani dokumen. Isi `SMTP_*` lalu ganti ke `production` bila pengirim email sudah ada.

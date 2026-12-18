@@ -16,7 +16,7 @@ Versi stabil saat repositori dibuat adalah SvelteKit 3.2, Svelte 5.57, Vite 8, d
 - Konfigurasi Kit ditulis di `vite.config.ts` lewat `sveltekit({...})`, karena `svelte.config.js` tidak lagi dibaca.
 - Impor internal memakai subpath import `#lib/...` dengan ekstensi berkas, mengikuti pengganti `$lib` di SvelteKit 3.
 - Variabel lingkungan dideklarasikan di `app/src/env.ts` dengan validasi, sehingga aplikasi menolak jalan bila rahasia kosong.
-- Adaptor `@sveltejs/adapter-vercel` dengan runtime Node 22 di Vercel.
+- Adaptor di repositori `@sveltejs/adapter-vercel`. Sejak situs pindah ke VPS (ADR 0001), `scripts/vps/web.Dockerfile` menukarnya dengan `@sveltejs/adapter-node` saat citra dibangun.
 
 ## Akibat
 

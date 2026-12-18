@@ -22,7 +22,8 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 
 | Pustaka | Lisensi | Kegunaan |
 |---|---|---|
-| svelte, @sveltejs/kit, @sveltejs/vite-plugin-svelte, @sveltejs/adapter-vercel | MIT | Kerangka antarmuka dan deploy Vercel |
+| svelte, @sveltejs/kit, @sveltejs/vite-plugin-svelte, @sveltejs/adapter-vercel | MIT | Kerangka antarmuka |
+| @sveltejs/adapter-node | MIT | Menjalankan antarmuka sebagai server Node di VPS, dipasang saat citra dibangun |
 | vite, vitest, @vitest/coverage-v8 | MIT | Build dan uji unit |
 | tailwindcss, @tailwindcss/vite | MIT | Utilitas CSS dari token desain |
 | typescript | Apache-2.0 | Bahasa dan pemeriksa komentar |
@@ -55,7 +56,7 @@ Semua komponen antarmuka, ikon, ilustrasi, dan templat email ditulis tim. Pustak
 | Plus Jakarta Sans dan IBM Plex Mono (TTF) | SIL Open Font License 1.1 | Ditanam di `api/internal/platform/pdf/fonts` untuk PDF resmi |
 | cahyadsn/wilayah | MIT | Kode dan nama 38 provinsi serta 514 kota dan kabupaten di migrasi `00005_wilayah.sql`. Zona waktu per provinsi diisi tim |
 | SecLists `10k-most-common.txt` | MIT | Daftar 10.000 kata sandi terumum di `api/internal/auth/domain/common_passwords.txt` |
-| Cloudflare Turnstile | Layanan | Captcha. Uji memakai kunci uji resmi yang selalu lolos |
+| Cloudflare Turnstile | Layanan | Captcha. Uji dan situs lomba memakai kunci uji resmi yang selalu lolos |
 | postgis/postgis (citra Docker) | GPL-2.0 (PostGIS), PostgreSQL License | Basis data pengembangan dan uji |
 | gcr.io/distroless/static-debian12 | Apache-2.0 | Citra dasar API |
 

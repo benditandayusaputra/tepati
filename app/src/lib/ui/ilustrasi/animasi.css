@@ -242,17 +242,6 @@
     opacity: 0;
   }
 }
-@keyframes ilTwinkle {
-  0%,
-  100% {
-    transform: scale(0.3);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
 @keyframes ilLeaf {
   0%,
   100% {
@@ -556,15 +545,6 @@
 }
 .a-steam3 {
   animation: ilSteam 2.4s ease-out 1.6s infinite;
-}
-.a-twinkle {
-  animation: ilTwinkle 2.2s ease-in-out infinite;
-}
-.a-twinkle2 {
-  animation: ilTwinkle 2.2s ease-in-out 0.7s infinite;
-}
-.a-twinkle3 {
-  animation: ilTwinkle 2.2s ease-in-out 1.4s infinite;
 }
 .a-leaf {
   transform-origin: 50% 100%;

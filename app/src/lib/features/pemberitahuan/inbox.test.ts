@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { emptyMessageOf, hasNewArrival, inboxApiPath, inboxHref, olderHref } from './inbox';
+import type { AppNotification } from '#lib/features/titip/records.ts';
+import {
+  emptyMessageOf,
+  hasNewArrival,
+  inboxApiPath,
+  inboxHref,
+  isUrgentBanner,
+  olderHref,
+} from './inbox';
+
+const NOW = Date.parse('2026-12-18T03:00:00Z');
+
+function urgent(changes: Partial<AppNotification> = {}): AppNotification {
+  return {
+    id: 'a',
+    type: 'JASTIP_LINE_APPROVAL',
+    urgency: 'URGENT',
+    title: 'Strudel Apel di atas batas',
+    body: '',
+    link: '/app/jastip/pesanan/a',
+    read_at: null,
+    created_at: '2026-12-18T02:00:00Z',
+    ...changes,
+  };
+}
 
 describe('kotak pemberitahuan', () => {
   it('FR-NTF-04 tautan saring menghilangkan nilai bawaan', () => {
@@ -24,6 +48,13 @@ describe('kotak pemberitahuan', () => {
     );
     expect(emptyMessageOf('belum-dibaca')).toBe('Semua pemberitahuan sudah dibaca.');
     expect(emptyMessageOf('mendesak')).toBe('Tidak ada pemberitahuan mendesak.');
+  });
+
+  it('FR-NTF-10 spanduk mendesak hilang setelah dibaca atau lewat sehari', () => {
+    expect(isUrgentBanner(urgent(), NOW)).toBe(true);
+    expect(isUrgentBanner(urgent({ urgency: 'NORMAL' }), NOW)).toBe(false);
+    expect(isUrgentBanner(urgent({ read_at: '2026-12-18T02:30:00Z' }), NOW)).toBe(false);
+    expect(isUrgentBanner(urgent({ created_at: '2026-12-17T02:59:00Z' }), NOW)).toBe(false);
   });
 
   it('FR-NTF-02 pemberitahuan pertama sejak terhubung memuat ulang daftar', () => {

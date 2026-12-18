@@ -16,6 +16,7 @@ export const INBOX_PATH = '/app/pemberitahuan';
 const DEFAULT_FILTER: InboxFilter = 'semua';
 const API_PATH = '/notifications';
 const FORWARDED_PARAMS = ['saring', 'cursor'];
+const URGENT_BANNER_LIFETIME_MS = 24 * 60 * 60_000;
 
 const ALL_FILTER = {
   key: DEFAULT_FILTER,
@@ -54,6 +55,13 @@ export function inboxApiPath(params: URLSearchParams): string {
 
 export function emptyMessageOf(filter: InboxFilter): string {
   return INBOX_FILTERS.find((item) => item.key === filter)?.empty ?? ALL_FILTER.empty;
+}
+
+export function isUrgentBanner(notification: AppNotification, now: number): boolean {
+  const age = now - Date.parse(notification.created_at);
+  return (
+    notification.urgency === 'URGENT' && !notification.read_at && age < URGENT_BANNER_LIFETIME_MS
+  );
 }
 
 export function hasNewArrival(

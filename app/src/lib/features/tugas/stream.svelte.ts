@@ -1,6 +1,10 @@
 import { invalidate } from '$app/navigation';
 import { requestApi } from '#lib/features/akun/client.ts';
-import { hasNewArrival, NOTIFICATIONS_DEPENDENCY } from '#lib/features/pemberitahuan/inbox.ts';
+import {
+  hasNewArrival,
+  isUrgentBanner,
+  NOTIFICATIONS_DEPENDENCY,
+} from '#lib/features/pemberitahuan/inbox.ts';
 import type { AppNotification } from '#lib/features/titip/records.ts';
 
 const STREAM_URL = '/api/notifications/stream';
@@ -53,7 +57,7 @@ export class NotificationStream {
     const latest = snapshot.latest;
     this.#refreshInbox(latest);
     this.#acknowledge(latest);
-    this.urgent = latest && latest.urgency === 'URGENT' && !latest.read_at ? latest : this.urgent;
+    if (latest && isUrgentBanner(latest, Date.now())) this.urgent = latest;
   }
 
   #connect() {

@@ -36,7 +36,7 @@
     <BarisDemo label="penjualan" value={formatRupiah(demo.money.gross)} />
     <BarisDemo label="komisi warung" value="({formatRupiah(demo.money.store)})" />
     <div class="mt-2 mb-1.5 border-t border-tinta"></div>
-    <BarisDemo label="kamu terima" value={formatRupiah(demo.money.consignor)} isStrong />
+    <BarisDemo label="Anda terima" value={formatRupiah(demo.money.consignor)} isStrong />
     <div class="mt-5 min-h-12 font-sans">
       {#if demo.phase === 'draft'}
         <p class="pt-3 text-kecil text-tinta-redup">Menunggu Warung Bu Sri mengirim hitungan.</p>
@@ -47,7 +47,7 @@
         </div>
       {:else}
         <p class="pt-1 text-[13px] leading-5 text-tinta-redup">
-          Salinanmu sama persis dengan salinan Warung Bu Sri.
+          Salinan Anda sama persis dengan salinan Warung Bu Sri.
           <button
             type="button"
             class="min-h-11 font-bold text-karbon underline"

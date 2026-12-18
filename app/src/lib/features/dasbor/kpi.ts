@@ -120,12 +120,13 @@ function storeKpis({ totals, settlements }: BusinessDashboard): Kpi[] {
 }
 
 function storeDueCaption(settlements: BusinessDashboard['settlements']): string {
-  const dueSoon =
-    settlements.due_soon.count > 0
-      ? `${formatRupiah(settlements.due_soon.amount)} jatuh tempo dalam ${DUE_SOON_DAYS} hari`
-      : `Tidak ada yang jatuh tempo ${DUE_SOON_DAYS} hari lagi`;
-  if (settlements.overdue.count === 0) return dueSoon;
-  return `${dueSoon}. ${overdueText(settlements.overdue)}`;
+  const { due_soon, overdue } = settlements;
+  const parts: string[] = [];
+  if (due_soon.count > 0) {
+    parts.push(`${formatRupiah(due_soon.amount)} jatuh tempo dalam ${DUE_SOON_DAYS} hari`);
+  }
+  if (overdue.count > 0) parts.push(overdueText(overdue));
+  return parts.join('. ') || `Tidak ada yang jatuh tempo dalam ${DUE_SOON_DAYS} hari`;
 }
 
 function storeDueTone(settlements: BusinessDashboard['settlements']): KpiTone {

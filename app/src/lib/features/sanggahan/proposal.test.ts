@@ -15,7 +15,14 @@ describe('FR-DSP-01 usulan koreksi terstruktur', () => {
 
   it('menampilkan baris usulan dengan angka tercatat', () => {
     expect(proposalRows(lines, { roti: 1 })).toEqual([
-      { label: 'Roti Manis', recorded: 2, proposed: 1 },
+      { label: 'Roti Manis', recorded: '2', proposed: '1' },
+    ]);
+  });
+
+  it('nilai Setoran tampil dalam rupiah', () => {
+    const amount = { key: 'amount', label: 'Nilai Setoran', recorded: 29750 };
+    expect(proposalRows([amount], { amount: 28000 })).toEqual([
+      { label: 'Nilai Setoran', recorded: 'Rp29.750', proposed: 'Rp28.000' },
     ]);
   });
 });

@@ -10,7 +10,7 @@
     role="status"
     class="sticky top-0 z-30 bg-salinan-jastip px-4 py-2 text-center text-kecil font-semibold text-cap-kuning"
   >
-    Kamu sedang luring. Yang tampil adalah data terakhir, dan catatan baru menunggu di antrean.
+    Anda sedang luring. Yang tampil adalah data terakhir, dan catatan baru menunggu di antrean.
   </p>
 {/if}
 {#if pwa.waitingWorker}

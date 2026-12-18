@@ -38,14 +38,14 @@ const MANY: PartnerReport = {
 
 describe('FR-AKT-15 laba per toko', () => {
   it('satu toko memakai kalimat untung biasa', () => {
-    expect(profitSentence(SINGLE)).toBe('Di Warung Bu Sri kamu untung 15,8% pada periode ini.');
+    expect(profitSentence(SINGLE)).toBe('Di Warung Bu Sri Anda untung 15,8% pada periode ini.');
     expect(lowestPartnerID(SINGLE)).toBeNull();
   });
 
   it('toko termurah disorot dan toko lain disebut', () => {
     expect(lowestPartnerID(MANY)).toBe('b');
     expect(profitSentence(MANY)).toBe(
-      'Di Warung Bu Sri kamu cuma untung 8,4% pada periode ini. 2 toko lain memberi 13,8% dan 20,0%.',
+      'Di Warung Bu Sri Anda cuma untung 8,4% pada periode ini. 2 toko lain memberi 13,8% dan 20,0%.',
     );
     expect(focusCause(MANY)).toBe(
       'Penyebab terbesarnya bensin antar Rp90.000 dan barang tak laku Rp77.460.',
@@ -54,7 +54,7 @@ describe('FR-AKT-15 laba per toko', () => {
 
   it('rugi ditulis sebagai rugi', () => {
     const loss = { partners: [partnerOf({ profit: -2500 })], total: partnerOf({}) };
-    expect(profitSentence(loss)).toBe('Di Warung Bu Sri kamu rugi Rp2.500 pada periode ini.');
+    expect(profitSentence(loss)).toBe('Di Warung Bu Sri Anda rugi Rp2.500 pada periode ini.');
   });
 
   it('BR-AKT-45 sembilan baris dengan potongan dalam kurung', () => {

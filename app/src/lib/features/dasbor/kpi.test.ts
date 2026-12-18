@@ -70,6 +70,17 @@ describe('19.2 angka kunci beranda per peran: usaha', () => {
     expect(item.tone).toBe('peringatan');
   });
 
+  it('toko yang semua Setorannya lewat tempo hanya melihat yang lewat tempo', () => {
+    const overdue = { count: 8, amount: 234375 };
+    const item = byLabel(businessKpis(dashboard('STORE', { overdue })), 'Harus setor');
+    expect(item.caption).toBe('8 lewat tempo, Rp234.375');
+  });
+
+  it('toko tanpa Setoran terbuka melihat tidak ada yang jatuh tempo', () => {
+    const item = byLabel(businessKpis(dashboard('STORE')), 'Harus setor');
+    expect(item.caption).toBe('Tidak ada yang jatuh tempo dalam 3 hari');
+  });
+
   it('toko dengan Setoran jatuh tempo dan lewat tempo melihat keduanya dalam nada bahaya', () => {
     const settlements = {
       due_soon: { count: 1, amount: 262500 },

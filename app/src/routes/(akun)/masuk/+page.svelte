@@ -34,7 +34,7 @@
 </svelte:head>
 
 <h1 class="text-judul font-extrabold">Masuk ke Tepati</h1>
-<p class="mt-1.5 text-tinta-redup">Lanjutkan catatan titipan, setoran, dan pembukuan usahamu.</p>
+<p class="mt-1.5 text-tinta-redup">Lanjutkan catatan titipan, setoran, dan pembukuan usaha Anda.</p>
 {#if demo}
   <p role="status" class="mt-5 flex gap-2.5 rounded-kontrol bg-karbon-lembut p-3 text-kecil">
     <span class="text-karbon"><Ikon name="akun" size={20} /></span>

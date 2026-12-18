@@ -13,7 +13,7 @@
 >
   <div class="flex flex-col items-start gap-4">
     <Merek />
-    <h1 class="text-judul font-extrabold">Kamu sedang luring.</h1>
+    <h1 class="text-judul font-extrabold">Anda sedang luring.</h1>
     <p class="max-w-[60ch] text-tinta-redup">
       Halaman ini belum pernah dibuka di HP ini, jadi belum tersimpan. Hitung Sisa, Titipan Masuk,
       dan bukti terima tetap bisa dicatat dari halaman yang sudah pernah dibuka, lalu terkirim

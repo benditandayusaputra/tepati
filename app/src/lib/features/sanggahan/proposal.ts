@@ -1,6 +1,13 @@
+import { formatRupiah } from '#lib/domain/rupiah.ts';
 import type { DisputeLine } from './types';
 
 export type ProposalInputs = Record<string, string | number | null | undefined>;
+
+const AMOUNT_KEY = 'amount';
+
+function measureLabel(key: string, value: number): string {
+  return key === AMOUNT_KEY ? formatRupiah(value) : String(value);
+}
 
 export function changedProposal(
   lines: DisputeLine[],
@@ -19,12 +26,12 @@ export function changedProposal(
 export function proposalRows(
   lines: DisputeLine[],
   proposal: Record<string, number>,
-): { label: string; recorded: number; proposed: number }[] {
+): { label: string; recorded: string; proposed: string }[] {
   return lines
     .filter((line) => proposal[line.key] !== undefined)
     .map((line) => ({
       label: line.label,
-      recorded: line.recorded,
-      proposed: proposal[line.key] ?? 0,
+      recorded: measureLabel(line.key, line.recorded),
+      proposed: measureLabel(line.key, proposal[line.key] ?? 0),
     }));
 }

@@ -60,10 +60,10 @@ export function profitSentence(report: PartnerReport): string {
     .map((partner) => partner.margin_permil)
     .toSorted((a, b) => a - b);
   if (focus.profit < 0) {
-    return `Di ${focus.name} kamu rugi ${formatRupiah(-focus.profit)} pada periode ini.${othersText(others)}`;
+    return `Di ${focus.name} Anda rugi ${formatRupiah(-focus.profit)} pada periode ini.${othersText(others)}`;
   }
   const only = others.length > 0 ? 'cuma untung' : 'untung';
-  return `Di ${focus.name} kamu ${only} ${permilLabel(focus.margin_permil)} pada periode ini.${othersText(others)}`;
+  return `Di ${focus.name} Anda ${only} ${permilLabel(focus.margin_permil)} pada periode ini.${othersText(others)}`;
 }
 
 function othersText(margins: number[]): string {

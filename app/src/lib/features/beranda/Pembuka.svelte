@@ -26,7 +26,10 @@
       <Tombol href="/daftar">Mulai titip jual</Tombol>
       <Tombol href="/daftar" variant="garis">Buka sesi jastip</Tombol>
     </div>
-    <ul class="mt-8 flex flex-wrap gap-5 text-kecil font-semibold text-tinta-redup">
+    <a href="#akun-contoh" class="mt-3 inline-flex min-h-11 items-center font-semibold">
+      Coba dulu dengan akun contoh
+    </a>
+    <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-kecil font-semibold text-tinta-redup">
       {#each STRENGTHS as strength (strength.label)}
         <li class="flex items-center gap-2">
           <span class="text-karbon"><Ikon name={strength.icon} size={20} /></span>

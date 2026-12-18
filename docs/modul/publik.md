@@ -4,7 +4,7 @@ Catatan ini menjelaskan beranda (`app/src/routes/+page.svelte` dan `app/src/lib/
 
 ## Beranda
 
-- Bagian berurutan: kepala, pembuka dengan IL-01, masalah, alur bertab (titip jual tujuh langkah, jastip enam langkah), demo nota rangkap, keamanan, untuk siapa, ajakan akun contoh, footer.
+- Bagian berurutan: kepala, pembuka dengan IL-01, demo nota rangkap, masalah, cari mitra, alur bertab (titip jual tujuh langkah, jastip enam langkah), keamanan, untuk siapa, ajakan akun contoh, footer.
 - Beranda tidak memanggil API (BR-PUB-04). Demo nota rangkap memakai `moneyOf` dari `$lib/domain/consignment.ts`, rumus yang sama dengan Hitung Sisa, jadi demo tidak punya rumus sendiri.
 - Tab alur memakai `role="tablist"`, `aria-selected`, dan panah kiri kanan. Timeline satu kolom di HP dan zig-zag mulai 820 piksel.
 - Tombol Pasang di HP di footer memakai `beforeinstallprompt`. Di Safari iOS tombol itu menampilkan petunjuk Tambahkan ke Layar Utama.
@@ -23,7 +23,8 @@ Catatan ini menjelaskan beranda (`app/src/routes/+page.svelte` dan `app/src/lib/
 | `/t/<slug>` | `GET /public/stores/:slug` dan `/public/stores/:slug/status` | Profil toko, status buka hari ini, jam buka mingguan, kategori dan komisi (FR-PUB-02, FR-JDW-08) |
 | `/u/<slug>` | `GET /public/consignors/:slug` | Profil penitip, legalitas yang dinyatakan, jumlah toko mitra, produk (FR-PUB-03) |
 | `/j/<slug>` | `GET /public/jastipers/:slug` | Profil jastiper, batas dana titipan dan yang terpakai, rating mulai 3 ulasan, 10 ulasan terakhir dengan balasan, kartu sesi terbuka, tautan bagikan (FR-PUB-04, BR-JST-61) |
-| `/jastip` | `GET /public/jastip` | Sesi yang sedang menerima pesanan dan belum penuh, paling banyak 50, dengan saringan serah terima, DP, tingkat, tiba paling lambat, dan urutan yang tersimpan di alamat (FR-PUB-06, FR-JST-13 sampai 16) |
+| `/cari/jastip` | `GET /public/jastip` | Sesi yang sedang menerima pesanan dan belum penuh, paling banyak 50, dengan saringan serah terima, DP, tingkat, tiba paling lambat, dan urutan yang tersimpan di alamat (FR-PUB-06, FR-JST-13 sampai 16) |
+| `/ketentuan`, `/privasi` | Tanpa API | Ketentuan dan Kebijakan Privasi. Isinya di `app/src/lib/features/publik/naskah.ts` (FR-PUB-10) |
 | `/p/<slug>/<sku>` | `GET /public/products/:slug/:sku` | Produk dan toko yang menjualnya (FR-PUB-05) |
 
 - Profil toko dan penitip yang tidak `ACTIVE` atau tidak tampil di direktori dibalas 404 (BR-PUB-02). Halaman produk tetap terbuka lewat QR.
@@ -48,7 +49,7 @@ Catatan ini menjelaskan beranda (`app/src/routes/+page.svelte` dan `app/src/lib/
 
 ## Belum dikerjakan
 
-- Halaman Kebutuhan, direktori penitip, panduan, FAQ, ketentuan, dan kebijakan privasi (FR-PUB-07, 08, 10). Tautan footer hanya menuju halaman yang sudah ada.
+- Halaman Kebutuhan, panduan, FAQ, dan Daftar Barang Terlarang (FR-PUB-07, 08, 10). Tautan footer hanya menuju halaman yang sudah ada.
 - Gambar pratinjau tautan per halaman dan data terstruktur (FR-PUB-11, 12). Beranda sudah punya `og:title`, `og:description`, dan `og:image`.
 - "Titip beli lewat jastip" di halaman produk, karena katalog jastip belum tertaut ke produk penitip.
 - Reputasi dan ulasan di profil publik.

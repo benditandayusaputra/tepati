@@ -32,15 +32,15 @@
 <Kepala isSignedIn={data.isSignedIn} />
 <main data-gulir-halus>
   <Pembuka />
-  <CariMitra />
+  <CobaNota />
   <DaftarBerikon
     id="judul-masalah"
     variant="masalah"
     title="Titip jual sering retak di hal kecil yang cuma diingat."
     points={PROBLEMS}
   />
+  <CariMitra />
   <Alur />
-  <CobaNota />
   <DaftarBerikon
     id="judul-percaya"
     variant="percaya"
